@@ -230,6 +230,8 @@ export interface LRPDFProps {
   branchGstNumber:     string | null
   branchContactNumber: string | null
   branchEmail:         string | null
+  /** Optional PDF title; browsers use it as the default file name when saving from the viewer. */
+  docTitle?:           string
 }
 
 function LRCopy(p: LRPDFProps) {
@@ -498,7 +500,7 @@ function LRCopy(p: LRPDFProps) {
 
 export default function LRPDF(p: LRPDFProps) {
   return (
-    <Document>
+    <Document title={p.docTitle}>
       <Page size="A4" style={s.page}>
         <LRCopy {...p} />
         <View style={s.cutLine} />

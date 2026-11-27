@@ -232,6 +232,7 @@ export default function LRDetailPage() {
     try {
       const { pdf } = await import('@react-pdf/renderer')
       const { default: LRPDF } = await import('@/components/admin/LRPDF')
+      const { lrFileBase } = await import('@/lib/lr-filename')
       const charges: Record<string, number> = {}
       for (const f of LR_CHARGE_FIELDS) charges[f.key] = Number(lr[f.key]) || 0
 
@@ -258,11 +259,12 @@ export default function LRDetailPage() {
           branchName: lr.branch_name, branchAddress: lr.branch_address,
           branchGstNumber: lr.branch_gst_number, branchContactNumber: lr.branch_contact_number,
           branchEmail: lr.branch_email,
+          docTitle: lrFileBase(lr),
         })
       ).toBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
-      link.href = url; link.download = `${lr.lr_number}.pdf`
+      link.href = url; link.download = `${lrFileBase(lr)}.pdf`
       document.body.appendChild(link); link.click(); document.body.removeChild(link)
       URL.revokeObjectURL(url)
     } catch (e) {
