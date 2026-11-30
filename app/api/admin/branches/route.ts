@@ -43,9 +43,26 @@ export async function GET(req: NextRequest) {
   // Strip the raw key back out of the response, replacing it with a
   // boolean — a GET (even for your own branch) should never re-expose the
   // secret; only the create/rotate responses do that, once.
-  const branches = ((data ?? []) as unknown as Array<Record<string, unknown> & { access_key?: string | null }>).map(({ access_key, ...rest }) => ({
+  const rows = (data ?? []) as unknown as Array<Record<string, unknown> & { access_key?: string | null }>
+
+  // Real next number per branch = live counter (this financial year) + 1,
+  // so the Branches table shows what the next LR will actually be.
+  const fyNow = indianFinancialYear()
+  const seriesList = rows.map(r => `${r.lr_series_prefix}-LR`)
+  const lastSeqBySeries: Record<string, number> = {}
+  if (seriesList.length > 0) {
+    const { data: ctrs } = await supabaseAdmin
+      .from('bagdrop_number_counters')
+      .select('series, last_seq')
+      .in('series', seriesList)
+      .eq('year', fyNow.startYear)
+    for (const c of ctrs ?? []) lastSeqBySeries[c.series as string] = Number(c.last_seq) || 0
+  }
+
+  const branches = rows.map(({ access_key, ...rest }) => ({
     ...rest,
     has_access_key: !!access_key,
+    next_gc_seq: (lastSeqBySeries[`${rest.lr_series_prefix}-LR`] ?? 0) + 1,
   }))
 
   return NextResponse.json({ branches })

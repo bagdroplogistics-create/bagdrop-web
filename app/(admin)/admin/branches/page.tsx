@@ -47,6 +47,7 @@ interface Branch {
   lr_start_number:   number
   lr_padding:        number
   gc_number_style?:  string | null
+  next_gc_seq?:      number
   has_access_key:    boolean
 }
 
@@ -665,7 +666,7 @@ export default function BranchesPage() {
                       <td className="px-4 py-3.5 font-semibold text-gray-900">{b.branch_name}</td>
                       <td className="px-4 py-3.5 text-gray-600">{b.city}</td>
                       <td className="px-4 py-3.5 text-gray-600">{b.branch_manager || '—'}</td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-gray-500">{formatExample(b.lr_series_prefix, b.lr_include_fy, String(b.lr_padding), String(b.lr_start_number), b.gc_number_style ?? 'legacy')}</td>
+                      <td className="px-4 py-3.5 font-mono text-xs text-gray-500">{formatExample(b.lr_series_prefix, b.lr_include_fy, String(b.lr_padding), String(b.next_gc_seq ?? b.lr_start_number), b.gc_number_style ?? 'legacy')}</td>
                       <td className="px-4 py-3.5">
                         {lrSummary[b.id] ? (
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
