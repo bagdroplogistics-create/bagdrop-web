@@ -76,9 +76,65 @@ export async function GET(req: NextRequest) {
     return qb
   }
 
-  const { data: rawData, error, count } = await applyFilters(
-    supabaseAdmin.from('lrs').select('*', { count: 'exact' })
-  ).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + limit - 1)
+  // sort=delivery: upcoming deliveries first (today, tomorrow, … ascending),
+  // then LRs with no delivery date, then past deliveries (most recent first).
+  // Delivery date lives on the booking/inquiry, not on lrs, so the order is
+  // computed from a slim read of the filtered set and then paged.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let rawData: any[] | null = null
+  let error: { message: string } | null = null
+  let count: number | null = null
+  if (searchParams.get('sort') === 'delivery') {
+    const slim: { id: string; booking_id: string | null; created_at: string }[] = []
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data: rows, error: sErr } = await applyFilters(
+        supabaseAdmin.from('lrs').select('id, booking_id, created_at')
+      ).order('id', { ascending: true }).range(from, from + 999)
+      if (sErr) { error = sErr; break }
+      if (!rows?.length) break
+      slim.push(...rows)
+      if (rows.length < 1000) break
+    }
+    if (!error) {
+      const bIds = Array.from(new Set(slim.map(r => r.booking_id).filter((x): x is string => !!x)))
+      const delByBooking = new Map<string, string>()
+      const chunks: string[][] = []
+      for (let i = 0; i < bIds.length; i += 100) chunks.push(bIds.slice(i, i + 100))
+      const res = await Promise.all(chunks.map(c => Promise.all([
+        supabaseAdmin.from('bookings').select('id, delivery_date').in('id', c),
+        supabaseAdmin.from('leads').select('booking_id, delivery_date').in('booking_id', c),
+      ])))
+      for (const [bk, ld] of res) {
+        for (const l of ld.data ?? []) if (l.booking_id && l.delivery_date && !delByBooking.has(l.booking_id)) delByBooking.set(l.booking_id, String(l.delivery_date).slice(0, 10))
+        for (const b of bk.data ?? []) if (b.delivery_date) delByBooking.set(b.id, String(b.delivery_date).slice(0, 10))
+      }
+      const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)
+      const keyed = slim.map(r => ({ id: r.id, created: r.created_at, d: r.booking_id ? (delByBooking.get(r.booking_id) ?? '') : '' }))
+      const rank = (d: string) => (d === '' ? 1 : d >= todayIst ? 0 : 2)
+      keyed.sort((a, b) => {
+        const ra = rank(a.d), rb = rank(b.d)
+        if (ra !== rb) return ra - rb
+        if (ra === 0 && a.d !== b.d) return a.d < b.d ? -1 : 1      // upcoming: nearest first
+        if (ra === 2 && a.d !== b.d) return a.d < b.d ? 1 : -1      // past: most recent first
+        return a.created < b.created ? 1 : a.created > b.created ? -1 : 0
+      })
+      count = keyed.length
+      const pageIds = keyed.slice(offset, offset + limit).map(k => k.id)
+      if (pageIds.length) {
+        const { data: full, error: fErr } = await supabaseAdmin.from('lrs').select('*').in('id', pageIds)
+        if (fErr) error = fErr
+        else {
+          const byId = new Map((full ?? []).map(r => [r.id as string, r]))
+          rawData = pageIds.map(id => byId.get(id)).filter(Boolean)
+        }
+      } else rawData = []
+    }
+  } else {
+    const r = await applyFilters(
+      supabaseAdmin.from('lrs').select('*', { count: 'exact' })
+    ).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + limit - 1)
+    rawData = r.data; error = r.error; count = r.count
+  }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const data = (rawData ?? null) as Array<Record<string, any>> | null

@@ -163,7 +163,7 @@ export default function LRsPage() {
     fetchAbort.current = ctrl
     const seq = ++fetchSeq.current
     setLoading(true)
-    let qs = '?key=' + adminKey + '&page=' + page + '&limit=' + pageSize
+    let qs = '?key=' + adminKey + '&page=' + page + '&limit=' + pageSize + '&sort=delivery'
     // Totals only need recomputing when the filters change, not on every page turn.
     if (page === 1) qs += '&summary=1'
     if (filter !== 'all') qs += '&status=' + filter
