@@ -81,6 +81,26 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     if (key in body) updates[key] = body[key]
   }
 
+  // ── Renumber (admin only) ───────────────────────────────────
+  // Fixes an LR that was auto-created under an old series. Must be unique.
+  // If the new number matches the branch's own series (<prefix><yy>CM<seq>)
+  // the running counter is moved forward (never backwards) so the next
+  // auto-generated LR continues after it.
+  let renumberedTo: string | null = null
+  if (typeof body.new_lr_number === 'string' && body.new_lr_number.trim()) {
+    if (role !== 'admin') {
+      return NextResponse.json({ error: 'Only an admin can change an LR number' }, { status: 403 })
+    }
+    const newNo = body.new_lr_number.trim().toUpperCase().replace(/\s+/g, '')
+    if (!/^[A-Z0-9/_-]{3,40}$/.test(newNo)) {
+      return NextResponse.json({ error: 'LR number can only contain letters, numbers, / _ -' }, { status: 400 })
+    }
+    const { data: clash } = await supabaseAdmin.from('lrs').select('id').eq('lr_number', newNo).neq('id', id).maybeSingle()
+    if (clash) return NextResponse.json({ error: `LR number ${newNo} is already used by another LR` }, { status: 409 })
+    updates.lr_number = newNo
+    renumberedTo = newNo
+  }
+
   // ── Status change: append to history ────────────────────────
   if ('status' in updates) {
     const { data: current } = await supabaseAdmin
@@ -137,6 +157,24 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  if (renumberedTo) {
+    const m = renumberedTo.match(/^([A-Z]+)(\d{2})CM(\d+)$/)
+    if (m) {
+      const [, prefix, yy, seqStr] = m
+      const year = 2000 + Number(yy)
+      const seq = Number(seqStr)
+      const series = `${prefix}-LR`
+      const { data: ctr } = await supabaseAdmin
+        .from('bagdrop_number_counters').select('last_seq').eq('series', series).eq('year', year).maybeSingle()
+      // Only branches that actually own this series; forward-only.
+      const { data: owner } = await supabaseAdmin.from('branches').select('id').eq('lr_series_prefix', prefix).maybeSingle()
+      if (owner && seq > (ctr?.last_seq ?? 0)) {
+        await supabaseAdmin.from('bagdrop_number_counters')
+          .upsert({ series, year, last_seq: seq }, { onConflict: 'series,year' })
+      }
+    }
+  }
   return NextResponse.json({ lr: data })
 }
 

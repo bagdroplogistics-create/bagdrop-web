@@ -191,6 +191,25 @@ export default function LRDetailPage() {
     setSaving(false)
   }
 
+  async function renumberLr() {
+    if (!lr) return
+    const input = window.prompt(
+      `Change LR / GC number for ${lr.lr_number}.\nEnter the new number (e.g. BRCB26CM913):`, lr.lr_number)
+    if (input == null) return
+    const next = input.trim().toUpperCase().replace(/\s+/g, '')
+    if (!next || next === lr.lr_number) return
+    if (!window.confirm(`Change ${lr.lr_number}  →  ${next}?\nThis cannot be undone automatically.`)) return
+    setSaving(true); setErr('')
+    const res = await fetch(`/api/admin/lrs/${lr.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+      body: JSON.stringify({ new_lr_number: next }),
+    })
+    if (res.ok) fetchLr()
+    else { const d = await res.json().catch(() => ({})); alert(d.error ?? 'Could not change the LR number') }
+    setSaving(false)
+  }
+
   function startEdit() {
     if (lr) seedForm(lr)
     setErr('')
@@ -320,6 +339,10 @@ export default function LRDetailPage() {
                 <button onClick={startEdit}
                   className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors">
                   <Pencil className="h-4 w-4" /> Edit LR
+                </button>
+                <button onClick={renumberLr} disabled={saving}
+                  className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition-colors disabled:opacity-50">
+                  <Tag className="h-4 w-4" /> Change LR No.
                 </button>
                 <button onClick={() => labelAction('dl')} disabled={labelBusy !== null}
                   className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-700 shadow-sm hover:bg-orange-100 transition-colors disabled:opacity-50">
