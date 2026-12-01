@@ -1735,7 +1735,7 @@ export default function QuoteViewPage() {
           waTab.close()
         }
       }
-      if (dl && !adminApproveMode && dl.email?.status !== 'sent' && !handedToWaWeb) {
+      if (dl && !adminApproveMode && dl.email?.status !== 'sent' && !handedToWaWeb && !d.reused) {
         setActionError(
           `Link created, but the email was NOT delivered (${dl.email?.status}: ${dl.email?.detail}). ` +
           `WhatsApp: ${dl.whatsapp?.status} (${dl.whatsapp?.detail}). ` +

@@ -14,7 +14,7 @@ export type Delivery = {
 }
 
 export type SendBondResult =
-  | { ok: true; secureLink: string; expiresAt: string; delivery: Delivery }
+  | { ok: true; secureLink: string; expiresAt: string; delivery: Delivery; reused?: boolean }
   | { ok: false; status: number; error: string }
 
 export async function sendIndemnityBondForBooking(id: string, adminApprove = false): Promise<SendBondResult> {
@@ -32,7 +32,7 @@ export async function sendIndemnityBondForBooking(id: string, adminApprove = fal
 
   const { data: existingBond } = await supabaseAdmin
     .from('indemnity_bonds')
-    .select('id, sent_at')
+    .select('id, sent_at, secure_token, token_expires_at')
     .eq('booking_id', id)
     .maybeSingle()
 
@@ -41,6 +41,20 @@ export async function sendIndemnityBondForBooking(id: string, adminApprove = fal
   if (existingBond?.sent_at) {
     const elapsedMs = Date.now() - new Date(existingBond.sent_at).getTime()
     if (elapsedMs < COOLDOWN_MS) {
+      // The link was created moments ago (e.g. automatically when the booking was confirmed).
+      // Rather than refusing, hand the SAME link back without re-notifying the customer, so the
+      // admin can still share it (WhatsApp Web for international customers) — nothing is
+      // regenerated, so a link already sent stays valid and nobody gets a duplicate message.
+      if (existingBond.secure_token && existingBond.token_expires_at &&
+          new Date(existingBond.token_expires_at).getTime() > Date.now()) {
+        const note = 'Link was just sent — reusing the same link (no new message sent)'
+        return {
+          ok: true, reused: true,
+          secureLink: `https://www.bagdrop.co/indemnity/${existingBond.secure_token}`,
+          expiresAt: existingBond.token_expires_at as string,
+          delivery: { email: { status: 'skipped', detail: note }, whatsapp: { status: 'skipped', detail: note } },
+        }
+      }
       return { ok: false, status: 429, error: `Indemnity bond link was already sent ${Math.round(elapsedMs / 1000)}s ago. Please wait a moment before sending again.` }
     }
   }
