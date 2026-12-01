@@ -72,7 +72,7 @@ const s = StyleSheet.create({
   // Header
   header:  { backgroundColor: ORANGE, padding: '5 14', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   logoFull:{ width: 22, height: 32, marginBottom: 2 },
-  logoSub: { color: 'rgba(255,255,255,0.95)', fontSize: 5.6, fontFamily: 'Helvetica-Bold', letterSpacing: 0.5, marginTop: 1, textTransform: 'uppercase' },
+  logoSub: { color: 'rgba(255,255,255,0.95)', fontSize: 6.2, fontFamily: 'Helvetica-Bold', letterSpacing: 0.5, marginTop: 1, textTransform: 'uppercase' },
   titleC:  { alignItems: 'center' },
   titleTxt:{ color: '#fff', fontSize: 15, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase' },
   titleSub:{ color: 'rgba(255,255,255,0.92)', fontSize: 7.5, marginTop: 1 },
@@ -84,9 +84,9 @@ const s = StyleSheet.create({
 
   // Company strip
   coStrip: { backgroundColor: LIGHT, borderBottomWidth: 1, borderBottomColor: BORDER, padding: '3 14', flexDirection: 'row', justifyContent: 'space-between' },
-  coLine:  { fontSize: 7.2, color: '#374151', lineHeight: 1.25 },
-  coLineGap: { fontSize: 7.2, color: '#374151', lineHeight: 1.25, marginTop: 1 },
-  coName:  { fontSize: 8.6, fontFamily: 'Helvetica-Bold', color: DARK },
+  coLine:  { fontSize: 7.8, color: '#374151', lineHeight: 1.25 },
+  coLineGap: { fontSize: 7.8, color: '#374151', lineHeight: 1.25, marginTop: 1 },
+  coName:  { fontSize: 9.2, fontFamily: 'Helvetica-Bold', color: DARK },
   coContactRow: { flexDirection: 'row', gap: 10 },
 
   // Grid
@@ -95,20 +95,20 @@ const s = StyleSheet.create({
   row:     { flexDirection: 'row' },
 
   cell:    { borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2 5' },
-  cellLbl: { fontSize: 6.4, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 0.5 },
+  cellLbl: { fontSize: 7.2, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 0.5 },
   cellVal: { fontSize: 9.8, color: DARK, fontFamily: 'Helvetica-Bold' },
 
   sectionHead: { backgroundColor: DARK, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2 5' },
-  sectionHeadTxt: { color: '#fff', fontSize: 7, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.4 },
+  sectionHeadTxt: { color: '#fff', fontSize: 7.8, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.4 },
 
   partyBox: { padding: '2.5 5', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
   partyName:{ fontSize: 11.2, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1 },
-  partyLine:{ fontSize: 8.6, color: '#374151', marginBottom: 0.5 },
+  partyLine:{ fontSize: 9, color: '#374151', marginBottom: 0.5 },
   addressVal: { fontSize: 9.2, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1, lineHeight: 1.2 },
 
   chargeRow:  { flexDirection: 'row', borderBottomWidth: 1, borderColor: '#e5e7eb', padding: '1.3 5' },
-  chargeLbl:  { fontSize: 7.8, color: '#374151', flex: 1 },
-  chargeVal:  { fontSize: 7.8, color: DARK, width: 46, textAlign: 'right' },
+  chargeLbl:  { fontSize: 8.2, color: '#374151', flex: 1 },
+  chargeVal:  { fontSize: 8.2, color: DARK, width: 46, textAlign: 'right' },
   chargeTotalRow: { flexDirection: 'row', padding: '2 5', backgroundColor: LIGHT, borderTopWidth: 1, borderColor: BORDER },
   chargeTotalLbl: { fontSize: 8, color: DARK, fontFamily: 'Helvetica-Bold', flex: 1 },
   chargeTotalVal: { fontSize: 8, color: DARK, fontFamily: 'Helvetica-Bold', width: 46, textAlign: 'right' },
@@ -118,14 +118,14 @@ const s = StyleSheet.create({
 
   // Package table
   pkgHead:  { flexDirection: 'row', backgroundColor: DARK, borderRightWidth: 1, borderColor: BORDER },
-  pkgHcell: { color: '#fff', fontSize: 6.8, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', padding: '2 4', borderRightWidth: 1, borderColor: '#374151' },
+  pkgHcell: { color: '#fff', fontSize: 7.4, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', padding: '2 4', borderRightWidth: 1, borderColor: '#374151' },
   pkgRow:   { flexDirection: 'row', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
   pkgCell:  { fontSize: 9.8, color: DARK, fontFamily: 'Helvetica-Bold', padding: '3 4', borderRightWidth: 1, borderColor: BORDER },
 
   // Footer grid (Insurance / GST Payable / Payment Terms card)
   footRow:  { flexDirection: 'row' },
   footCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2.5 5' },
-  footLbl:  { fontSize: 6.4, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 1 },
+  footLbl:  { fontSize: 7.2, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 1 },
   footVal:  { fontSize: 9.6, color: DARK, fontFamily: 'Helvetica-Bold' },
   yesNo:    { flexDirection: 'row', gap: 16, marginTop: 1 },
 
@@ -135,12 +135,12 @@ const s = StyleSheet.create({
   bbCellWide: { flex: 1.4, padding: '2.5 5', borderRightWidth: 1, borderColor: BORDER },
   sigCoCell:  { flex: 1.6, padding: '3 6', borderRightWidth: 1, borderColor: BORDER, justifyContent: 'center' },
   sigCo:      { fontSize: 8.6, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1.5 },
-  sigLine2:   { fontSize: 7.4, color: GREY, marginBottom: 1 },
+  sigLine2:   { fontSize: 8, color: GREY, marginBottom: 1 },
   sigStampCell: { width: 112, padding: '3 6', alignItems: 'center', justifyContent: 'center' },
   stampImg:   { width: 30, height: 30, marginBottom: 1 },
   sigBox:     { borderTopWidth: 1, borderColor: DARK, paddingTop: 2, width: 100, textAlign: 'center' },
-  sigTxt:     { fontSize: 7.8, fontFamily: 'Helvetica-Bold', color: DARK },
-  sigSub:     { fontSize: 6.4, color: GREY, marginTop: 1 },
+  sigTxt:     { fontSize: 8.2, fontFamily: 'Helvetica-Bold', color: DARK },
+  sigSub:     { fontSize: 7, color: GREY, marginTop: 1 },
 
   cutLine:    { borderTopWidth: 0.8, borderStyle: 'dashed', borderColor: '#9ca3af' },
 })
@@ -412,7 +412,7 @@ function LRCopy(p: LRPDFProps) {
                 {/* Insurance (both options shown, tick by hand) / GST Payable By (left blank) /
                     Payment Terms card: LR Type + At Branch */}
                 <View style={s.footRow}>
-                  <View style={[s.footCell, { flex: 1.5 }]}>
+                  <View style={[s.footCell, { flex: 1.9 }]}>
                     <Text style={s.footLbl}>Material Insured By Customer</Text>
                     <View style={s.yesNo}>
                       <Text style={s.footVal}>YES</Text>
@@ -423,7 +423,7 @@ function LRCopy(p: LRPDFProps) {
                     <Text style={s.footLbl}>GST Payable By</Text>
                     <Text style={s.footVal}> </Text>
                   </View>
-                  <View style={[s.footCell, { borderRightWidth: 1, flex: 2.2, padding: 0 }]}>
+                  <View style={[s.footCell, { borderRightWidth: 1, flex: 2.1, padding: 0 }]}>
                     <Text style={[s.footLbl, { textAlign: 'center', paddingTop: 3, marginBottom: 0 }]}>Payment Terms</Text>
                     <View style={s.row}>
                       <View style={{ flex: 1, padding: '2 5', borderRightWidth: 1, borderColor: BORDER }}>
