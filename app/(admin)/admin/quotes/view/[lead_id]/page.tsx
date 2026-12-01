@@ -1646,6 +1646,15 @@ export default function QuoteViewPage() {
   async function doSendIndemnityBond() {
     if (!booking?.id || !key) return
     setSendingIndemnity(true); setActionError(null)
+    // International customers (non +91) can't get WhatsApp from the business number
+    // (Meta blocks it), so hand over to WhatsApp Web with the message pre-filled.
+    // The tab must be opened inside the click, before any await, or the pop-up
+    // blocker stops it.
+    const isIntl = parseStoredPhone(booking.customer_phone).dialCode !== '91'
+    let waTab: Window | null = null
+    if (!adminApproveMode && isIntl && waDigits(booking.customer_phone)) {
+      try { waTab = window.open('about:blank', '_blank') } catch { waTab = null }
+    }
     try {
       // Admin Approve toggle — Founder-reported 2026-09-08 (BDA-2026-0146,
       // Nirav R Gohil): this endpoint is a dedicated route, not a
@@ -1660,14 +1669,30 @@ export default function QuoteViewPage() {
         body: JSON.stringify({ admin_approve: adminApproveMode }),
       })
       const d = await r.json()
-      if (!r.ok) { setActionError(d.error ?? 'Failed to send indemnity bond'); return }
+      if (!r.ok) { waTab?.close(); setActionError(d.error ?? 'Failed to send indemnity bond'); return }
       setIndemnityLink(d.secure_link ?? null)
       setBooking(prev => prev ? { ...prev, status: 'indemnity_bond_sent' } : prev)
       setActionSuccess('send_indemnity')
       setTimeout(() => setActionSuccess(null), 6000)
       // Say what really happened. "Sent" must not hide a failed email.
       const dl = d.delivery as { email?: { status: string; detail: string }; whatsapp?: { status: string; detail: string } } | undefined
-      if (dl && !adminApproveMode && dl.email?.status !== 'sent') {
+      let handedToWaWeb = false
+      if (waTab) {
+        if (dl?.whatsapp?.status !== 'sent' && d.secure_link) {
+          const text = [
+            `Dear ${lead?.name ?? 'Customer'},`, '',
+            `To proceed with your Bagdrop booking ${booking.tracking_id ?? ''}, please verify your identity and sign the Indemnity Bond using your secure link:`, '',
+            String(d.secure_link), '',
+            'This link is personal to you. Thank you for choosing Bagdrop.',
+          ].join('\n')
+          try { void navigator.clipboard?.writeText(text).catch(() => {}) } catch { /* ignore */ }
+          waTab.location.href = `https://web.whatsapp.com/send?phone=${waDigits(booking.customer_phone)}&text=${encodeURIComponent(text)}`
+          handedToWaWeb = true
+        } else {
+          waTab.close()
+        }
+      }
+      if (dl && !adminApproveMode && dl.email?.status !== 'sent' && !handedToWaWeb) {
         setActionError(
           `Link created, but the email was NOT delivered (${dl.email?.status}: ${dl.email?.detail}). ` +
           `WhatsApp: ${dl.whatsapp?.status} (${dl.whatsapp?.detail}). ` +
@@ -1675,6 +1700,7 @@ export default function QuoteViewPage() {
         )
       }
     } catch {
+      waTab?.close()
       setActionError('Network error — please try again')
     } finally {
       setSendingIndemnity(false)
