@@ -862,13 +862,25 @@ export default function QuoteViewPage() {
   // Opens the pre-filled WhatsApp Web chat exactly like the original (working)
   // flow: window.open('https://web.whatsapp.com/send?phone=…&text=…').
   // The message is also copied as a safety net.
-  function goWhatsAppWeb(_tab: Window | null, digits: string, text: string) {
+  // International customers only (Meta blocks the automatic WhatsApp from the business
+  // number for non-Indian numbers). Open the tab INSIDE the click, before any await, so
+  // the pop-up blocker allows it; goWhatsAppWeb then points it at the pre-filled chat.
+  function isIntlCustomer(phone: string | null | undefined): boolean {
+    const d = waDigits(phone)
+    return !!d && parseStoredPhone(phone).dialCode !== '91'
+  }
+  function openBlankTab(): Window | null {
+    try { return window.open('about:blank', '_blank') } catch { return null }
+  }
+  function goWhatsAppWeb(tab: Window | null, digits: string, text: string) {
     try { void navigator.clipboard?.writeText(text).catch(() => {}) } catch { /* ignore */ }
-    const w = window.open(`https://web.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`, '_blank')
+    const url = `https://web.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`
+    if (tab && !tab.closed) { tab.location.href = url; return }
+    const w = window.open(url, '_blank')
     if (!w) setActionError('Browser blocked the WhatsApp Web tab — allow pop-ups for bagdrop.co (icon at right of address bar) and click again. The message is copied to your clipboard.')
   }
 
-  async function patchBooking(actionKey: string, payload: Record<string, unknown>, waMessage?: string): Promise<boolean> {
+  async function patchBooking(actionKey: string, payload: Record<string, unknown>, waMessage?: string, preTab?: Window | null): Promise<boolean> {
     if (!booking || !key) return false
     setActing(actionKey)
     setActionSuccess(null)
@@ -878,8 +890,15 @@ export default function QuoteViewPage() {
     const newStatus = typeof payload.status === 'string' ? payload.status : ''
     // 2026-11-06: customer WhatsApp now goes out automatically through Fast2SMS
     // (server-side lifecycle template) — no WhatsApp Web tab / manual send.
-    const wantsWaTab = false as boolean
-    const waTab: Window | null = null
+    // International numbers can't receive that automatic WhatsApp, so for them (only) every
+    // customer-facing step hands over to WhatsApp Web with the message pre-filled.
+    const INTL_WA_STATUSES = ['accepted', 'payment_pending', 'payment_received', 'confirmed', 'pickup_scheduled',
+      'indemnity_bond_signed', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered']
+    const wantsWaTab = isIntlCustomer(booking.customer_phone) && !adminApproveMode &&
+      (!!preTab || INTL_WA_STATUSES.includes(newStatus))
+    let waTab: Window | null = preTab ?? null
+    if (wantsWaTab && !waTab) waTab = openBlankTab()
+    if (!wantsWaTab && waTab) { waTab.close(); waTab = null }
     // Admin Approve toggle — only meaningful for calls that actually change
     // `status`; harmless to include otherwise since the API only reads it
     // inside the status-change branch.
@@ -909,7 +928,23 @@ export default function QuoteViewPage() {
         }
         if (wantsWaTab) {
           const merged = { ...booking, ...(d.booking ?? {}) }
-          const text = waMessage ?? (isWorkflowWhatsAppStep(newStatus)
+          const fmtRsW = (n: unknown) => '₹' + Math.round(Number(n ?? 0)).toLocaleString('en-IN')
+          const custName = formatCustomerName(lead?.title, lead?.name) || lead?.name || 'Customer'
+          const upiForMsg = upiId || 'BAGDROP1717@IOB'
+          const text = waMessage ?? (newStatus === 'payment_pending'
+            ? [`Dear ${custName},`, '',
+               `Your Bagdrop booking ${merged.tracking_id} is ready for payment.`, '',
+               `Amount: ${fmtRsW(merged.total_amount)}`,
+               `UPI ID: ${upiForMsg}`,
+               `Scan & pay (QR): https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(`upi://pay?pa=${upiForMsg}&pn=Bagdrop&am=${Math.round(Number(merged.total_amount ?? 0))}&cu=INR&tn=${merged.tracking_id}`)}`, '',
+               'After paying, please reply with a screenshot of the payment confirmation.', '',
+               'Thank you for choosing Bagdrop.'].join('\n')
+            : newStatus === 'accepted'
+            ? [`Dear ${custName},`, '',
+               `Thank you for accepting the quote for booking ${merged.tracking_id}.`, '',
+               'We will share the payment details shortly.', '',
+               'Thank you for choosing Bagdrop.'].join('\n')
+            : isWorkflowWhatsAppStep(newStatus)
             ? buildWorkflowWhatsAppText(newStatus, {
                 tracking_id: merged.tracking_id, title: lead?.title ?? null, customer_name: lead?.name ?? null,
                 customer_phone: merged.customer_phone, from_city: lead?.from_city, to_city: lead?.to_city,
@@ -918,7 +953,8 @@ export default function QuoteViewPage() {
                 delivery_date: lead?.delivery_date, service_type: merged.service_type,
               })
             : '')
-          goWhatsAppWeb(waTab, waDigits(merged.customer_phone), text)
+          if (d.whatsapp?.success || !text) { waTab?.close() }
+          else goWhatsAppWeb(waTab, waDigits(merged.customer_phone), text)
         }
 
         // Keep the linked return-leg booking's status/payment fields in
@@ -966,10 +1002,11 @@ export default function QuoteViewPage() {
 
         return true
       } else {
+        waTab?.close()
         setActionError(d.error ?? 'Action failed')
         return false
       }
-    } catch { setActionError('Network error'); return false }
+    } catch { waTab?.close(); setActionError('Network error'); return false }
     finally { setActing(null) }
   }
 
@@ -1130,6 +1167,7 @@ export default function QuoteViewPage() {
     setSendingQuoteWhatsApp(true)
     setActionError(null)
     if (!waDigits(booking.customer_phone)) { setActionError('No valid WhatsApp number on this booking.'); setSendingQuoteWhatsApp(false); return }
+    const quoteTab = isIntlCustomer(booking.customer_phone) ? openBlankTab() : null
     try {
       // 2026-11-06: sent directly via Fast2SMS (quote_sent_v2 template, with the
       // quote PDF) — no WhatsApp Web tab. First send = status change; re-send =
@@ -1139,8 +1177,9 @@ export default function QuoteViewPage() {
         body: JSON.stringify(skipStatusChange ? { resend_whatsapp: true, status: 'quote_sent' } : { status: 'quote_sent' }),
       })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok) { setActionError(d.error ?? 'Action failed'); return }
+      if (!r.ok) { quoteTab?.close(); setActionError(d.error ?? 'Action failed'); return }
       setBooking(prev => prev ? { ...prev, ...(d.booking ?? {}) } : prev)
+      if (quoteTab && (!d.whatsapp?.attempted || d.whatsapp.success)) quoteTab.close()
       if (d.whatsapp?.attempted && !d.whatsapp.success) {
         const digits = waDigits(booking.customer_phone)
         const isIntl = !!digits && !digits.startsWith('91')
@@ -1176,9 +1215,10 @@ export default function QuoteViewPage() {
             '',
             '— Team Bagdrop',
           ].join('\n')
-          goWhatsAppWeb(null, digits, msg)
+          goWhatsAppWeb(quoteTab, digits, msg)
           setActionSuccess('send_quote'); setTimeout(() => setActionSuccess(null), 4000)
         } else {
+          quoteTab?.close()
           setActionError(`Quote saved, but the WhatsApp failed: ${d.whatsapp.error ?? 'unknown error'}`)
         }
       } else {
@@ -1429,6 +1469,9 @@ export default function QuoteViewPage() {
     if (submittingPaymentRef.current) return // guard against a fast double-click firing this twice
     submittingPaymentRef.current = true
     setSubmittingPayment(true)
+    // International customer: open the WhatsApp Web tab now (inside the click) — it is
+    // pointed at the "payment received" message once the booking is saved.
+    const payTab = (!adminApproveMode && booking && isIntlCustomer(booking.customer_phone)) ? openBlankTab() : null
     try {
       if (booking?.id && lead && key) {
         const amount = Math.round(outstandingAmount * 100) / 100
@@ -1483,7 +1526,7 @@ export default function QuoteViewPage() {
         status: 'payment_received',
         payment_method: paymentMethod,
         ...(paymentRef ? { payment_reference: paymentRef } : {}),
-      })
+      }, undefined, payTab)
       setShowPaymentInput(false)
       setPaymentRef('')
       setPaymentMethod('upi')
@@ -1748,6 +1791,7 @@ export default function QuoteViewPage() {
   async function doReviewIndemnity(action: 'approve' | 'reject' | 'request_resubmission') {
     if (!booking?.id || !key) return
     setReviewingIndemnity(action); setActionError(null)
+    const revTab = (action === 'approve' && !adminApproveMode && isIntlCustomer(booking.customer_phone)) ? openBlankTab() : null
     try {
       const r = await fetch(`/api/admin/bookings/${booking.id}/indemnity/review`, {
         method: 'POST',
@@ -1755,13 +1799,21 @@ export default function QuoteViewPage() {
         body: JSON.stringify({ action, note: indemnityReviewNote.trim() || undefined }),
       })
       const d = await r.json()
-      if (!r.ok) { setActionError(d.error ?? 'Failed to update review status'); return }
+      if (!r.ok) { revTab?.close(); setActionError(d.error ?? 'Failed to update review status'); return }
+      if (revTab) {
+        const text = buildWorkflowWhatsAppText('indemnity_bond_signed', {
+          tracking_id: booking.tracking_id, title: lead?.title ?? null, customer_name: lead?.name ?? null,
+          customer_phone: booking.customer_phone,
+        })
+        goWhatsAppWeb(revTab, waDigits(booking.customer_phone), text)
+      }
       setIndemnityReviewNote('')
       await loadIndemnityDocs()
       if (action === 'request_resubmission') {
         setBooking(prev => prev ? { ...prev, status: 'indemnity_bond_sent' } : prev)
       }
     } catch {
+      revTab?.close()
       setActionError('Network error — please try again')
     } finally {
       setReviewingIndemnity(null)
