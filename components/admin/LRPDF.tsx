@@ -66,81 +66,81 @@ const BORDER = '#d1d5db'
 // identical, separate LRs stacked on one A4 page (top + bottom half, cut line between), so the
 // whole design below is a compact version sized to fit one half (595 x 421 pt).
 const s = StyleSheet.create({
-  page: { fontFamily: 'Helvetica', backgroundColor: '#fff', fontSize: 7 },
+  page: { fontFamily: 'Helvetica', backgroundColor: '#fff', fontSize: 9 },
   copy: { width: 595.28, height: 420, overflow: 'hidden' },
 
   // Header
-  header:  { backgroundColor: ORANGE, padding: '6 14', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logoFull:{ width: 24, height: 35, marginBottom: 2 },
-  logoSub: { color: 'rgba(255,255,255,0.92)', fontSize: 5, fontFamily: 'Helvetica-Bold', letterSpacing: 0.6, marginTop: 2, textTransform: 'uppercase' },
+  header:  { backgroundColor: ORANGE, padding: '5 14', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  logoFull:{ width: 22, height: 32, marginBottom: 2 },
+  logoSub: { color: 'rgba(255,255,255,0.95)', fontSize: 5.6, fontFamily: 'Helvetica-Bold', letterSpacing: 0.5, marginTop: 1, textTransform: 'uppercase' },
   titleC:  { alignItems: 'center' },
-  titleTxt:{ color: '#fff', fontSize: 11, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase' },
-  titleSub:{ color: 'rgba(255,255,255,0.85)', fontSize: 6, marginTop: 1 },
-  gcLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 5.5, letterSpacing: 1, textAlign: 'right', textTransform: 'uppercase' },
-  gcValue: { color: '#fff', fontSize: 6.5, fontFamily: 'Helvetica-Bold', textAlign: 'right', marginTop: 1 },
-  gcDate:  { color: '#fff', fontSize: 10, fontFamily: 'Helvetica-Bold', textAlign: 'right', marginTop: 1 },
+  titleTxt:{ color: '#fff', fontSize: 15, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase' },
+  titleSub:{ color: 'rgba(255,255,255,0.92)', fontSize: 7.5, marginTop: 1 },
+  gcLabel: { color: 'rgba(255,255,255,0.9)', fontSize: 7, letterSpacing: 1, textAlign: 'right', textTransform: 'uppercase' },
+  gcValue: { color: '#fff', fontSize: 12, fontFamily: 'Helvetica-Bold', textAlign: 'right', marginTop: 0.5 },
+  gcDate:  { color: '#fff', fontSize: 10.5, fontFamily: 'Helvetica-Bold', textAlign: 'right', marginTop: 1 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  qrBox:   { width: 32, height: 32, backgroundColor: '#fff', borderRadius: 2, padding: 1.5 },
+  qrBox:   { width: 34, height: 34, backgroundColor: '#fff', borderRadius: 2, padding: 1.5 },
 
   // Company strip
-  coStrip: { backgroundColor: LIGHT, borderBottomWidth: 1, borderBottomColor: BORDER, padding: '4 14', flexDirection: 'row', justifyContent: 'space-between' },
-  coLine:  { fontSize: 5.8, color: '#4b5563', lineHeight: 1.3 },
-  coLineGap: { fontSize: 5.8, color: '#4b5563', lineHeight: 1.3, marginTop: 1.5 },
-  coName:  { fontSize: 6.3, fontFamily: 'Helvetica-Bold', color: DARK },
-  coContactRow: { flexDirection: 'row', gap: 12 },
+  coStrip: { backgroundColor: LIGHT, borderBottomWidth: 1, borderBottomColor: BORDER, padding: '3 14', flexDirection: 'row', justifyContent: 'space-between' },
+  coLine:  { fontSize: 7.2, color: '#374151', lineHeight: 1.25 },
+  coLineGap: { fontSize: 7.2, color: '#374151', lineHeight: 1.25, marginTop: 1 },
+  coName:  { fontSize: 8.6, fontFamily: 'Helvetica-Bold', color: DARK },
+  coContactRow: { flexDirection: 'row', gap: 10 },
 
   // Grid
   body:    { margin: '0 14' },
-  gridWrap:{ borderTopWidth: 1, borderLeftWidth: 1, borderColor: BORDER, marginTop: 5 },
+  gridWrap:{ borderTopWidth: 1, borderLeftWidth: 1, borderColor: BORDER, marginTop: 4 },
   row:     { flexDirection: 'row' },
 
-  cell:    { borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2.5 5' },
-  cellLbl: { fontSize: 5.5, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 1 },
-  cellVal: { fontSize: 7.2, color: DARK, fontFamily: 'Helvetica-Bold' },
+  cell:    { borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2 5' },
+  cellLbl: { fontSize: 6.4, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 0.5 },
+  cellVal: { fontSize: 9.8, color: DARK, fontFamily: 'Helvetica-Bold' },
 
   sectionHead: { backgroundColor: DARK, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2 5' },
-  sectionHeadTxt: { color: '#fff', fontSize: 5.8, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.5 },
+  sectionHeadTxt: { color: '#fff', fontSize: 7, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.4 },
 
-  partyBox: { padding: '3 5', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
-  partyName:{ fontSize: 7.5, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1 },
-  partyLine:{ fontSize: 6.3, color: '#4b5563', marginBottom: 1 },
-  addressVal: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1 },
+  partyBox: { padding: '2.5 5', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
+  partyName:{ fontSize: 11.2, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1 },
+  partyLine:{ fontSize: 8.6, color: '#374151', marginBottom: 0.5 },
+  addressVal: { fontSize: 9.2, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1, lineHeight: 1.2 },
 
-  chargeRow:  { flexDirection: 'row', borderBottomWidth: 1, borderColor: '#e5e7eb', padding: '1.6 5' },
-  chargeLbl:  { fontSize: 6, color: '#4b5563', flex: 1 },
-  chargeVal:  { fontSize: 6, color: DARK, width: 46, textAlign: 'right' },
-  chargeTotalRow: { flexDirection: 'row', padding: '2.5 5', backgroundColor: LIGHT, borderTopWidth: 1, borderColor: BORDER },
-  chargeTotalLbl: { fontSize: 6.6, color: DARK, fontFamily: 'Helvetica-Bold', flex: 1 },
-  chargeTotalVal: { fontSize: 6.6, color: DARK, fontFamily: 'Helvetica-Bold', width: 46, textAlign: 'right' },
-  grandTotalRow:  { flexDirection: 'row', padding: '3.5 5', backgroundColor: ORANGE },
-  grandTotalLbl:  { fontSize: 7.5, color: '#fff', fontFamily: 'Helvetica-Bold', flex: 1 },
-  grandTotalVal:  { fontSize: 7.5, color: '#fff', fontFamily: 'Helvetica-Bold', width: 56, textAlign: 'right' },
+  chargeRow:  { flexDirection: 'row', borderBottomWidth: 1, borderColor: '#e5e7eb', padding: '1.3 5' },
+  chargeLbl:  { fontSize: 7.8, color: '#374151', flex: 1 },
+  chargeVal:  { fontSize: 7.8, color: DARK, width: 46, textAlign: 'right' },
+  chargeTotalRow: { flexDirection: 'row', padding: '2 5', backgroundColor: LIGHT, borderTopWidth: 1, borderColor: BORDER },
+  chargeTotalLbl: { fontSize: 8, color: DARK, fontFamily: 'Helvetica-Bold', flex: 1 },
+  chargeTotalVal: { fontSize: 8, color: DARK, fontFamily: 'Helvetica-Bold', width: 46, textAlign: 'right' },
+  grandTotalRow:  { flexDirection: 'row', padding: '3 5', backgroundColor: ORANGE },
+  grandTotalLbl:  { fontSize: 9.5, color: '#fff', fontFamily: 'Helvetica-Bold', flex: 1 },
+  grandTotalVal:  { fontSize: 9.5, color: '#fff', fontFamily: 'Helvetica-Bold', width: 56, textAlign: 'right' },
 
   // Package table
   pkgHead:  { flexDirection: 'row', backgroundColor: DARK, borderRightWidth: 1, borderColor: BORDER },
-  pkgHcell: { color: '#fff', fontSize: 5.8, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', padding: '2.5 5', borderRightWidth: 1, borderColor: '#374151' },
+  pkgHcell: { color: '#fff', fontSize: 6.8, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', padding: '2 4', borderRightWidth: 1, borderColor: '#374151' },
   pkgRow:   { flexDirection: 'row', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
-  pkgCell:  { fontSize: 6.8, color: DARK, padding: '3.5 5', borderRightWidth: 1, borderColor: BORDER },
+  pkgCell:  { fontSize: 9.8, color: DARK, fontFamily: 'Helvetica-Bold', padding: '3 4', borderRightWidth: 1, borderColor: BORDER },
 
   // Footer grid (Insurance / GST Payable / Payment Terms card)
   footRow:  { flexDirection: 'row' },
-  footCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '3 5' },
-  footLbl:  { fontSize: 5.5, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 1.5 },
-  footVal:  { fontSize: 7, color: DARK, fontFamily: 'Helvetica-Bold' },
-  yesNo:    { flexDirection: 'row', gap: 16, marginTop: 2 },
+  footCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2.5 5' },
+  footLbl:  { fontSize: 6.4, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 1 },
+  footVal:  { fontSize: 9.6, color: DARK, fontFamily: 'Helvetica-Bold' },
+  yesNo:    { flexDirection: 'row', gap: 16, marginTop: 1 },
 
   // Footer band
-  footerBand: { margin: '5 14 0', flexDirection: 'row', borderWidth: 1, borderColor: BORDER, alignItems: 'stretch' },
-  bbCell:     { flex: 0.8, padding: '3 5', borderRightWidth: 1, borderColor: BORDER },
-  bbCellWide: { flex: 1.4, padding: '3 5', borderRightWidth: 1, borderColor: BORDER },
-  sigCoCell:  { flex: 1.6, padding: '4 6', borderRightWidth: 1, borderColor: BORDER, justifyContent: 'center' },
-  sigCo:      { fontSize: 7, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1.5 },
-  sigLine2:   { fontSize: 6, color: GREY, marginBottom: 1 },
-  sigStampCell: { width: 110, padding: '4 6', alignItems: 'center', justifyContent: 'center' },
-  stampImg:   { width: 34, height: 34, marginBottom: 1 },
-  sigBox:     { borderTopWidth: 1, borderColor: DARK, paddingTop: 2, width: 96, textAlign: 'center' },
-  sigTxt:     { fontSize: 6.5, fontFamily: 'Helvetica-Bold', color: DARK },
-  sigSub:     { fontSize: 5.5, color: GREY, marginTop: 1 },
+  footerBand: { margin: '4 14 0', flexDirection: 'row', borderWidth: 1, borderColor: BORDER, alignItems: 'stretch' },
+  bbCell:     { flex: 0.8, padding: '2.5 5', borderRightWidth: 1, borderColor: BORDER },
+  bbCellWide: { flex: 1.4, padding: '2.5 5', borderRightWidth: 1, borderColor: BORDER },
+  sigCoCell:  { flex: 1.6, padding: '3 6', borderRightWidth: 1, borderColor: BORDER, justifyContent: 'center' },
+  sigCo:      { fontSize: 8.6, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1.5 },
+  sigLine2:   { fontSize: 7.4, color: GREY, marginBottom: 1 },
+  sigStampCell: { width: 112, padding: '3 6', alignItems: 'center', justifyContent: 'center' },
+  stampImg:   { width: 30, height: 30, marginBottom: 1 },
+  sigBox:     { borderTopWidth: 1, borderColor: DARK, paddingTop: 2, width: 100, textAlign: 'center' },
+  sigTxt:     { fontSize: 7.8, fontFamily: 'Helvetica-Bold', color: DARK },
+  sigSub:     { fontSize: 6.4, color: GREY, marginTop: 1 },
 
   cutLine:    { borderTopWidth: 0.8, borderStyle: 'dashed', borderColor: '#9ca3af' },
 })
@@ -300,7 +300,7 @@ function LRCopy(p: LRPDFProps) {
           {/* ── PAN/GSTIN/Date/Vehicle/Route row ── */}
           <View style={s.gridWrap}>
             <View style={s.row}>
-              <View style={[s.cell, { flex: 1.3 }]}>
+              <View style={[s.cell, { flex: 1.1 }]}>
                 <Text style={s.cellLbl}>PAN No.</Text>
                 <Text style={s.cellVal}>{LR_COMPANY.pan}</Text>
               </View>
@@ -308,19 +308,19 @@ function LRCopy(p: LRPDFProps) {
                 <Text style={s.cellLbl}>GSTIN</Text>
                 <Text style={s.cellVal}>{coGstin}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.2 }]}>
+              <View style={[s.cell, { flex: 1.1 }]}>
                 <Text style={s.cellLbl}>GC Date</Text>
                 <Text style={s.cellVal}>{fmtDate(p.lrDate)}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.2 }]}>
+              <View style={[s.cell, { flex: 0.9 }]}>
                 <Text style={s.cellLbl}>Vehicle No.</Text>
                 <Text style={s.cellVal}>{p.vehicleNumber ?? '—'}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.3 }]}>
+              <View style={[s.cell, { flex: 1.8 }]}>
                 <Text style={s.cellLbl}>From</Text>
                 <Text style={s.cellVal}>{p.fromCity ?? '—'}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.3, borderRightWidth: 1 }]}>
+              <View style={[s.cell, { flex: 1.2, borderRightWidth: 1 }]}>
                 <Text style={s.cellLbl}>To</Text>
                 <Text style={s.cellVal}>{p.toCity ?? '—'}</Text>
               </View>
@@ -412,18 +412,18 @@ function LRCopy(p: LRPDFProps) {
                 {/* Insurance (both options shown, tick by hand) / GST Payable By (left blank) /
                     Payment Terms card: LR Type + At Branch */}
                 <View style={s.footRow}>
-                  <View style={s.footCell}>
+                  <View style={[s.footCell, { flex: 1.5 }]}>
                     <Text style={s.footLbl}>Material Insured By Customer</Text>
                     <View style={s.yesNo}>
                       <Text style={s.footVal}>YES</Text>
                       <Text style={s.footVal}>NO</Text>
                     </View>
                   </View>
-                  <View style={s.footCell}>
+                  <View style={[s.footCell, { flex: 0.8 }]}>
                     <Text style={s.footLbl}>GST Payable By</Text>
                     <Text style={s.footVal}> </Text>
                   </View>
-                  <View style={[s.footCell, { borderRightWidth: 1, flex: 1.6, padding: 0 }]}>
+                  <View style={[s.footCell, { borderRightWidth: 1, flex: 2.2, padding: 0 }]}>
                     <Text style={[s.footLbl, { textAlign: 'center', paddingTop: 3, marginBottom: 0 }]}>Payment Terms</Text>
                     <View style={s.row}>
                       <View style={{ flex: 1, padding: '2 5', borderRightWidth: 1, borderColor: BORDER }}>
