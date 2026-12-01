@@ -3,6 +3,7 @@ import {
 } from '@react-pdf/renderer'
 import { LR_COMPANY, LR_CHARGE_FIELDS } from '@/lib/lr-constants'
 import { cityOnly } from './GCLabelsPDF'
+import { LOGO_FULL_WHITE_DATA_URI } from '@/lib/quote-pdf-images'
 
 // QR code: generated on the fly via the same api.qrserver.com endpoint
 // already used for the UPI payment QR in app/api/admin/bookings/[id]/route.ts
@@ -96,7 +97,8 @@ const s = StyleSheet.create({
 
   cell:    { borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2 5' },
   cellLbl: { fontSize: 7.2, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 0.5 },
-  cellVal: { fontSize: 9.8, color: DARK, fontFamily: 'Helvetica-Bold' },
+  cellVal: { fontSize: 9.4, color: DARK },
+  cellValB: { fontSize: 10, color: DARK, fontFamily: 'Helvetica-Bold' },
 
   sectionHead: { backgroundColor: DARK, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2 5' },
   sectionHeadTxt: { color: '#fff', fontSize: 7.8, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.4 },
@@ -104,7 +106,7 @@ const s = StyleSheet.create({
   partyBox: { padding: '2.5 5', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
   partyName:{ fontSize: 11.2, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1 },
   partyLine:{ fontSize: 9, color: '#374151', marginBottom: 0.5 },
-  addressVal: { fontSize: 9.2, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1, lineHeight: 1.2 },
+  addressVal: { fontSize: 9, color: DARK, marginBottom: 1, lineHeight: 1.2 },
 
   chargeRow:  { flexDirection: 'row', borderBottomWidth: 1, borderColor: '#e5e7eb', padding: '1.3 5' },
   chargeLbl:  { fontSize: 8.2, color: '#374151', flex: 1 },
@@ -120,13 +122,13 @@ const s = StyleSheet.create({
   pkgHead:  { flexDirection: 'row', backgroundColor: DARK, borderRightWidth: 1, borderColor: BORDER },
   pkgHcell: { color: '#fff', fontSize: 7.4, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', padding: '2 4', borderRightWidth: 1, borderColor: '#374151' },
   pkgRow:   { flexDirection: 'row', borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER },
-  pkgCell:  { fontSize: 9.8, color: DARK, fontFamily: 'Helvetica-Bold', padding: '3 4', borderRightWidth: 1, borderColor: BORDER },
+  pkgCell:  { fontSize: 9.4, color: DARK, padding: '3 4', borderRightWidth: 1, borderColor: BORDER },
 
   // Footer grid (Insurance / GST Payable / Payment Terms card)
   footRow:  { flexDirection: 'row' },
   footCell: { flex: 1, borderRightWidth: 1, borderBottomWidth: 1, borderColor: BORDER, padding: '2.5 5' },
   footLbl:  { fontSize: 7.2, color: GREY, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 1 },
-  footVal:  { fontSize: 9.6, color: DARK, fontFamily: 'Helvetica-Bold' },
+  footVal:  { fontSize: 9.2, color: DARK },
   yesNo:    { flexDirection: 'row', gap: 16, marginTop: 1 },
 
   // Footer band
@@ -230,6 +232,9 @@ export interface LRPDFProps {
   branchGstNumber:     string | null
   branchContactNumber: string | null
   branchEmail:         string | null
+  /** Booking dates (optional) */
+  pickupDate?:         string | null
+  deliveryDate?:       string | null
   /** Optional PDF title; browsers use it as the default file name when saving from the viewer. */
   docTitle?:           string
 }
@@ -256,7 +261,7 @@ function LRCopy(p: LRPDFProps) {
         <View style={s.header}>
           <View>
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
-            <Image style={s.logoFull} src="/logo-full-white.png" />
+            <Image style={s.logoFull} src={LOGO_FULL_WHITE_DATA_URI} />
             <Text style={s.logoSub}>India&apos;s First Digital Baggage Infrastructure</Text>
           </View>
           <View style={s.titleC}>
@@ -300,29 +305,33 @@ function LRCopy(p: LRPDFProps) {
           {/* ── PAN/GSTIN/Date/Vehicle/Route row ── */}
           <View style={s.gridWrap}>
             <View style={s.row}>
-              <View style={[s.cell, { flex: 1.1 }]}>
+              <View style={[s.cell, { flex: 0.95 }]}>
                 <Text style={s.cellLbl}>PAN No.</Text>
                 <Text style={s.cellVal}>{LR_COMPANY.pan}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.6 }]}>
+              <View style={[s.cell, { flex: 1.65 }]}>
                 <Text style={s.cellLbl}>GSTIN</Text>
                 <Text style={s.cellVal}>{coGstin}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.1 }]}>
-                <Text style={s.cellLbl}>GC Date</Text>
-                <Text style={s.cellVal}>{fmtDate(p.lrDate)}</Text>
+              <View style={[s.cell, { flex: 1.05 }]}>
+                <Text style={s.cellLbl}>Pickup Date</Text>
+                <Text style={s.cellValB}>{p.pickupDate ? fmtDate(p.pickupDate) : '—'}</Text>
+              </View>
+              <View style={[s.cell, { flex: 1.05 }]}>
+                <Text style={s.cellLbl}>Delivery Date</Text>
+                <Text style={s.cellValB}>{p.deliveryDate ? fmtDate(p.deliveryDate) : '—'}</Text>
               </View>
               <View style={[s.cell, { flex: 0.9 }]}>
                 <Text style={s.cellLbl}>Vehicle No.</Text>
                 <Text style={s.cellVal}>{p.vehicleNumber ?? '—'}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.8 }]}>
+              <View style={[s.cell, { flex: 1.6 }]}>
                 <Text style={s.cellLbl}>From</Text>
-                <Text style={s.cellVal}>{p.fromCity ?? '—'}</Text>
+                <Text style={s.cellValB}>{p.fromCity ?? '—'}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.2, borderRightWidth: 1 }]}>
+              <View style={[s.cell, { flex: 1.05, borderRightWidth: 1 }]}>
                 <Text style={s.cellLbl}>To</Text>
-                <Text style={s.cellVal}>{p.toCity ?? '—'}</Text>
+                <Text style={s.cellValB}>{p.toCity ?? '—'}</Text>
               </View>
             </View>
 
@@ -398,7 +407,7 @@ function LRCopy(p: LRPDFProps) {
                   <Text style={[s.pkgHcell, { flex: 1, borderRightWidth: 0 }]}>Ti-Tag</Text>
                 </View>
                 <View style={s.pkgRow}>
-                  <Text style={[s.pkgCell, { flex: 0.7 }]}>{p.totalBags ?? 1}</Text>
+                  <Text style={[s.pkgCell, { flex: 0.7, fontFamily: 'Helvetica-Bold', fontSize: 11 }]}>{p.totalBags ?? 1}</Text>
                   <Text style={[s.pkgCell, { flex: 1.6 }]}>{p.contentDescription ?? '—'}</Text>
                   <Text style={[s.pkgCell, { flex: 0.9 }]}>{aW != null ? `${aW} kg` : '—'}</Text>
                   <Text style={[s.pkgCell, { flex: 0.9 }]}>{cW != null ? `${cW} kg` : '—'}</Text>

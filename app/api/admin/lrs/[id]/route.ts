@@ -32,11 +32,18 @@ export async function GET(req: NextRequest, { params }: Params) {
   // lrs.consignee_address is copied once at LR creation, so it can be just a city
   // (e.g. "Anand") if the full address was added to the booking afterwards.
   let bookingDropAddress: string | null = null
+  let bookingPickupDate: string | null = null
+  let bookingDeliveryDate: string | null = null
   if (data.booking_id) {
-    const { data: bk } = await supabaseAdmin.from('bookings').select('drop_address').eq('id', data.booking_id).maybeSingle()
+    const [{ data: bk }, { data: ld }] = await Promise.all([
+      supabaseAdmin.from('bookings').select('drop_address, pickup_date, delivery_date').eq('id', data.booking_id).maybeSingle(),
+      supabaseAdmin.from('leads').select('delivery_date').eq('booking_id', data.booking_id).limit(1).maybeSingle(),
+    ])
     bookingDropAddress = (bk?.drop_address as string | null) ?? null
+    bookingPickupDate = (bk?.pickup_date as string | null) ?? null
+    bookingDeliveryDate = (bk?.delivery_date as string | null) ?? (ld?.delivery_date as string | null) ?? null
   }
-  return NextResponse.json({ lr: { ...data, booking_drop_address: bookingDropAddress } })
+  return NextResponse.json({ lr: { ...data, booking_drop_address: bookingDropAddress, booking_pickup_date: bookingPickupDate, booking_delivery_date: bookingDeliveryDate } })
 }
 
 // ── PATCH /api/admin/lrs/[id] ───────────────────────────────

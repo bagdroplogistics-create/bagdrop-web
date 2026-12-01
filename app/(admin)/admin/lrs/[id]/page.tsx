@@ -10,6 +10,8 @@ import {
 import { LR_STATUS_LABELS, LR_CHARGE_FIELDS, LR_TYPE_OPTIONS, PAYMENT_TERMS_OPTIONS, GST_PAYABLE_BY_OPTIONS, MODE_OPTIONS, isValidTiTag } from '@/lib/lr-constants'
 
 interface LR {
+  booking_pickup_date?: string | null
+  booking_delivery_date?: string | null
   id: string; lr_number: string; lr_date: string | null; booking_id: string | null
   status: string
   booking_office: string | null; vehicle_number: string | null
@@ -278,6 +280,7 @@ export default function LRDetailPage() {
           branchName: lr.branch_name, branchAddress: lr.branch_address,
           branchGstNumber: lr.branch_gst_number, branchContactNumber: lr.branch_contact_number,
           branchEmail: lr.branch_email,
+          pickupDate: lr.booking_pickup_date ?? lr.lr_date ?? null, deliveryDate: lr.booking_delivery_date ?? null,
           docTitle: lrFileBase(lr),
         })
       ).toBlob()

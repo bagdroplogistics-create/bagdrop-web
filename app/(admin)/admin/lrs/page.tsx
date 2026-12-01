@@ -299,6 +299,7 @@ export default function LRsPage() {
         branchName: lr.branch_name ?? null, branchAddress: lr.branch_address ?? null,
         branchGstNumber: lr.branch_gst_number ?? null, branchContactNumber: lr.branch_contact_number ?? null,
         branchEmail: lr.branch_email ?? null,
+        pickupDate: lr.pickup_date ?? lr.lr_date ?? null, deliveryDate: lr.delivery_date ?? null,
         docTitle: lrFileBase(lr),
       })
     ).toBlob()
