@@ -86,7 +86,10 @@ export async function sendIndemnityWhatsApp(
     // prohibited-items graphic). Set INDEMNITY_BOND_IMAGE_TEMPLATE to its name once Meta
     // approves it; until then the plain 2-variable template keeps working unchanged.
     let header: { type: 'image'; url: string } | undefined
-    if (event === 'bond_sent' && process.env.INDEMNITY_BOND_IMAGE_TEMPLATE) {
+    // Text-only alternative (image link written inside the body) — no header, so no image review.
+    if (event === 'bond_sent' && process.env.INDEMNITY_BOND_TEXT_TEMPLATE) {
+      templateName = process.env.INDEMNITY_BOND_TEXT_TEMPLATE
+    } else if (event === 'bond_sent' && process.env.INDEMNITY_BOND_IMAGE_TEMPLATE) {
       templateName = process.env.INDEMNITY_BOND_IMAGE_TEMPLATE
       header = { type: 'image', url: 'https://www.bagdrop.co/images/prohibited-items.jpg' }
     }
