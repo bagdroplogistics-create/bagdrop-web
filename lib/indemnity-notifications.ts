@@ -81,7 +81,15 @@ export async function sendIndemnityWhatsApp(
   variables: string[],
 ): Promise<{ status: 'sent' | 'failed' | 'skipped'; detail: string }> {
   try {
-    const templateName = TEMPLATE_BY_EVENT[event]
+    let templateName = TEMPLATE_BY_EVENT[event]
+    // Optional: an approved copy of the bond template WITH an Image header (the
+    // prohibited-items graphic). Set INDEMNITY_BOND_IMAGE_TEMPLATE to its name once Meta
+    // approves it; until then the plain 2-variable template keeps working unchanged.
+    let header: { type: 'image'; url: string } | undefined
+    if (event === 'bond_sent' && process.env.INDEMNITY_BOND_IMAGE_TEMPLATE) {
+      templateName = process.env.INDEMNITY_BOND_IMAGE_TEMPLATE
+      header = { type: 'image', url: 'https://www.bagdrop.co/images/prohibited-items.jpg' }
+    }
     if (!templateName) {
       console.log(`[IndemnityWhatsApp] Booking ${target.trackingId} — skipped (${event}): template not configured`)
       return { status: 'skipped', detail: 'WhatsApp template not configured' }
@@ -93,7 +101,7 @@ export async function sendIndemnityWhatsApp(
     // Routed via sendWhatsAppTemplate() — Indian numbers through Fast2SMS,
     // everyone else through Meta's Cloud API directly (see that
     // function's module comment in lib/notifications.ts).
-    const result = await sendWhatsAppTemplate(target.customerPhone, templateName, variables)
+    const result = await sendWhatsAppTemplate(target.customerPhone, templateName, variables, header)
     console.log(`[IndemnityWhatsApp] Booking ${target.trackingId} — ${event} ` +
       (result.success ? `sent — request_id ${result.requestId ?? '—'}` : `failed — ${result.error}`))
     return result.success
