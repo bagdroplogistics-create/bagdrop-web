@@ -1726,6 +1726,8 @@ export default function QuoteViewPage() {
             `Dear ${lead?.name ?? 'Customer'},`, '',
             `To proceed with your Bagdrop booking ${booking.tracking_id ?? ''}, please verify your identity and sign the Indemnity Bond using your secure link:`, '',
             String(d.secure_link), '',
+            'This bond is a declaration that your bags contain no prohibited items. Please check the list of items not allowed before signing:',
+            'https://www.bagdrop.co/images/prohibited-items.jpg', '',
             'This link is personal to you. Thank you for choosing Bagdrop.',
           ].join('\n')
           try { void navigator.clipboard?.writeText(text).catch(() => {}) } catch { /* ignore */ }

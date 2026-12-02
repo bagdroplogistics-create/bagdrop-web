@@ -574,6 +574,10 @@ export async function sendIndemnityBondEmail(data: IndemnityBondSentEmailData) {
     '<a href="' + data.secureLink + '" style="display:inline-block;background:' + BRAND + ';color:#fff;font-size:15px;font-weight:700;padding:14px 32px;border-radius:8px;text-decoration:none;">Sign Indemnity Bond →</a>' +
     '</div>' +
 
+    '<p style="margin:0 0 8px;font-size:13px;color:#111;font-weight:700;">What is an Indemnity Bond, and why are we sending it?</p>' +
+    '<p style="margin:0 0 12px;font-size:13px;color:#555;">It is a short declaration that your bags contain no prohibited or restricted items. It protects you, our team and every other traveller. Please check the list below before you sign.</p>' +
+    '<div style="text-align:center;margin-bottom:20px;"><img src="https://www.bagdrop.co/images/prohibited-items.jpg" alt="Items not allowed with Bagdrop travelling" width="520" style="max-width:100%;height:auto;border-radius:8px;border:1px solid #eee;" /></div>' +
+
     '<p style="margin:0 0 8px;font-size:13px;color:#6B7280;">You will be asked to verify a one-time code sent to your registered mobile/email before signing. This link is unique to your booking and expires in ' + data.expiryDays + ' days, or as soon as you submit the bond.</p>' +
     '<p style="margin:0;font-size:12px;color:#9CA3AF;">If the button above does not work, copy and paste this link into your browser:<br/>' +
     '<a href="' + data.secureLink + '" style="color:' + BRAND + ';word-break:break-all;">' + data.secureLink + '</a></p>'

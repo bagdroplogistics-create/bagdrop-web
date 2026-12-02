@@ -378,6 +378,15 @@ export default function IndemnityBondPage() {
         <p className="text-sm text-gray-400">{data.booking.service_label ?? 'Baggage Delivery'}</p>
       </div>
 
+      <div className="px-6 pt-4">
+        <p className="text-sm font-semibold text-gray-800">What am I signing?</p>
+        <p className="mt-1 text-xs text-gray-500">
+          This bond is your declaration that your bags contain no prohibited or restricted items. It protects you, our team and other travellers. Please check the list below before you sign.
+        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/prohibited-items.jpg" alt="Items not allowed with Bagdrop travelling" className="mt-3 w-full rounded-lg border border-gray-100" />
+      </div>
+
       {!otpVerified ? (
         <div className="p-6 space-y-4">
           <div className="flex items-center gap-2 rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700">
