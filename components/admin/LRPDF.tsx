@@ -135,6 +135,7 @@ const s = StyleSheet.create({
   footerBand: { margin: '4 14 0', flexDirection: 'row', borderWidth: 1, borderColor: BORDER, alignItems: 'stretch' },
   bbCell:     { flex: 0.8, padding: '2.5 5', borderRightWidth: 1, borderColor: BORDER },
   bbCellWide: { flex: 1.4, padding: '2.5 5', borderRightWidth: 1, borderColor: BORDER },
+  sigMerged:  { flex: 2.4, flexDirection: 'row', alignItems: 'center', padding: '3 6' },
   sigCoCell:  { flex: 1.6, padding: '3 6', borderRightWidth: 1, borderColor: BORDER, justifyContent: 'center' },
   sigCo:      { fontSize: 8.6, fontFamily: 'Helvetica-Bold', color: DARK, marginBottom: 1.5 },
   sigLine2:   { fontSize: 8, color: GREY, marginBottom: 1 },
@@ -244,7 +245,7 @@ function LRCopy(p: LRPDFProps) {
   // missing just a phone or GST number (not yet filled in) still shows the
   // rest of its own details rather than silently reverting the whole strip
   // to the company default.
-  const coName    = p.branchName          || LR_COMPANY.name
+  const coName    = 'Bagdrop Logistics Solutions Pvt. Ltd.'
   const coAddress = p.branchAddress       || `${LR_COMPANY.addressLine1}, ${LR_COMPANY.addressLine2}`
   const coGstin   = p.branchGstNumber     || LR_COMPANY.gstin
   const coPhone   = p.branchContactNumber || LR_COMPANY.phone
@@ -313,13 +314,9 @@ function LRCopy(p: LRPDFProps) {
                 <Text style={s.cellLbl}>GSTIN</Text>
                 <Text style={s.cellVal}>{coGstin}</Text>
               </View>
-              <View style={[s.cell, { flex: 1.05 }]}>
-                <Text style={s.cellLbl}>Pickup Date</Text>
+              <View style={[s.cell, { flex: 1.3 }]}>
+                <Text style={s.cellLbl}>GC Date</Text>
                 <Text style={s.cellValB}>{p.pickupDate ? fmtDate(p.pickupDate) : '—'}</Text>
-              </View>
-              <View style={[s.cell, { flex: 1.05 }]}>
-                <Text style={s.cellLbl}>Delivery Date</Text>
-                <Text style={s.cellValB}>{p.deliveryDate ? fmtDate(p.deliveryDate) : '—'}</Text>
               </View>
               <View style={[s.cell, { flex: 0.9 }]}>
                 <Text style={s.cellLbl}>Vehicle No.</Text>
@@ -490,15 +487,16 @@ function LRCopy(p: LRPDFProps) {
             <Text style={s.footLbl}>Remarks</Text>
             <Text style={s.footVal}>{p.remarks ?? '—'}</Text>
           </View>
-          <View style={s.sigCoCell}>
-            <Text style={s.sigCo}>For {coName}</Text>
-            <Text style={s.sigLine2}>Prepared By: {p.preparedBy ?? 'admin'}</Text>
-          </View>
-          <View style={s.sigStampCell}>
-            <Image style={s.stampImg} src={STAMP_URL} />
-            <View style={s.sigBox}>
-              <Text style={s.sigTxt}>Authorized Signatory</Text>
-              <Text style={s.sigSub}>For {LR_COMPANY.shortName}</Text>
+          <View style={s.sigMerged}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.sigCo}>For {coName}</Text>
+              <Text style={s.sigLine2}>Prepared By: {p.preparedBy ?? 'admin'}</Text>
+            </View>
+            <View style={{ width: 112, alignItems: 'center' }}>
+              <Image style={s.stampImg} src={STAMP_URL} />
+              <View style={s.sigBox}>
+                <Text style={s.sigTxt}>Authorized Signatory</Text>
+              </View>
             </View>
           </View>
         </View>
