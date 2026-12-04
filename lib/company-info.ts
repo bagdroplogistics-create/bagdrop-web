@@ -58,4 +58,4 @@ export const PAYMENT_QR_IMAGE_URL = 'https://www.bagdrop.co/bagdrop_upi_qr.png'
 // Completed bookings (founder spec, 2026-08-22). Single shared constant so
 // the link can never drift between the "open review page" button and the
 // WhatsApp/Email review-request message, which both need the exact same URL.
-export const GOOGLE_REVIEW_LINK = 'https://g.page/r/CbN8qgu-fMB-EBM/review'
+export const GOOGLE_REVIEW_LINK = 'https://g.page/r/CZw7Srq0SEEwEAI/review'

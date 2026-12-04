@@ -110,7 +110,7 @@ export function buildWorkflowWhatsAppText(step: WorkflowWhatsAppStep, b: Workflo
         'We hope you enjoyed our Excess baggage delivery service.', '',
         "⭐ We'd love to hear about your experience.", '',
         'Please leave us a Google review:', '',
-        'https://g.page/r/CbN8qgu-fMB-EBM/review', '',
+        'https://g.page/r/CZw7Srq0SEEwEAI/review', '',
         'Your feedback helps us improve and assists other travellers in choosing BagDrop.', '',
         'Thank you and we look forward to serving you again.', '',
         '– Team BagDrop'].join('\n')
