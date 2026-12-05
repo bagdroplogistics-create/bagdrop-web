@@ -171,8 +171,17 @@ export function isStep2Valid(s: BookingState): boolean {
   return true
 }
 
+/** Earliest allowed delivery date: pickup date + 2 days (one clear day gap). 'YYYY-MM-DD' in, out. */
+export function minDeliveryDate(pickup: string): string {
+  const [y, m, d] = pickup.split('-').map(Number)
+  if (!y || !m || !d) return ''
+  const dt = new Date(Date.UTC(y, m - 1, d + 2))
+  return dt.toISOString().slice(0, 10)
+}
+
 export function isStep3Valid(s: BookingState): boolean {
-  return !!(s.date && s.timeSlotId && s.pickupAddress && s.dropAddress)
+  const deliveryOk = !s.deliveryDate || !s.date || s.deliveryDate >= minDeliveryDate(s.date)
+  return !!(s.date && s.timeSlotId && s.pickupAddress && s.dropAddress && deliveryOk)
 }
 
 export function isStep4Valid(s: BookingState): boolean {
