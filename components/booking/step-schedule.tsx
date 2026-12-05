@@ -97,6 +97,7 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           }}
           className="input-base"
         />
+        <p className="text-xs font-medium text-brand">Note: Our office is closed on Sundays.</p>
       </div>
 
       {/* ── Delivery Date ── */}
@@ -114,6 +115,7 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           className="input-base"
         />
         <p className="text-xs text-text-muted">When do you need your bags delivered? We'll plan accordingly. Delivery must be at least 2 days after pickup.</p>
+        <p className="text-xs font-medium text-brand">Note: Our office is closed on Sundays.</p>
         {showDeliveryTimeline && (
           <div className="mt-2 inline-flex items-start gap-2 rounded-xl border border-brand/20 bg-brand-light px-3 py-2">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" strokeWidth={1.75} />
