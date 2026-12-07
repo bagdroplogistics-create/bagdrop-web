@@ -2189,6 +2189,47 @@ export default function QuoteViewPage() {
               : <><Download className="h-3.5 w-3.5" /> Download PDF</>
             }
           </button>
+          {/* Restore a cancelled / soft-deleted inquiry + its booking. No customer notification is sent. */}
+          {booking?.status === 'cancelled' && (
+            <button
+              onClick={async () => {
+                if (!key || !lead || !booking) return
+                if (!confirm(`Restore ${lead.name}'s booking ${booking.tracking_id}? It will be un-cancelled (no message is sent to the customer).`)) return
+                setActing('restore_booking')
+                try {
+                  // 1) Un-delete the lead if it was soft-deleted (also un-cancels its auto-cancelled booking).
+                  await fetch(`/api/admin/leads/${lead.id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+                    body: JSON.stringify({ deleted_at: null }),
+                  }).catch(() => {})
+                  // 2) Re-check the booking; if it is still cancelled, move it back to its previous status.
+                  const br = await fetch(`/api/admin/bookings/${booking.id}?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
+                  const bj = await br.json().catch(() => ({}))
+                  const cur = bj.booking ?? bj
+                  if (cur?.status === 'cancelled') {
+                    const hist = (Array.isArray(cur.status_history) ? cur.status_history : []) as { from?: string; to?: string }[]
+                    const lastCancel = [...hist].reverse().find(h => h.to === 'cancelled' && h.from && h.from !== 'cancelled')
+                    const target = lastCancel?.from || 'quote_created'
+                    const pr = await fetch(`/api/admin/bookings/${booking.id}?key=${encodeURIComponent(key)}`, {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ status: target, admin_approve: true, reason: 'Restored by admin (was cancelled)' }),
+                    })
+                    const pj = await pr.json().catch(() => ({}))
+                    if (!pr.ok) { alert(pj.error ?? 'Failed to restore booking'); return }
+                  }
+                  await loadAll(key)
+                } finally {
+                  setActing(null)
+                }
+              }}
+              disabled={acting === 'restore_booking'}
+              title="Restore this cancelled booking (no customer notification)"
+              className="flex items-center gap-1.5 rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100 disabled:opacity-50 transition-colors">
+              {acting === 'restore_booking' ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Restoring…</> : <>↩ Restore Booking</>}
+            </button>
+          )}
           {/* Delete this quote only — clears the quote_* fields on the lead
               row (mirrors the "Remove return quote" pattern further down
               this page). Never touches the lead/inquiry itself: no DELETE
