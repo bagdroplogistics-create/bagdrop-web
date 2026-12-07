@@ -1968,7 +1968,7 @@ function LeadsPageInner() {
                 : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
             }`}>
             <Trash2 className="h-3.5 w-3.5" />
-            {showDeleted ? 'Active Leads' : 'Deleted'}
+            {showDeleted ? 'Back to Active Leads' : 'Deleted / Restore'}
           </button>
         </div>
         {showDeleted && (
