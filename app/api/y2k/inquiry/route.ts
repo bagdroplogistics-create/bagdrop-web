@@ -352,7 +352,8 @@ export async function POST(req: NextRequest) {
             // existing Leads source filter without needing that filter's
             // option list extended — the notes line below still marks it
             // as a #Y2K lead for anyone scanning the list.
-            source:           'website',
+            // 'y2k-inquiry' so the Leads "Y2K Wedding" source filter finds these (was 'website').
+            source:           'y2k-inquiry',
             status:           'new',
             service_type:     'destination-weddings',
             service_interest: 'destination-weddings',
