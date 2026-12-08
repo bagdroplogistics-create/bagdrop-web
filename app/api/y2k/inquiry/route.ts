@@ -403,6 +403,17 @@ export async function POST(req: NextRequest) {
             // ₹10,000 starting figure when not. Never emails/WhatsApps the
             // customer. See lib/auto-quote.ts.
             if (newLead) await generateAutoQuoteForLead(newLead.id)
+            // #Y2K: payment is settled by the wedding host, so every #Y2K inquiry goes straight to a
+            // Confirmed booking (no payment step). Direct DB update — deliberately sends NO customer
+            // message (the admin workflow's confirm-time notifications / auto-LR / auto-bond are skipped).
+            try {
+              const { data: bk } = await supabaseAdmin.from('bookings').select('status_history').eq('id', savedBookingId).maybeSingle()
+              const hist = Array.isArray(bk?.status_history) ? bk!.status_history : []
+              hist.push({ status: 'confirmed', from: 'inquiry', to: 'confirmed', timestamp: new Date().toISOString(), changed_by: 'system', note: '#Y2K — payment by wedding host; auto-confirmed, no customer notification' })
+              await supabaseAdmin.from('bookings').update({ status: 'confirmed', status_history: hist }).eq('id', savedBookingId)
+            } catch (cErr) {
+              console.error('[y2k/inquiry] auto-confirm failed (non-fatal):', cErr)
+            }
             // Internal ops WhatsApp ping — this route only ever emailed
             // info@bagdrop.co, same gap as the contact form had (see
             // app/api/contact/route.ts). Added so every inquiry source
