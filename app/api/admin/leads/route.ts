@@ -103,7 +103,7 @@ async function fastList(p: {
         .select(dbJoinStatus ? '*, booking:bookings!booking_id!inner(status)' : '*, booking:bookings!booking_id(status)', { count: 'exact' })
       if (dbJoinStatus) {
         q = p.status === 'confirmed'
-          ? q.in('booking.status', Array.from(ACTIVE_SET)).not('quote_number', 'is', null)
+          ? q.in('booking.status', Array.from(ACTIVE_SET)).or('quote_number.not.is.null,source.eq.y2k-inquiry')
           : q.eq('booking.status', 'cancelled')
       } else if (statusFilterActive) {
         q = q.eq('status', p.status as string)
@@ -133,7 +133,8 @@ async function fastList(p: {
     const derive = (l: FastRow) => {
       const b = Array.isArray(l.booking) ? l.booking[0] : l.booking
       const bs: string | null = b?.status ?? null
-      const hasQuote = !!l.quote_number
+      // #Y2K: payment is by the wedding host, so no quote number is required to count as Confirmed.
+      const hasQuote = !!l.quote_number || (l as { source?: string | null }).source === 'y2k-inquiry'
       const confirmed = !!bs && ACTIVE_SET.has(bs) && hasQuote
       const completed = bs === 'completed' && hasQuote
       const cancelled = bs === 'cancelled'
@@ -297,8 +298,8 @@ export async function GET(req: NextRequest) {
           .from('bookings').select('id, status')
           .in('status', [...ACTIVE_STATUSES, 'completed', 'cancelled'])
           .order('id').range(f, t)),
-        fetchAllRows<{ id: string; booking_id: string; quote_number: string | null }>((f, t) => supabaseAdmin
-          .from('leads').select('id, booking_id, quote_number')
+        fetchAllRows<{ id: string; booking_id: string; quote_number: string | null; source: string | null }>((f, t) => supabaseAdmin
+          .from('leads').select('id, booking_id, quote_number, source')
           .not('booking_id', 'is', null)
           .order('id').range(f, t)),
       ])
@@ -311,7 +312,7 @@ export async function GET(req: NextRequest) {
         else if (b.status === 'cancelled') cancelledSet.add(b.id)
       }
       for (const l of ld.rows) {
-        if (bookingStatusMap[l.booking_id] && l.quote_number) confirmedLeadIds.push(l.id)
+        if (bookingStatusMap[l.booking_id] && (l.quote_number || l.source === 'y2k-inquiry')) confirmedLeadIds.push(l.id)
         if (completedSet.has(l.booking_id) && l.quote_number) completedLeadIds.push(l.id)
         // Cancel Booking: deliberately no quote_number requirement (a booking
         // can be cancelled before any quote exists).
