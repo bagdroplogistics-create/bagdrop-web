@@ -1472,6 +1472,7 @@ export default function QuoteViewPage() {
     // International customer: open the WhatsApp Web tab now (inside the click) — it is
     // pointed at the "payment received" message once the booking is saved.
     const payTab = (!adminApproveMode && booking && isIntlCustomer(booking.customer_phone)) ? openBlankTab() : null
+    let receiptWaText: string | undefined
     try {
       if (booking?.id && lead && key) {
         const amount = Math.round(outstandingAmount * 100) / 100
@@ -1515,6 +1516,22 @@ export default function QuoteViewPage() {
             // payment instead of creating a new one, so no second receipt
             // was sent. Surfaced here so the admin sees WHY nothing new
             // appeared to happen, instead of assuming the click failed.
+            // International customer: capture the receipt (number + PDF link) so the WhatsApp Web
+            // message below carries it instead of the generic "payment received" text.
+            const rc = d?.receipt as { payment_id?: string; amount?: number | string; receipt_pdf_url?: string | null; receipt_whatsapp_status?: string | null; tracking_id?: string | null } | null
+            if (payTab && rc && rc.receipt_whatsapp_status !== 'sent') {
+              const amt = '₹' + Math.round(Number(rc.amount ?? 0)).toLocaleString('en-IN')
+              receiptWaText = [
+                `Dear ${lead.name ?? 'Customer'},`, '',
+                'We have received your payment. Thank you!', '',
+                `Amount Received: ${amt}`,
+                `Booking ID: ${rc.tracking_id ?? booking.tracking_id ?? ''}`,
+                `Receipt No: ${rc.payment_id ?? ''}`,
+                `Payment Mode: ${paymentMethod === 'cash' ? 'Cash' : 'UPI'}`,
+                ...(rc.receipt_pdf_url ? ['', `Payment Receipt: ${rc.receipt_pdf_url}`] : []), '',
+                'Thank you for choosing Bagdrop.',
+              ].join('\n')
+            }
             if (d?.duplicate) {
               setActionError('Payment already recorded — this looks like the same payment being submitted again, so no duplicate was created and no second receipt was sent.')
               setTimeout(() => setActionError(null), 8000)
@@ -1526,7 +1543,7 @@ export default function QuoteViewPage() {
         status: 'payment_received',
         payment_method: paymentMethod,
         ...(paymentRef ? { payment_reference: paymentRef } : {}),
-      }, undefined, payTab)
+      }, receiptWaText, payTab)
       setShowPaymentInput(false)
       setPaymentRef('')
       setPaymentMethod('upi')
