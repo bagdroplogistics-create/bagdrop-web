@@ -254,6 +254,11 @@ export default function Y2KPage() {
           <a href="#celebration">Celebration</a>
           <a href="#destination">Destination</a>
           <a href="#travel">Travel</a>
+          {/* Return-bag service (Udaipur -> Mumbai) is a separate, standalone
+              booking facility — app/y2k-wedding-return/page.tsx — linked from
+              here only as plain navigation. Does not touch the onward
+              wizard/booking logic on this page. */}
+          <a href="/y2k-wedding-return">Return Bag</a>
           <a href="#book" style={{ border:'1px solid currentColor', padding:'9px 20px', borderRadius:999, letterSpacing:'0.13em', transition:'background 0.2s, border-color 0.2s, color 0.2s' }}
             onMouseEnter={e=>{ e.currentTarget.style.background=Y.gold; e.currentTarget.style.borderColor=Y.gold; e.currentTarget.style.color='#fff' }}
             onMouseLeave={e=>{ e.currentTarget.style.background='transparent'; e.currentTarget.style.borderColor='currentColor'; e.currentTarget.style.color='inherit' }}>
@@ -279,6 +284,7 @@ export default function Y2KPage() {
           <a onClick={()=>setMenuOpen(false)} href="#celebration" style={{ fontSize:30, padding:'12px 0', borderBottom:'1px solid rgba(255,255,255,0.1)' }}>The Celebration</a>
           <a onClick={()=>setMenuOpen(false)} href="#destination" style={{ fontSize:30, padding:'12px 0', borderBottom:'1px solid rgba(255,255,255,0.1)' }}>The Destination</a>
           <a onClick={()=>setMenuOpen(false)} href="#travel" style={{ fontSize:30, padding:'12px 0', borderBottom:'1px solid rgba(255,255,255,0.1)' }}>Travel Light</a>
+          <a onClick={()=>setMenuOpen(false)} href="/y2k-wedding-return" style={{ fontSize:30, padding:'12px 0', borderBottom:'1px solid rgba(255,255,255,0.1)' }}>Return Bag</a>
         </nav>
         <a onClick={()=>setMenuOpen(false)} href="#book" style={{ marginTop:'auto', textAlign:'center', background:Y.gold, color:Y.darkGreen, fontFamily:FONT_BODY, fontSize:13, fontWeight:600, letterSpacing:'0.16em', textTransform:'uppercase', padding:18, borderRadius:999 }}>
           Book Luggage Pickup
