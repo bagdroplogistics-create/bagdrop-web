@@ -61,6 +61,11 @@ export const SOURCE_LABELS: Record<string, string> = {
   // Other values written by existing inquiry-creation routes — labelled so
   // they appear in the Leads Source filter instead of showing raw keys.
   'y2k-inquiry':     'Y2K Wedding',
+  // Standalone Y2K Wedding Return-Bag (Udaipur → Mumbai) facility —
+  // app/api/y2k/return-bag/route.ts. Deliberately a separate key/label
+  // from 'y2k-inquiry' (onward) so the two never collide in the Leads
+  // Source filter or on the Dashboard's Source pill.
+  'y2k-return-inquiry': 'Y2K Return Bag',
   'wedding-inquiry': 'Wedding Inquiry',
   'skybird-leads':    'Skybird',
   'skybird-bookings': 'Skybird',
@@ -105,6 +110,7 @@ export const SOURCE_LABEL_COLORS: Record<string, { color: string; bg: string }> 
   'ICONIQA Hotel': { color: '#92400e', bg: '#fef3c7' },
   Flamingo:      { color: '#be123c', bg: '#ffe4e6' },
   'Y2K Wedding': { color: '#be185d', bg: '#fce7f3' },
+  'Y2K Return Bag': { color: '#9a3412', bg: '#ffedd5' },
   'Wedding Inquiry': { color: '#be185d', bg: '#fce7f3' },
 }
 
