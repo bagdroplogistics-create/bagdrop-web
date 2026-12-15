@@ -321,7 +321,7 @@ function InvoiceDetailPanel({ invoiceId, adminKey, onClose }: { invoiceId: strin
                   <span className="ml-1 rounded bg-green-600 px-1.5 py-0.5 text-[10px] font-bold text-white">INR</span>
                 </p>
                 <p className="mb-2 text-sm font-bold text-gray-800">Invoice — {invoice.invoice_number}</p>
-                <div className="overflow-hidden rounded-lg border border-gray-200">
+                <div className="overflow-x-auto rounded-lg border border-gray-200">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-gray-50 text-left text-gray-500">

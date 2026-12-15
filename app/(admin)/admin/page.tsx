@@ -1879,7 +1879,7 @@ export default function AdminDashboard() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="max-h-[70vh] overflow-y-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 {drilldownLoading ? (
                   <p className="px-5 py-8 text-center text-sm text-gray-400">Loading…</p>
                 ) : drilldownRecords.length === 0 ? (

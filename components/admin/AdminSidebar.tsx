@@ -9,6 +9,7 @@ import {
   ChevronRight, Menu, X, Luggage, Truck, Map, ClipboardList, Building2, Users2, Contact, Route, AlertTriangle, Plane,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { clearAdminSession } from '@/lib/admin-session'
 
 // Founder spec, 2026-08-21: the CRM workflow group must appear in the
 // EXACT order Lead → Payment Received → LR → Tripsheet → Invoice, matching
@@ -85,9 +86,15 @@ export function AdminSidebar() {
   const [open, setOpen] = useState(false)
 
   function logout() {
-    sessionStorage.removeItem('bagdrop_admin_key')
+    // Also forgets a "Keep me signed in" login on this device.
+    clearAdminSession()
     router.replace('/admin/login')
   }
+
+  // Name of the current section for the phone top bar.
+  const currentLabel =
+    NAV.flatMap(section => section.items).filter(item => isActive(item.href))
+      .sort((a, b) => b.href.length - a.href.length)[0]?.label ?? 'Admin'
 
   function isActive(href: string) {
     if (href === '/admin') return pathname === '/admin'
@@ -164,14 +171,22 @@ export function AdminSidebar() {
         <SidebarContent />
       </aside>
 
-      {/* Mobile: hamburger + drawer */}
-      <div className="lg:hidden print:hidden">
-        <button
-          onClick={() => setOpen(true)}
-          className="fixed left-4 top-4 z-40 flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white shadow-sm"
-        >
-          <Menu className="h-4 w-4 text-gray-600" />
-        </button>
+      {/* Mobile: top bar (menu + current section) + drawer. A real bar
+          instead of a floating button so it never covers page content. */}
+      <div className="shrink-0 lg:hidden print:hidden">
+        <div className="flex min-h-14 items-center gap-3 border-b border-gray-200 bg-white px-3 pt-[env(safe-area-inset-top)]">
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white"
+          >
+            <Menu className="h-5 w-5 text-gray-600" />
+          </button>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-white">
+            <Luggage className="h-4 w-4" strokeWidth={2} />
+          </div>
+          <p className="min-w-0 flex-1 truncate text-sm font-bold text-gray-900">{currentLabel}</p>
+        </div>
 
         {/* Overlay */}
         {open && (
@@ -183,7 +198,7 @@ export function AdminSidebar() {
 
         {/* Drawer */}
         <div className={cn(
-          'fixed inset-y-0 left-0 z-50 w-56 bg-white shadow-xl transition-transform duration-200',
+          'fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-white shadow-xl transition-transform duration-200',
           open ? 'translate-x-0' : '-translate-x-full'
         )}>
           <button

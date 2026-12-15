@@ -412,7 +412,7 @@ function FamilyGuestsCard({ bookingId }: { bookingId: string }) {
         <span className="text-xs text-gray-500">{open ? 'Hide' : 'Show'}</span>
       </button>
       {open && (
-        <div className="border-t border-gray-100 px-6 py-4 text-sm">
+        <div className="overflow-x-auto border-t border-gray-100 px-6 py-4 text-sm">
           {data.hotel_room_number && <p className="mb-3 text-xs text-gray-600">Room number: <b>{data.hotel_room_number}</b></p>}
           <table className="w-full text-left text-xs">
             <thead><tr className="text-gray-500"><th className="py-1 pr-2">Guest</th><th className="pr-2">Contact</th><th className="pr-2">Bags</th><th>Bag IDs / details</th></tr></thead>
@@ -3945,7 +3945,7 @@ export default function QuoteViewPage() {
 
               {/* Line items */}
               {(lead.return_quote_line_items ?? []).length > 0 && (
-                <div className="mb-4 overflow-hidden rounded-lg border border-gray-100">
+                <div className="mb-4 overflow-x-auto rounded-lg border border-gray-100">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-gray-50 border-b border-gray-100">

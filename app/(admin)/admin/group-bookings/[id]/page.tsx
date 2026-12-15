@@ -573,7 +573,7 @@ export default function GroupBookingDetailPage() {
                   <span className="text-amber-600">{importModal.preview.skipped} already imported</span>
                   <span className="text-red-600">{importModal.preview.errors} with errors</span>
                 </div>
-                <div className="max-h-72 overflow-y-auto rounded-lg border border-gray-200">
+                <div className="max-h-72 overflow-auto rounded-lg border border-gray-200">
                   <table className="min-w-full text-xs">
                     <thead className="bg-gray-50"><tr>{['Row', 'Guest', 'Mobile', 'Bags', 'Status'].map(h => <th key={h} className="px-3 py-2 text-left font-semibold text-gray-500">{h}</th>)}</tr></thead>
                     <tbody className="divide-y divide-gray-100">
