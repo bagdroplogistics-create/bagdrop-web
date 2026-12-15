@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { clearAdminSession, rememberAdminSession } from '@/lib/admin-session'
 import Image from 'next/image'
 import { Eye, EyeOff } from 'lucide-react'
 
@@ -11,6 +12,29 @@ export default function AdminLoginPage() {
   const [show,    setShow]    = useState(false)
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState('')
+  // Keep the key on this device so the team doesn't retype it every time
+  // they open the installed phone app. Untick on a shared computer.
+  const [remember, setRemember] = useState(true)
+  const [checking, setChecking] = useState(true)
+
+  // Already signed in on this device (remembered key copied back by the
+  // admin layout)? Check it still works, then skip the login screen.
+  useEffect(() => {
+    const saved = sessionStorage.getItem('bagdrop_admin_key')
+    if (!saved) { setChecking(false); return }
+    fetch('/api/admin/auth-role', { headers: { 'x-admin-key': saved } })
+      .then(async res => {
+        if (!res.ok) throw new Error('expired')
+        const { role } = await res.json()
+        sessionStorage.setItem('bagdrop_admin_role', role)
+        router.replace('/admin')
+      })
+      .catch(() => {
+        // Key was changed or removed: forget it so we don't loop.
+        clearAdminSession()
+        setChecking(false)
+      })
+  }, [router])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -18,7 +42,7 @@ export default function AdminLoginPage() {
     setError('')
 
     try {
-      const res = await fetch('/api/admin/auth-role?key=' + encodeURIComponent(key))
+      const res = await fetch('/api/admin/auth-role', { headers: { 'x-admin-key': key } })
       if (!res.ok) {
         setError('Invalid key. Please try again.')
         setLoading(false)
@@ -27,11 +51,21 @@ export default function AdminLoginPage() {
       const { role } = await res.json()
       sessionStorage.setItem('bagdrop_admin_key',  key)
       sessionStorage.setItem('bagdrop_admin_role', role)
+      if (remember) rememberAdminSession(key, role)
+      else clearAdminSessionKeepTab(key, role)
       router.replace('/admin')
     } catch {
       setError('Something went wrong. Please try again.')
       setLoading(false)
     }
+  }
+
+  if (checking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stone-50 text-sm text-gray-400">
+        Signing in…
+      </div>
+    )
   }
 
   return (
@@ -77,6 +111,15 @@ export default function AdminLoginPage() {
                 </button>
               </div>
             </div>
+            <label className="flex items-center gap-2 text-sm text-gray-600">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={e => setRemember(e.target.checked)}
+                className="h-4 w-4 rounded border-stone-300 text-orange-500 focus:ring-orange-500"
+              />
+              Keep me signed in on this device
+            </label>
             {error && (
               <p className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-600">{error}</p>
             )}
@@ -96,4 +139,12 @@ export default function AdminLoginPage() {
       </div>
     </div>
   )
+}
+
+// Signed in for this visit only: drop any older remembered key on this
+// device but keep the current tab signed in.
+function clearAdminSessionKeepTab(key: string, role: string) {
+  clearAdminSession()
+  sessionStorage.setItem('bagdrop_admin_key', key)
+  sessionStorage.setItem('bagdrop_admin_role', role)
 }

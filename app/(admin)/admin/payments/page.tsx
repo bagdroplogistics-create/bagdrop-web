@@ -1049,7 +1049,7 @@ function PaymentReceiptPanel({ paymentId, adminKey, onClose }: { paymentId: stri
                 <p className="mb-2 text-sm font-bold text-gray-800">
                   {detail.invoice ? `Invoice Payment  -  ${detail.invoice.invoice_number}` : 'Payment'}
                 </p>
-                <div className="overflow-hidden rounded-lg border border-gray-200">
+                <div className="overflow-x-auto rounded-lg border border-gray-200">
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="bg-gray-50 text-left text-gray-500">
