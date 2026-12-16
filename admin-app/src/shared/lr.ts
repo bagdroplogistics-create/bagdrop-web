@@ -29,3 +29,8 @@ export function shortDate(d: string | null | undefined) {
   if (isNaN(dt.getTime())) return d
   return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(dt)
 }
+
+// Same file name the website gives downloaded bag labels (lib/gc-labels.ts).
+export function lrLabelsFileName(lr: { lr_number?: string | null }) {
+  return `Bagdrop_Bag_Labels_${(lr.lr_number ?? 'LR').replace(/[^A-Za-z0-9_-]/g, '')}.pdf`
+}

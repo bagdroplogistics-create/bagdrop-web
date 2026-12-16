@@ -8,8 +8,8 @@ import { TextField } from '@/components/TextField'
 import { colors, radius } from '@/theme/colors'
 import { type } from '@/theme/typography'
 import { useAdminAuth } from '@/context/AdminAuthContext'
-import { fetchLrs, lrPdfUrl, AdminLr } from '@/lib/api'
-import { LR_STATUS_META, lrStatusMeta, lrFileName, shortDate } from '@/shared/lr'
+import { fetchLrs, lrPdfUrl, lrLabelsPdfUrl, AdminLr } from '@/lib/api'
+import { LR_STATUS_META, lrStatusMeta, lrFileName, lrLabelsFileName, shortDate } from '@/shared/lr'
 import { getAdminPdf, pdfResultMessage } from '@/shared/pdfShare'
 import { rupees } from '@/shared/quotes'
 
@@ -60,12 +60,14 @@ export default function Lrs() {
   const hasMore = lrs.length < total
   const loadMore = () => { if (!loadingMore && !loading && hasMore) load(page + 1) }
 
-  async function share(lr: AdminLr) {
+  async function share(lr: AdminLr, what: 'lr' | 'labels' = 'lr') {
     if (!adminKey) return
-    setSharingId(lr.id); setError(''); setMsg('')
+    setSharingId(`${what}:${lr.id}`); setError(''); setMsg('')
     try {
-      const r = await getAdminPdf(adminKey, lrPdfUrl(lr.id), lrFileName(lr))
-      setMsg(pdfResultMessage(r, `LR ${lr.lr_number}`))
+      const r = what === 'labels'
+        ? await getAdminPdf(adminKey, lrLabelsPdfUrl(lr.id), lrLabelsFileName(lr))
+        : await getAdminPdf(adminKey, lrPdfUrl(lr.id), lrFileName(lr))
+      setMsg(pdfResultMessage(r, what === 'labels' ? `Bag labels for ${lr.lr_number}` : `LR ${lr.lr_number}`))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not get the LR PDF.')
     } finally {
@@ -152,16 +154,18 @@ export default function Lrs() {
                     <View style={[styles.badge, { backgroundColor: meta.bg, marginTop: 6 }]}>
                       <Text style={[styles.badgeText, { color: meta.color }]}>{meta.label}</Text>
                     </View>
-                    <Pressable
-                      style={styles.shareBtn}
-                      onPress={() => share(item)}
-                      disabled={sharingId === item.id}
-                      hitSlop={6}
-                    >
-                      {sharingId === item.id
-                        ? <ActivityIndicator size="small" color={colors.brand} />
-                        : <><Ionicons name="share-social" size={15} color={colors.brand} /><Text style={styles.shareText}>PDF</Text></>}
-                    </Pressable>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <Pressable style={styles.shareBtn} onPress={() => share(item, 'lr')} disabled={!!sharingId} hitSlop={4}>
+                        {sharingId === `lr:${item.id}`
+                          ? <ActivityIndicator size="small" color={colors.brand} />
+                          : <><Ionicons name="share-social" size={15} color={colors.brand} /><Text style={styles.shareText}>LR</Text></>}
+                      </Pressable>
+                      <Pressable style={styles.shareBtn} onPress={() => share(item, 'labels')} disabled={!!sharingId} hitSlop={4}>
+                        {sharingId === `labels:${item.id}`
+                          ? <ActivityIndicator size="small" color={colors.brand} />
+                          : <><Ionicons name="pricetags" size={15} color={colors.brand} /><Text style={styles.shareText}>Labels</Text></>}
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               </Card>

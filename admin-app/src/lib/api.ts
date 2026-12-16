@@ -985,6 +985,12 @@ export function lrPdfUrl(id: string) {
   return `${API_BASE_URL}/api/admin/lrs/${id}/pdf`
 }
 
+// GC bag labels for an LR (one A4 label per bag) — the same labels the
+// website's LR page downloads (app/api/admin/lrs/[id]/labels-pdf/route.ts).
+export function lrLabelsPdfUrl(id: string) {
+  return `${API_BASE_URL}/api/admin/lrs/${id}/labels-pdf`
+}
+
 // ── Payment receipts ─────────────────────────────────────────────────────
 // Real PDF bytes — app/api/admin/payments/[id]/receipt-pdf/route.ts renders
 // the same Payment Receipt the customer gets by email. Only for payments

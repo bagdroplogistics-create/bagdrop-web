@@ -2,6 +2,8 @@
 // LR detail page. Download and Print are deliberately separate actions that
 // build the exact same PDF (see components/admin/GCLabelsPDF.tsx).
 
+import type { GCLabelInput } from '@/components/admin/GCLabelsPDF'
+
 // The label's DELIVER TO address: the most complete one available. The LR's own address can be
 // just a city ("Anand") when it was copied from the booking before the full address was entered,
 // so also consider the booking's current drop address and keep the longest non-empty value.
@@ -11,28 +13,34 @@ export function fullestAddress(...candidates: Array<string | null | undefined>):
   return c.reduce((best, x) => (x.length > best.length ? x : best))
 }
 
+// The label inputs for one LR (as returned by GET /api/admin/lrs/[id]). Shared by
+// the website's Download / Print buttons and GET /api/admin/lrs/[id]/labels-pdf
+// (the phone admin app), so both make the same labels.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function gcLabelProps(lr: any): GCLabelInput {
+  return {
+    gcNumber: lr.lr_number,
+    gcDate: lr.lr_date,
+    fromCity: lr.from_city,
+    toCity: lr.to_city,
+    deliverToName: lr.consignee_name,
+    deliverToAddress: fullestAddress(lr.delivery_address, lr.consignee_address, lr.booking_drop_address),
+    totalBags: lr.total_bags ?? 1,
+    contents: lr.content_description,
+    // Labels always read: Booked At = pickup city, Delivery At = Godown, LR Type = TBB (Manual)
+    bookedAt: lr.from_city,
+    deliveryAt: 'Godown',
+    consignorName: lr.consignor_name,
+    consignorAddress: lr.consignor_address,
+    lrType: 'TBB (Manual)',
+  }
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function buildGcLabelsBlob(lr: any): Promise<Blob> {
   const { pdf } = await import('@react-pdf/renderer')
   const { default: GCLabelsPDF } = await import('@/components/admin/GCLabelsPDF')
-  return pdf(
-    GCLabelsPDF({
-      gcNumber: lr.lr_number,
-      gcDate: lr.lr_date,
-      fromCity: lr.from_city,
-      toCity: lr.to_city,
-      deliverToName: lr.consignee_name,
-      deliverToAddress: fullestAddress(lr.delivery_address, lr.consignee_address, lr.booking_drop_address),
-      totalBags: lr.total_bags ?? 1,
-      contents: lr.content_description,
-      // Labels always read: Booked At = pickup city, Delivery At = Godown, LR Type = TBB (Manual)
-      bookedAt: lr.from_city,
-      deliveryAt: 'Godown',
-      consignorName: lr.consignor_name,
-      consignorAddress: lr.consignor_address,
-      lrType: 'TBB (Manual)',
-    })
-  ).toBlob()
+  return pdf(GCLabelsPDF(gcLabelProps(lr))).toBlob()
 }
 
 async function fetchLr(id: string, adminKey: string) {
