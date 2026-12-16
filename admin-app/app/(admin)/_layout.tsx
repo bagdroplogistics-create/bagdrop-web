@@ -37,10 +37,6 @@ export default function AdminTabsLayout() {
         options={{ title: 'LR', tabBarIcon: ({ color, size }) => <Ionicons name="document-attach" color={color} size={size} /> }}
       />
       <Tabs.Screen
-        name="receipts"
-        options={{ title: 'Receipts', tabBarIcon: ({ color, size }) => <Ionicons name="receipt" color={color} size={size} /> }}
-      />
-      <Tabs.Screen
         name="bookings"
         options={{ href: null }}
       />

@@ -8,7 +8,8 @@ import { TextField } from '@/components/TextField'
 import { colors, radius } from '@/theme/colors'
 import { type } from '@/theme/typography'
 import { useAdminAuth } from '@/context/AdminAuthContext'
-import { fetchPayments, AdminPayment } from '@/lib/api'
+import { fetchPayments, receiptPdfUrl, AdminPayment } from '@/lib/api'
+import { getAdminPdf, pdfResultMessage } from '@/shared/pdfShare'
 import { paymentStatusMeta, PAYMENT_METHOD_LABELS } from '@/shared/statuses'
 import { rupees } from '@/shared/quotes'
 import { timeAgo, formatCustomerName } from '@/shared/format'
@@ -47,6 +48,23 @@ export default function Payments() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const [msg, setMsg] = useState('')
+  const [receiptBusyId, setReceiptBusyId] = useState<string | null>(null)
+
+  // Receipt PDF straight from the list (same receipt as the payment screen's
+  // Payment Receipt card) for payments Accounts has approved.
+  async function shareReceipt(p: AdminPayment) {
+    if (!adminKey) return
+    setReceiptBusyId(p.id); setError(''); setMsg('')
+    try {
+      const r = await getAdminPdf(adminKey, receiptPdfUrl(p.id), `Payment-Receipt-${p.payment_id.replace(/\//g, '-')}.pdf`)
+      setMsg(pdfResultMessage(r, `Receipt ${p.payment_id}`))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not get the receipt PDF.')
+    } finally {
+      setReceiptBusyId(null)
+    }
+  }
 
   const load = useCallback(async (pageNum = 1) => {
     if (!adminKey) return
@@ -135,6 +153,7 @@ export default function Payments() {
       />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {msg ? <Text style={styles.success}>{msg}</Text> : null}
 
       <FlatList
         data={payments}
@@ -197,6 +216,13 @@ export default function Payments() {
                     <View style={[styles.badge, { backgroundColor: meta.bg, marginTop: 6 }]}>
                       <Text style={[styles.badgeText, { color: meta.color }]}>{meta.label}</Text>
                     </View>
+                    {item.payment_status === 'paid' && !item.is_synthetic && Number(item.amount) > 0 ? (
+                      <Pressable style={styles.receiptBtn} onPress={() => shareReceipt(item)} disabled={receiptBusyId === item.id} hitSlop={6}>
+                        {receiptBusyId === item.id
+                          ? <ActivityIndicator size="small" color={colors.brand} />
+                          : <><Ionicons name="share-social" size={14} color={colors.brand} /><Text style={styles.receiptText}>Receipt</Text></>}
+                      </Pressable>
+                    ) : null}
                   </View>
                 </View>
               </Card>
@@ -242,6 +268,12 @@ const styles = StyleSheet.create({
   chipText: { ...type.small, color: colors.textSecondary },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   error: { ...type.small, color: colors.error, textAlign: 'center', marginTop: 8 },
+  success: { ...type.small, color: colors.success, textAlign: 'center', marginTop: 8 },
+  receiptBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 8, minWidth: 84,
+    paddingVertical: 6, paddingHorizontal: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.brand,
+  },
+  receiptText: { ...type.smallBold, color: colors.brand },
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   paymentId: { ...type.caption, color: colors.brand, fontWeight: '700', marginBottom: 2 },
   syntheticBadge: { backgroundColor: '#dbeafe', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
