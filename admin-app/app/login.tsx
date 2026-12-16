@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { View, Text, Image, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
 import { Screen } from '@/components/Screen'
+import { InstallAppHint } from '@/components/InstallAppHint'
 import { Button } from '@/components/Button'
 import { TextField } from '@/components/TextField'
 import { colors } from '@/theme/colors'
@@ -40,6 +41,7 @@ export default function AdminLogin() {
         <Text style={styles.tagline}>Admin Dashboard</Text>
       </View>
 
+      <View style={{ marginHorizontal: -20, marginBottom: 12 }}><InstallAppHint /></View>
       <Text style={styles.heading}>Sign in</Text>
       <Text style={styles.sub}>Enter your admin key to access the dashboard.</Text>
 
@@ -60,6 +62,7 @@ export default function AdminLogin() {
 
       <Button label={loading ? 'Verifying…' : 'Access Dashboard'} onPress={handleLogin} loading={loading} disabled={!key.trim()} />
 
+      <Text style={styles.footer}>You stay signed in on this phone until you sign out from Profile.</Text>
       <Text style={styles.footer}>Bagdrop Admin · Authorised personnel only</Text>
     </Screen>
   )
