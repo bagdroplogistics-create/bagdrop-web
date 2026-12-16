@@ -893,3 +893,102 @@ export function createTripSheet(key: string, payload: CreateTripSheetPayload) {
     key, '/api/admin/trip-sheets', { method: 'POST', body: JSON.stringify(payload) }
   )
 }
+
+// ── LRs (Lorry Receipt / GC consignment notes) ───────────────────────────
+// Mirrors app/api/admin/lrs/route.ts and .../lrs/[id]/route.ts exactly — the
+// same `lrs` table and the same branch-wise GC number series the website
+// uses. Creating an LR for a booking goes through the same POST
+// /api/admin/lrs the website's "Generate LR" uses (idempotent: one LR per
+// booking), so numbers stay in one series and nothing is duplicated.
+export interface AdminLr {
+  id: string
+  lr_number: string
+  lr_date: string | null
+  status: string
+  booking_id: string | null
+  branch_code?: string | null
+  branch_name?: string | null
+  from_city: string | null
+  to_city: string | null
+  vehicle_number: string | null
+  mode: string | null
+  consignor_name: string | null
+  consignor_mobile: string | null
+  consignor_address: string | null
+  consignee_name: string | null
+  consignee_mobile: string | null
+  consignee_address: string | null
+  delivery_address: string | null
+  total_bags: number | null
+  content_description: string | null
+  actual_weight: number | null
+  sub_total: number | null
+  total_amount: number | null
+  payment_terms: string | null
+  lr_type: string | null
+  remarks: string | null
+  driver_name: string | null
+  driver_mobile: string | null
+  ti_tag: string | null
+  created_at: string
+  // Added by GET /api/admin/lrs (list) from the linked booking / inquiry.
+  tracking_id?: string | null
+  inquiry_id?: string | null
+  customer_name?: string | null
+  customer_phone?: string | null
+  pickup_date?: string | null
+  delivery_date?: string | null
+  // Added by GET /api/admin/lrs/[id].
+  booking_pickup_date?: string | null
+  booking_delivery_date?: string | null
+  [key: string]: unknown
+}
+
+export function fetchLrs(key: string, params: { status?: string; search?: string; page?: number; limit?: number } = {}) {
+  const qs = new URLSearchParams()
+  if (params.status && params.status !== 'all') qs.set('status', params.status)
+  if (params.search) qs.set('search', params.search)
+  if (params.page) qs.set('page', String(params.page))
+  qs.set('limit', String(params.limit ?? 50))
+  return adminRequest<{ lrs: AdminLr[]; total: number; page: number; limit: number }>(key, `/api/admin/lrs?${qs.toString()}`)
+}
+
+export function fetchLr(key: string, id: string) {
+  return adminRequest<{ lr: AdminLr }>(key, `/api/admin/lrs/${id}`)
+}
+
+export function fetchLrForBooking(key: string, bookingId: string) {
+  return adminRequest<{ lrs: AdminLr[] }>(key, `/api/admin/lrs?booking_id=${bookingId}&slim=1`)
+}
+
+export function createLrForBooking(key: string, bookingId: string) {
+  return adminRequest<{ lr: AdminLr; lr_number: string; created: boolean }>(key, '/api/admin/lrs', {
+    method: 'POST',
+    body: JSON.stringify({ booking_id: bookingId }),
+  })
+}
+
+export type LrPatch = Partial<Pick<AdminLr,
+  'status' | 'vehicle_number' | 'driver_name' | 'driver_mobile' | 'remarks' | 'total_bags' | 'ti_tag'
+>> & { note?: string | null }
+
+export function updateLr(key: string, id: string, patch: LrPatch) {
+  return adminRequest<{ lr: AdminLr }>(key, `/api/admin/lrs/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  })
+}
+
+// Real PDF bytes — app/api/admin/lrs/[id]/pdf/route.ts renders the same
+// LRPDF (2 copies per A4) the website's Download PDF button makes.
+export function lrPdfUrl(id: string) {
+  return `${API_BASE_URL}/api/admin/lrs/${id}/pdf`
+}
+
+// ── Payment receipts ─────────────────────────────────────────────────────
+// Real PDF bytes — app/api/admin/payments/[id]/receipt-pdf/route.ts renders
+// the same Payment Receipt the customer gets by email. Only for payments
+// Accounts has approved (payment_status 'paid'); read-only, sends nothing.
+export function receiptPdfUrl(paymentId: string) {
+  return `${API_BASE_URL}/api/admin/payments/${paymentId}/receipt-pdf`
+}

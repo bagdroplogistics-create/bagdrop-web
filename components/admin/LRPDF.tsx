@@ -238,6 +238,11 @@ export interface LRPDFProps {
   deliveryDate?:       string | null
   /** Optional PDF title; browsers use it as the default file name when saving from the viewer. */
   docTitle?:           string
+  /** Stamp image source. Defaults to the site-relative STAMP_URL (fine in the
+   *  browser). Server-side rendering (GET /api/admin/lrs/[id]/pdf, used by the
+   *  phone admin app) passes an absolute URL instead, since Node has no page
+   *  origin to resolve a relative path against. */
+  stampSrc?:           string
 }
 
 function LRCopy(p: LRPDFProps) {
@@ -493,7 +498,7 @@ function LRCopy(p: LRPDFProps) {
               <Text style={s.sigLine2}>Prepared By: {p.preparedBy ?? 'admin'}</Text>
             </View>
             <View style={{ width: 112, alignItems: 'center' }}>
-              <Image style={s.stampImg} src={STAMP_URL} />
+              <Image style={s.stampImg} src={p.stampSrc || STAMP_URL} />
               <View style={s.sigBox}>
                 <Text style={s.sigTxt}>Authorized Signatory</Text>
               </View>
