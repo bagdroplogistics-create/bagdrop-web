@@ -509,7 +509,7 @@ export default function NewQuote() {
           loading={downloadingQuote}
         />
         <View style={{ height: 10 }} />
-        <Button label="Back to Quotes" variant="outline" onPress={() => router.replace('/(admin)/quotes')} />
+        <Button label="Back to Leads & Quotes" variant="outline" onPress={() => router.replace('/(admin)/inquiries')} />
       </Screen>
     )
   }

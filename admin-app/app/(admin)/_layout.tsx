@@ -16,7 +16,7 @@ export default function AdminTabsLayout() {
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.neutralMid,
         tabBarStyle: { borderTopColor: colors.border, height: 58, paddingBottom: 8, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
@@ -27,10 +27,6 @@ export default function AdminTabsLayout() {
       <Tabs.Screen
         name="inquiries"
         options={{ title: 'Leads', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color} size={size} /> }}
-      />
-      <Tabs.Screen
-        name="quotes"
-        options={{ title: 'Quotes', tabBarIcon: ({ color, size }) => <Ionicons name="document-text" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="payments"
