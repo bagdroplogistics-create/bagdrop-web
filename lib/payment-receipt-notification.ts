@@ -104,7 +104,7 @@ function fmtRs(n: number): string {
 // rendered preview, 2026-09-07 — the arrow silently fell back to a
 // mis-rendered character instead of throwing). Matches the same "-to-"
 // convention already established in QuotePDF.tsx for the same reason.
-const SERVICE_TYPE_LABELS: Record<string, string> = {
+export const SERVICE_TYPE_LABELS: Record<string, string> = {
   'airport-to-doorstep': 'Airport to Doorstep',
   'airport-to-door':     'Airport to Doorstep',
   'doorstep-to-airport': 'Doorstep to Airport',
@@ -119,7 +119,7 @@ const SERVICE_TYPE_LABELS: Record<string, string> = {
 // by lib/lifecycle-notifications.ts's own route string, which is fine
 // there since that's plain WhatsApp text, not a react-pdf document).
 // Strips it before anything reaches the PDF, same reasoning as above.
-function pdfSafe(text: string | null | undefined): string | null {
+export function pdfSafe(text: string | null | undefined): string | null {
   if (!text) return null
   return text.replace(/→/g, ' to ')
 }

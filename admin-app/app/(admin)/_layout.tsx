@@ -16,7 +16,8 @@ export default function AdminTabsLayout() {
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.neutralMid,
         tabBarStyle: { borderTopColor: colors.border, height: 58, paddingBottom: 8, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600' },
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       <Tabs.Screen
@@ -34,6 +35,14 @@ export default function AdminTabsLayout() {
       <Tabs.Screen
         name="payments"
         options={{ title: 'Payments', tabBarIcon: ({ color, size }) => <Ionicons name="wallet" color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="lrs"
+        options={{ title: 'LR', tabBarIcon: ({ color, size }) => <Ionicons name="document-attach" color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="receipts"
+        options={{ title: 'Receipts', tabBarIcon: ({ color, size }) => <Ionicons name="receipt" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="bookings"

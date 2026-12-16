@@ -12,7 +12,8 @@ import { BackHeader } from '@/components/BackHeader'
 import { colors, radius } from '@/theme/colors'
 import { type } from '@/theme/typography'
 import { useAdminAuth } from '@/context/AdminAuthContext'
-import { fetchPayment, updatePayment, uploadPaymentAttachment, PaymentDetailResult } from '@/lib/api'
+import { fetchPayment, updatePayment, uploadPaymentAttachment, receiptPdfUrl, PaymentDetailResult } from '@/lib/api'
+import { getAdminPdf, pdfResultMessage } from '@/shared/pdfShare'
 import { paymentStatusMeta, PAYMENT_METHOD_LABELS } from '@/shared/statuses'
 import { rupees } from '@/shared/quotes'
 import { formatDateTime, formatCustomerName } from '@/shared/format'
@@ -35,6 +36,25 @@ export default function PaymentDetail() {
   const [refundReason, setRefundReason] = useState('')
 
   const [uploading, setUploading] = useState(false)
+  const [receiptBusy, setReceiptBusy] = useState<'share' | 'download' | null>(null)
+  const [receiptNote, setReceiptNote] = useState<{ ok: boolean; text: string } | null>(null)
+
+  // Payment receipt PDF — same layout the customer gets by email, only for
+  // Accounts-approved payments (GET /api/admin/payments/[id]/receipt-pdf).
+  async function receipt(mode: 'share' | 'download') {
+    if (!adminKey || !detail) return
+    const p = detail.payment
+    setReceiptBusy(mode); setReceiptNote(null)
+    try {
+      const r = await getAdminPdf(adminKey, receiptPdfUrl(p.id), `Payment-Receipt-${p.payment_id.replace(/\//g, '-')}.pdf`, mode)
+      const text = pdfResultMessage(r, `Receipt ${p.payment_id}`)
+      setReceiptNote(text ? { ok: true, text } : null)
+    } catch (e) {
+      setReceiptNote({ ok: false, text: e instanceof Error ? e.message : 'Could not get the receipt PDF.' })
+    } finally {
+      setReceiptBusy(null)
+    }
+  }
 
   const load = useCallback(async () => {
     if (!adminKey || !id) return
@@ -150,6 +170,18 @@ export default function PaymentDetail() {
         {payment.tds_deducted ? <View style={styles.kv}><Text style={styles.k}>TDS Deducted</Text><Text style={styles.v}>{rupees(payment.tds_amount ?? 0)}</Text></View> : null}
         {payment.verified_by ? <View style={styles.kv}><Text style={styles.k}>Verified By</Text><Text style={styles.v}>{payment.verified_by}</Text></View> : null}
       </Card>
+
+      {payment.payment_status === 'paid' && Number(payment.amount) > 0 && !payment.is_synthetic ? (
+        <Card style={{ marginBottom: 12 }}>
+          <Text style={styles.sectionTitle}>Payment Receipt</Text>
+          <Text style={styles.notesText}>Receipt {payment.payment_id}, the same one the customer gets by email.</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            <Button label="Share PDF" onPress={() => receipt('share')} loading={receiptBusy === 'share'} disabled={!!receiptBusy} style={{ flex: 1 }} />
+            <Button label="Download" variant="outline" onPress={() => receipt('download')} loading={receiptBusy === 'download'} disabled={!!receiptBusy} style={{ flex: 1 }} />
+          </View>
+          {receiptNote ? <Text style={receiptNote.ok ? styles.successText : styles.errorText}>{receiptNote.text}</Text> : null}
+        </Card>
+      ) : null}
 
       {invoice ? (
         <Card style={{ marginBottom: 12 }}>
