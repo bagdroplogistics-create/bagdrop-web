@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native'
-import { useLocalSearchParams, router } from 'expo-router'
+import { useLocalSearchParams, router, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/components/Screen'
 import { Card } from '@/components/Card'
@@ -16,10 +16,10 @@ import { getAdminPdf, pdfResultMessage } from '@/shared/pdfShare'
 import { rupeesDecimal } from '@/shared/quotes'
 
 // Phone version of the website's LR page (app/(admin)/admin/lrs/[id]/page.tsx):
-// view the LR, share / download its PDF (same 2-copies-per-A4 GC note the
-// website prints), move its status, and fill in the vehicle / driver details
-// the team usually only knows on the day. Full charge and party editing stays
-// on the website, where there's room for the whole form.
+// view the LR, preview it and its bag labels as they will print, share /
+// download the PDFs (same 2-copies-per-A4 GC note the website prints), move
+// its status, fill in the vehicle / driver details the team usually only
+// knows on the day, and open Edit LR for every other field and the charges.
 export default function LrDetail() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { adminKey } = useAdminAuth()
@@ -61,7 +61,8 @@ export default function LrDetail() {
     }
   }, [adminKey, id])
 
-  useEffect(() => { load() }, [load])
+  // Load again whenever the screen comes back into view, e.g. after Edit LR.
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
   async function pdf(mode: 'share' | 'download') {
     if (!adminKey || !lr) return
@@ -152,6 +153,10 @@ export default function LrDetail() {
       </View>
 
       <View style={styles.actions}>
+        <Button label="Preview LR" variant="secondary" onPress={() => router.push(`/lrs/preview/${lr.id}?kind=lr`)} style={{ flex: 1 }} />
+        <Button label="Edit LR" variant="outline" onPress={() => router.push(`/lrs/edit/${lr.id}`)} style={{ flex: 1 }} />
+      </View>
+      <View style={styles.actions}>
         <Button label="Share PDF" onPress={() => pdf('share')} loading={pdfBusy === 'share'} disabled={!!pdfBusy} style={{ flex: 1 }} />
         <Button label="Download" variant="outline" onPress={() => pdf('download')} loading={pdfBusy === 'download'} disabled={!!pdfBusy} style={{ flex: 1 }} />
       </View>
@@ -163,6 +168,7 @@ export default function LrDetail() {
         <Text style={styles.partySub}>
           {Math.max(1, Number(lr.total_bags) || 1)} label{Math.max(1, Number(lr.total_bags) || 1) === 1 ? '' : 's'}, one A4 page per bag, with the GC barcode and delivery address.
         </Text>
+        <Button label="Preview labels" variant="secondary" onPress={() => router.push(`/lrs/preview/${lr.id}?kind=labels`)} style={{ marginTop: 12 }} />
         <View style={styles.actions}>
           <Button label="Share labels" onPress={() => labels('share')} loading={labelsBusy === 'share'} disabled={!!labelsBusy} style={{ flex: 1 }} />
           <Button label="Download" variant="outline" onPress={() => labels('download')} loading={labelsBusy === 'download'} disabled={!!labelsBusy} style={{ flex: 1 }} />
@@ -212,7 +218,10 @@ export default function LrDetail() {
         </View>
         {kv('Payment terms', lr.payment_terms)}
         {kv('LR type', lr.lr_type)}
-        <Text style={styles.hint}>To change charges or party details, open this LR in the website admin.</Text>
+        <Pressable style={styles.linkRow} onPress={() => router.push(`/lrs/edit/${lr.id}`)}>
+          <Ionicons name="create-outline" size={16} color={colors.brand} />
+          <Text style={styles.linkText}>Edit charges, parties and other details</Text>
+        </Pressable>
       </Card>
 
       <Card style={styles.card}>

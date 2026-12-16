@@ -968,9 +968,10 @@ export function createLrForBooking(key: string, bookingId: string) {
   })
 }
 
-export type LrPatch = Partial<Pick<AdminLr,
-  'status' | 'vehicle_number' | 'driver_name' | 'driver_mobile' | 'remarks' | 'total_bags' | 'ti_tag'
->> & { note?: string | null }
+// Any field the website's PATCH /api/admin/lrs/[id] accepts (its `allowed`
+// list): status, vehicle/driver, parties, bags, charges, terms… plus a note
+// for the status history. The server ignores anything else.
+export type LrPatch = Record<string, unknown> & { note?: string | null }
 
 export function updateLr(key: string, id: string, patch: LrPatch) {
   return adminRequest<{ lr: AdminLr }>(key, `/api/admin/lrs/${id}`, {

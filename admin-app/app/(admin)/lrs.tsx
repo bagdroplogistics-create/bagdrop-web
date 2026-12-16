@@ -154,19 +154,25 @@ export default function Lrs() {
                     <View style={[styles.badge, { backgroundColor: meta.bg, marginTop: 6 }]}>
                       <Text style={[styles.badgeText, { color: meta.color }]}>{meta.label}</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      <Pressable style={styles.shareBtn} onPress={() => share(item, 'lr')} disabled={!!sharingId} hitSlop={4}>
-                        {sharingId === `lr:${item.id}`
-                          ? <ActivityIndicator size="small" color={colors.brand} />
-                          : <><Ionicons name="share-social" size={15} color={colors.brand} /><Text style={styles.shareText}>LR</Text></>}
-                      </Pressable>
-                      <Pressable style={styles.shareBtn} onPress={() => share(item, 'labels')} disabled={!!sharingId} hitSlop={4}>
-                        {sharingId === `labels:${item.id}`
-                          ? <ActivityIndicator size="small" color={colors.brand} />
-                          : <><Ionicons name="pricetags" size={15} color={colors.brand} /><Text style={styles.shareText}>Labels</Text></>}
-                      </Pressable>
-                    </View>
                   </View>
+                </View>
+                <View style={styles.btnRow}>
+                  <Pressable style={styles.shareBtn} onPress={() => router.push(`/lrs/preview/${item.id}?kind=lr`)} hitSlop={4}>
+                    <Ionicons name="eye-outline" size={15} color={colors.brand} /><Text style={styles.shareText}>Preview</Text>
+                  </Pressable>
+                  <Pressable style={styles.shareBtn} onPress={() => router.push(`/lrs/edit/${item.id}`)} hitSlop={4}>
+                    <Ionicons name="create-outline" size={15} color={colors.brand} /><Text style={styles.shareText}>Edit</Text>
+                  </Pressable>
+                  <Pressable style={styles.shareBtn} onPress={() => share(item, 'lr')} disabled={!!sharingId} hitSlop={4}>
+                    {sharingId === `lr:${item.id}`
+                      ? <ActivityIndicator size="small" color={colors.brand} />
+                      : <><Ionicons name="share-social" size={15} color={colors.brand} /><Text style={styles.shareText}>LR</Text></>}
+                  </Pressable>
+                  <Pressable style={styles.shareBtn} onPress={() => share(item, 'labels')} disabled={!!sharingId} hitSlop={4}>
+                    {sharingId === `labels:${item.id}`
+                      ? <ActivityIndicator size="small" color={colors.brand} />
+                      : <><Ionicons name="pricetags" size={15} color={colors.brand} /><Text style={styles.shareText}>Labels</Text></>}
+                  </Pressable>
                 </View>
               </Card>
             </Pressable>
@@ -178,6 +184,7 @@ export default function Lrs() {
 }
 
 const styles = StyleSheet.create({
+  btnRow: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
   title: { ...type.displaySm, color: colors.textPrimary },
   sub: { ...type.small, color: colors.textMuted, marginTop: 2 },
