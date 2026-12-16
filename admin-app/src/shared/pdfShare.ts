@@ -75,3 +75,31 @@ export function pdfResultMessage(r: PdfResult, what: string) {
   if (r === 'downloaded') return `${what} saved to your phone's downloads.`
   return ''
 }
+
+// Shares or saves a file made in the app itself (e.g. the Payments CSV
+// export). Web only: phone share sheet where the browser can share files,
+// otherwise a normal download.
+export async function shareOrDownloadBlob(blob: Blob, filename: string, mode: 'share' | 'download' = 'share'): Promise<PdfResult> {
+  if (Platform.OS !== 'web') throw new Error('Export works in the installed phone app.')
+  if (mode === 'share') {
+    const file = new File([blob], filename, { type: blob.type })
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
+    if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], title: filename })
+        return 'shared'
+      } catch (e) {
+        if ((e as { name?: string })?.name === 'AbortError') return 'cancelled'
+      }
+    }
+  }
+  const objectUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = objectUrl
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 4000)
+  return 'downloaded'
+}
