@@ -1022,3 +1022,46 @@ export function lrLabelsPdfUrl(id: string) {
 export function receiptPdfUrl(paymentId: string) {
   return `${API_BASE_URL}/api/admin/payments/${paymentId}/receipt-pdf`
 }
+
+// ── Pickups ──────────────────────────────────────────────────────────────
+// Daily pickup list — GET /api/admin/pickups (website, read-only): confirmed
+// bookings (payment received / admin approved through completed, no test
+// bookings) by pickup_date, earliest first. Marking a pickup done and
+// setting the executive go through the normal updateBooking() PATCH, the
+// same as the booking page.
+export interface PickupItem {
+  id: string
+  tracking_id: string | null
+  name: string
+  phone: string | null
+  status: string
+  service: string | null
+  from_city: string | null
+  to_city: string | null
+  pickup_address: string | null
+  drop_address: string | null
+  pickup_date: string
+  pickup_time: string | null
+  sort_minutes: number
+  delivery_date: string | null
+  bags: number | null
+  payment_status: string | null
+  paid: boolean
+  bond: 'signed' | 'sent' | 'none'
+  picked_up: boolean
+  executive_name: string | null
+  executive_phone: string | null
+  flight: string | null
+  instructions: string | null
+}
+
+export function fetchPickups(key: string, from: string, to: string = from) {
+  return adminRequest<{ from: string; to: string; today: string; count: number; pickups: PickupItem[] }>(
+    key, `/api/admin/pickups?from=${from}&to=${to}`,
+  )
+}
+
+// One day's list as a PDF (same list), for Share / Download.
+export function pickupsPdfUrl(date: string) {
+  return `${API_BASE_URL}/api/admin/pickups/pdf?date=${date}`
+}

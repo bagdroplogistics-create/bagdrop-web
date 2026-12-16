@@ -25,6 +25,10 @@ export default function AdminTabsLayout() {
         options={{ title: 'Dashboard', tabBarIcon: ({ color, size }) => <Ionicons name="grid" color={color} size={size} /> }}
       />
       <Tabs.Screen
+        name="pickups"
+        options={{ title: 'Pickups', tabBarIcon: ({ color, size }) => <Ionicons name="car" color={color} size={size} /> }}
+      />
+      <Tabs.Screen
         name="inquiries"
         options={{ title: 'Leads', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color} size={size} /> }}
       />
