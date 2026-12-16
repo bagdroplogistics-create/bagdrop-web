@@ -565,6 +565,29 @@ export interface AdminPayment {
   is_synthetic?: boolean
   invoice_number?: string | null
   unused_amount?: number
+  // Which month this payment counts toward in the Monthly Breakdown / month
+  // filter: the booking's month override, else its pickup date, else the
+  // payment's own date (computed by GET /api/admin/payments, same as the
+  // website's Payment Received page).
+  reporting_month_date?: string | null
+  pickup_date?: string | null
+  booking_tracking_id?: string | null
+  month_source?: 'payment_date' | 'month_override' | 'pickup_date'
+}
+
+// Fix Duplicate Payments — same scan (GET) and merge (POST) the website's
+// Payment Received page runs (app/api/admin/payments/fix-duplicate-uploads).
+export interface DuplicateScan {
+  fixable: { booking_id: string; customer_name: string; amount: number }[]
+  ambiguousCount: number
+}
+export function scanDuplicatePayments(key: string) {
+  return adminRequest<DuplicateScan>(key, '/api/admin/payments/fix-duplicate-uploads')
+}
+export function fixDuplicatePayments(key: string) {
+  return adminRequest<{ mergedCount: number; failed?: unknown[]; ambiguousCount?: number }>(
+    key, '/api/admin/payments/fix-duplicate-uploads', { method: 'POST' },
+  )
 }
 
 export interface FetchPaymentsParams {
