@@ -16,9 +16,17 @@ import { GC_LABEL_LOGO_DATA_URI } from '@/lib/gc-label-logo'
 import { code128Bars } from '@/lib/code128'
 
 // ── Fonts ───────────────────────────────────────────────────
-const FONT_BASE =
+let FONT_BASE =
   typeof window !== 'undefined' ? '/fonts/' : (process.env.GC_FONT_DIR ? process.env.GC_FONT_DIR + '/' : 'public/fonts/')
 let fontsRegistered = false
+
+/** Server rendering (GET /api/admin/lrs/[id]/labels-pdf, for the phone admin
+ *  app) points the fonts at the site's own /fonts/ URL, since the public/
+ *  folder isn't on disk inside a serverless function. Only takes effect before
+ *  the fonts are first registered. */
+export function setGcLabelFontBase(base: string) {
+  if (!fontsRegistered) FONT_BASE = base.endsWith('/') ? base : base + '/'
+}
 function registerFonts() {
   if (fontsRegistered) return
   fontsRegistered = true

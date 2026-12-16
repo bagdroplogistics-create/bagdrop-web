@@ -10,8 +10,8 @@ import { BackHeader } from '@/components/BackHeader'
 import { colors, radius } from '@/theme/colors'
 import { type } from '@/theme/typography'
 import { useAdminAuth } from '@/context/AdminAuthContext'
-import { fetchLr, updateLr, lrPdfUrl, AdminLr } from '@/lib/api'
-import { LR_STATUSES, lrStatusMeta, lrFileName, shortDate } from '@/shared/lr'
+import { fetchLr, updateLr, lrPdfUrl, lrLabelsPdfUrl, AdminLr } from '@/lib/api'
+import { LR_STATUSES, lrStatusMeta, lrFileName, lrLabelsFileName, shortDate } from '@/shared/lr'
 import { getAdminPdf, pdfResultMessage } from '@/shared/pdfShare'
 import { rupeesDecimal } from '@/shared/quotes'
 
@@ -28,6 +28,8 @@ export default function LrDetail() {
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
   const [pdfBusy, setPdfBusy] = useState<'share' | 'download' | null>(null)
+  const [labelsBusy, setLabelsBusy] = useState<'share' | 'download' | null>(null)
+  const [labelsNote, setLabelsNote] = useState<{ ok: boolean; text: string } | null>(null)
 
   const [pendingStatus, setPendingStatus] = useState<string | null>(null)
   const [statusSaving, setStatusSaving] = useState(false)
@@ -71,6 +73,21 @@ export default function LrDetail() {
       setError(e instanceof Error ? e.message : 'Could not get the LR PDF.')
     } finally {
       setPdfBusy(null)
+    }
+  }
+
+  // GC bag labels: one A4 label per bag, same as the website's Bag labels button.
+  async function labels(mode: 'share' | 'download') {
+    if (!adminKey || !lr) return
+    setLabelsBusy(mode); setLabelsNote(null)
+    try {
+      const r = await getAdminPdf(adminKey, lrLabelsPdfUrl(lr.id), lrLabelsFileName(lr), mode)
+      const text = pdfResultMessage(r, `Bag labels for ${lr.lr_number}`)
+      setLabelsNote(text ? { ok: true, text } : null)
+    } catch (e) {
+      setLabelsNote({ ok: false, text: e instanceof Error ? e.message : 'Could not get the bag labels.' })
+    } finally {
+      setLabelsBusy(null)
     }
   }
 
@@ -140,6 +157,18 @@ export default function LrDetail() {
       </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {msg ? <Text style={styles.successText}>{msg}</Text> : null}
+
+      <Card style={styles.card}>
+        <Text style={styles.sectionTitle}>Bag labels</Text>
+        <Text style={styles.partySub}>
+          {Math.max(1, Number(lr.total_bags) || 1)} label{Math.max(1, Number(lr.total_bags) || 1) === 1 ? '' : 's'}, one A4 page per bag, with the GC barcode and delivery address.
+        </Text>
+        <View style={styles.actions}>
+          <Button label="Share labels" onPress={() => labels('share')} loading={labelsBusy === 'share'} disabled={!!labelsBusy} style={{ flex: 1 }} />
+          <Button label="Download" variant="outline" onPress={() => labels('download')} loading={labelsBusy === 'download'} disabled={!!labelsBusy} style={{ flex: 1 }} />
+        </View>
+        {labelsNote ? <Text style={labelsNote.ok ? styles.successText : styles.errorText}>{labelsNote.text}</Text> : null}
+      </Card>
 
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>Shipment</Text>
