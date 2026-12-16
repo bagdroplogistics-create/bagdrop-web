@@ -5,6 +5,7 @@ import {
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/components/Screen'
+import { InstallAppHint } from '@/components/InstallAppHint'
 import { Card } from '@/components/Card'
 import { colors, radius } from '@/theme/colors'
 import { type } from '@/theme/typography'
@@ -168,6 +169,7 @@ export default function Dashboard() {
 
   return (
     <Screen scroll={false} padded={false}>
+      <InstallAppHint />
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
