@@ -6,6 +6,8 @@ export async function GET(req: NextRequest) {
   if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { data, error } = await supabaseAdmin.from('settings').select('key, value')
+    // Rows of the Y2K return checklist (/return-desk) live here too; keep them out of Settings.
+    .not('key', 'like', 'y2k_return:%')
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
