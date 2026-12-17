@@ -162,7 +162,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
     const monthChanged = !!p.booking_id && /^\d{4}-\d{2}$/.test(reportMonth) && reportMonth !== origMonth
     if (Object.keys(body).length === 0 && !monthChanged && files.length === 0) { onClose(); return }
     setSaving(true)
-    // Payment screenshot / receipt: attach to this payment (same endpoint as the Record Payment form).
+    // Payment screenshot: attach to this payment (same endpoint as the Record Payment form).
     if (files.length > 0 && !synthetic) {
       for (const f of files) {
         const fd = new FormData()
@@ -280,7 +280,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
           </div>
           {!synthetic && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700">Payment screenshot / receipt</label>
+              <label className="block text-xs font-semibold text-gray-700">Payment screenshot</label>
               <input type="file" multiple accept="image/*,application/pdf" onChange={e => setFiles(Array.from(e.target.files ?? []))}
                 className="mt-1 block w-full text-xs text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-orange-700" />
               {files.length > 0 && <p className="mt-1 text-xs text-gray-500">{files.length} file(s) will be attached when you save.</p>}
