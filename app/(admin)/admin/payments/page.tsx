@@ -1,5 +1,6 @@
 'use client'
 
+import type { ProofFile } from '@/lib/payment-proof-files'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -44,6 +45,8 @@ interface Payment {
   // synthetic booking-derived rows and any payment created before this
   // column existed.
   attachments?: { url: string; filename: string; size: number; type: string; uploaded_at: string }[]
+  // Booking-workflow payment-proof screenshots for the same booking (filled by GET /api/admin/payments).
+  proof_files?: ProofFile[]
   // Payment Acknowledgement + Payment Receipt automation (2026-09-07) —
   // see lib/payment-receipt-notification.ts. Set once Accounts approves
   // this payment's verification; absent/undefined for any payment created
@@ -754,6 +757,7 @@ interface PaymentReceiptDetail {
   invoice: PaymentReceiptInvoice | null
   customer_address: string | null
   unused_amount: number
+  proof_files?: ProofFile[]
 }
 
 function fmtRs2(n: number) {
@@ -1006,13 +1010,13 @@ function PaymentReceiptPanel({ paymentId, adminKey, onClose }: { paymentId: stri
                 )}
               </div>
 
-              {!!detail.payment.attachments?.length && (
+              {!!(detail.payment.attachments?.length || detail.proof_files?.length) && (
                 <>
                   <div className="my-6 border-t border-gray-200" />
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-gray-700">Attachments</p>
+                    <p className="mb-2 text-xs font-semibold text-gray-700">Attachments &amp; payment proof</p>
                     <div className="space-y-1.5">
-                      {detail.payment.attachments.map(a => (
+                      {[...(detail.payment.attachments ?? []), ...(detail.proof_files ?? [])].map(a => (
                         <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer"
                           className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs hover:bg-gray-100">
                           <span className="flex items-center gap-2 truncate text-gray-700">
@@ -1786,6 +1790,11 @@ export default function PaymentsPage() {
                           className="inline-flex items-center gap-1.5 hover:underline">
                           <FileText className="h-3 w-3 shrink-0" /> {p.payment_id}
                         </button>
+                        {!!p.proof_files?.length && (
+                          <span title="Payment proof attached" className="ml-1.5 inline-flex align-middle">
+                            <Paperclip className="h-3 w-3 text-gray-400" />
+                          </span>
+                        )}
                         {p.is_synthetic && (
                           <span className="ml-1.5 inline-flex items-center rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
                             From Booking

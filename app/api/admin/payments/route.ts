@@ -1,3 +1,4 @@
+import { collectProofFiles, type ProofFile } from '@/lib/payment-proof-files'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdminAuth, getAdminRole } from '@/lib/admin-auth'
@@ -330,6 +331,27 @@ export async function GET(req: NextRequest) {
     )
   }
 
+  // Booking-workflow payment-proof screenshots are stored on the hidden 'upload'
+  // rows (see the hide-redundant block above). Surface them on the paid row of the same booking.
+  const proofByBooking: Record<string, ProofFile[]> = {}
+  if (pageBookingIds.length > 0) {
+    const uploadRows: { booking_id: string; proof_url: string | null; proof_type: string | null; proof_urls: { url: string; type?: string; name?: string }[] | null }[] = []
+    for (let i = 0; i < pageBookingIds.length; i += 100) {
+      const { data: rows } = await supabaseAdmin.from('payments')
+        .select('booking_id, proof_url, proof_type, proof_urls')
+        .in('booking_id', pageBookingIds.slice(i, i + 100))
+        .eq('payment_method', 'upload')
+      uploadRows.push(...((rows ?? []) as typeof uploadRows))
+    }
+    const grouped = new Map<string, typeof uploadRows>()
+    for (const r of uploadRows) {
+      const list = grouped.get(r.booking_id) ?? []
+      list.push(r)
+      grouped.set(r.booking_id, list)
+    }
+    for (const [bid, rows] of grouped) proofByBooking[bid] = collectProofFiles(rows)
+  }
+
   const enriched = page_.map(p => {
     const inv = p.booking_id ? invoiceByBooking[p.booking_id] : undefined
     // Ceiling for "how much of this payment has actually been applied":
@@ -356,6 +378,7 @@ export async function GET(req: NextRequest) {
       pickup_date: reporting?.pickup_date ?? null,
       // For the Edit window: which booking this counts under, and why it lands in that month.
       booking_tracking_id: reporting?.tracking_id ?? null,
+      proof_files: p.booking_id ? (proofByBooking[p.booking_id] ?? []) : [],
       month_source: !p.booking_id ? 'payment_date'
         : reporting?.completed_month_override ? 'month_override'
         : reporting?.pickup_date ? 'pickup_date' : 'payment_date',

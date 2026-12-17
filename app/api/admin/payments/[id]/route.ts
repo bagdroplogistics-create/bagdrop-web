@@ -1,3 +1,4 @@
+import { collectProofFiles, type ProofFile } from '@/lib/payment-proof-files'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getAdminRole } from '@/lib/admin-auth'
@@ -56,11 +57,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     ? Number(data.amount)
     : Math.max(0, Number(data.amount) - Number(invoice.total_amount))
 
+  // Booking-workflow payment-proof screenshots for this booking (see the list route).
+  let proof_files: ProofFile[] = []
+  if (data.booking_id) {
+    const { data: uploads } = await supabaseAdmin.from('payments')
+      .select('proof_url, proof_type, proof_urls')
+      .eq('booking_id', data.booking_id)
+      .eq('payment_method', 'upload')
+    proof_files = collectProofFiles(uploads ?? [])
+  }
+
   return NextResponse.json({
     payment: data,
     invoice,
     customer_address: invoice?.customer_address ?? bookingPickupAddress ?? null,
     unused_amount,
+    proof_files,
   })
 }
 
