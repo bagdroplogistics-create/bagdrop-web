@@ -140,6 +140,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
   const [reportMonth, setReportMonth] = useState(origMonth)
   const [saving, setSaving]       = useState(false)
   const [err, setErr]             = useState('')
+  const [files, setFiles]         = useState<File[]>([])
   const inp = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none'
 
   async function save() {
@@ -159,8 +160,20 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
       if (notes.trim() !== (p.notes ?? '')) body.notes = notes.trim()
     }
     const monthChanged = !!p.booking_id && /^\d{4}-\d{2}$/.test(reportMonth) && reportMonth !== origMonth
-    if (Object.keys(body).length === 0 && !monthChanged) { onClose(); return }
+    if (Object.keys(body).length === 0 && !monthChanged && files.length === 0) { onClose(); return }
     setSaving(true)
+    // Payment screenshot / receipt: attach to this payment (same endpoint as the Record Payment form).
+    if (files.length > 0 && !synthetic) {
+      for (const f of files) {
+        const fd = new FormData()
+        fd.append('file', f)
+        const up = await fetch(`/api/admin/payments/${p.id}/attachments`, {
+          method: 'POST', headers: { 'x-admin-key': adminKey }, body: fd,
+        })
+        if (!up.ok) { const uj = await up.json().catch(() => ({})); setErr(uj.error ?? `Could not upload ${f.name}.`); setSaving(false); return }
+      }
+      if (Object.keys(body).length === 0 && !monthChanged) { onSaved(); return }
+    }
     try {
       // Move the booking to another reporting month (affects Payments, Dashboard and Reports alike).
       if (monthChanged) {
@@ -265,6 +278,14 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
               <p className="mt-1 text-amber-700">Not linked to a booking. Change the payment date above to move it to another month.</p>
             )}
           </div>
+          {!synthetic && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-700">Payment screenshot / receipt</label>
+              <input type="file" multiple accept="image/*,application/pdf" onChange={e => setFiles(Array.from(e.target.files ?? []))}
+                className="mt-1 block w-full text-xs text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-orange-700" />
+              {files.length > 0 && <p className="mt-1 text-xs text-gray-500">{files.length} file(s) will be attached when you save.</p>}
+            </div>
+          )}
           {err && <p className="text-xs text-red-600">{err}</p>}
         </div>
         <div className="mt-5 flex justify-end gap-2">
@@ -1829,7 +1850,7 @@ export default function PaymentsPage() {
                           className="inline-flex items-center gap-1.5 hover:underline">
                           <FileText className="h-3 w-3 shrink-0" /> {p.payment_id}
                         </button>
-                        {!!p.proof_files?.length && (
+                        {!!(p.proof_files?.length || p.attachments?.length) && (
                           <span title="Payment proof attached" className="ml-1.5 inline-flex align-middle">
                             <Paperclip className="h-3 w-3 text-gray-400" />
                           </span>
