@@ -104,13 +104,13 @@ export function AdminSidebar() {
   const SidebarContent = () => (
     <div className="flex h-full flex-col">
       {/* Brand */}
-      <div className="flex items-center gap-2.5 border-b border-orange-100 px-5 py-5">
+      <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-white">
           <Luggage className="h-4 w-4" strokeWidth={2} />
         </div>
         <div>
-          <p className="text-sm font-black tracking-tight text-gray-900">BAGDROP</p>
-          <p className="text-[10px] font-medium text-orange-500">Admin Panel</p>
+          <p className="text-sm font-black tracking-tight text-white">BAGDROP</p>
+          <p className="text-[10px] font-medium text-orange-400">Admin Panel</p>
         </div>
       </div>
 
@@ -118,7 +118,7 @@ export function AdminSidebar() {
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {NAV.map(section => (
           <div key={section.group}>
-            <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">
+            <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-widest text-[#758195]">
               {section.group}
             </p>
             <ul className="space-y-0.5">
@@ -130,14 +130,15 @@ export function AdminSidebar() {
                     <Link
                       href={item.href}
                       onClick={() => setOpen(false)}
+                      aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all',
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                         active
-                          ? 'bg-orange-50 text-orange-600'
-                          : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                          ? 'bg-white/10 text-white shadow-[inset_3px_0_0_0_#F47721]'
+                          : 'text-slate-300 hover:bg-white/5 hover:text-white'
                       )}
                     >
-                      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-orange-500' : 'text-gray-400')} strokeWidth={1.75} />
+                      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-orange-400' : 'text-slate-400')} strokeWidth={1.75} />
                       {item.label}
                       {active && <ChevronRight className="ml-auto h-3.5 w-3.5 text-orange-400" />}
                     </Link>
@@ -150,12 +151,12 @@ export function AdminSidebar() {
       </nav>
 
       {/* Logout */}
-      <div className="border-t border-gray-100 p-3">
+      <div className="border-t border-white/10 p-3">
         <button
           onClick={logout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-red-500/10 hover:text-red-300"
         >
-          <LogOut className="h-4 w-4 shrink-0 text-gray-400" strokeWidth={1.75} />
+          <LogOut className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.75} />
           Logout
         </button>
       </div>
@@ -167,7 +168,7 @@ export function AdminSidebar() {
       {/* Desktop sidebar — print:hidden so it never appears in printed/PDF
           output from any /admin/* page (e.g. Leads "Print List", Quote
           print page). Purely additive, screen behavior unchanged. */}
-      <aside className="hidden w-56 shrink-0 border-r border-gray-200 bg-white lg:flex lg:flex-col print:hidden">
+      <aside className="hidden w-56 shrink-0 border-r border-[#223247] bg-[#172334] lg:flex lg:flex-col print:hidden">
         <SidebarContent />
       </aside>
 
@@ -198,12 +199,13 @@ export function AdminSidebar() {
 
         {/* Drawer */}
         <div className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-white shadow-xl transition-transform duration-200',
+          'fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-[#172334] shadow-xl transition-transform duration-200',
           open ? 'translate-x-0' : '-translate-x-full'
         )}>
           <button
             onClick={() => setOpen(false)}
-            className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:text-gray-600"
+            aria-label="Close menu"
+            className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
