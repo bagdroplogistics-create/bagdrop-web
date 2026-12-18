@@ -2006,10 +2006,10 @@ function LeadsPageInner() {
             <>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-100">
-                <thead className="bg-gray-50">
+                <thead className="bg-[#F5F7FA]">
                   <tr>
                     {['Quote #', 'Customer', 'Service', 'Route', 'Pickup Date', 'Bags', 'Source', 'Status', 'Quote Amount', 'Booking / Estimate', 'Date', 'Actions'].map(h => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">{h}</th>
+                      <th key={h} className="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[#758195]">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -2019,8 +2019,8 @@ function LeadsPageInner() {
                     <tr id={`lead-row-${l.id}`} className={`transition-colors duration-700 ${
                       highlightId === l.id ? 'bg-orange-50 ring-2 ring-inset ring-orange-400' : 'hover:bg-gray-50'
                     }`}>
-                      <td className="px-4 py-3">
-                        <span className="font-mono text-xs font-bold text-gray-500">{l.lead_number ?? '—'}</span>
+                      <td className="whitespace-nowrap px-3 py-2.5">
+                        <span className="font-mono text-xs font-bold text-[#758195]">{l.lead_number ?? '—'}</span>
                       </td>
                       <td className="px-4 py-3">
                         <p className="text-sm font-semibold text-gray-900">{formatCustomerName(l.title, l.name) || l.name}</p>
