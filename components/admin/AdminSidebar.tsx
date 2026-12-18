@@ -134,13 +134,13 @@ export function AdminSidebar() {
                       className={cn(
                         'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                         active
-                          ? 'bg-white/10 text-white shadow-[inset_3px_0_0_0_#F47721]'
+                          ? 'bg-orange-500 text-white shadow-sm'
                           : 'text-slate-300 hover:bg-white/5 hover:text-white'
                       )}
                     >
-                      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-orange-400' : 'text-slate-400')} strokeWidth={1.75} />
+                      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-white' : 'text-slate-400')} strokeWidth={1.75} />
                       {item.label}
-                      {active && <ChevronRight className="ml-auto h-3.5 w-3.5 text-orange-400" />}
+                      {active && <ChevronRight className="ml-auto h-3.5 w-3.5 text-white/80" />}
                     </Link>
                   </li>
                 )
