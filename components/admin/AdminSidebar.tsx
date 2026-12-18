@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, Package, Users, UserCheck, FileText,
   Receipt, CreditCard, BarChart3, Settings, LogOut,
-  ChevronRight, Menu, X, Luggage, Truck, Map, ClipboardList, Building2, Users2, Contact, Route, AlertTriangle, Plane,
+  ChevronRight, Menu, X, Truck, Map, ClipboardList, Building2, Users2, Contact, Route, AlertTriangle, Plane,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { clearAdminSession } from '@/lib/admin-session'
@@ -106,7 +106,7 @@ export function AdminSidebar() {
       {/* Brand */}
       <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-white">
-          <Luggage className="h-4 w-4" strokeWidth={2} />
+          <img src="/logo-mark-white.png" alt="" aria-hidden="true" className="h-5 w-auto" />
         </div>
         <div>
           <p className="text-sm font-black tracking-tight text-white">BAGDROP</p>
@@ -184,7 +184,7 @@ export function AdminSidebar() {
             <Menu className="h-5 w-5 text-gray-600" />
           </button>
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-white">
-            <Luggage className="h-4 w-4" strokeWidth={2} />
+            <img src="/logo-mark-white.png" alt="" aria-hidden="true" className="h-5 w-auto" />
           </div>
           <p className="min-w-0 flex-1 truncate text-sm font-bold text-gray-900">{currentLabel}</p>
         </div>

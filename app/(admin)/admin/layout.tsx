@@ -29,7 +29,7 @@ export default function AdminShellLayout({ children }: { children: React.ReactNo
     // @media print.
     // On phones (below lg) the shell stacks: a slim top bar with the menu
     // button, then the page. On desktop it is the sidebar + page as before.
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-gray-50 lg:h-screen lg:flex-row print:h-auto print:overflow-visible">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F5F7FA] lg:h-screen lg:flex-row print:h-auto print:overflow-visible">
       <AdminSidebar />
       <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain print:h-auto print:overflow-visible print:w-full">
         <InstallAppHint />

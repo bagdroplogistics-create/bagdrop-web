@@ -1,5 +1,6 @@
 'use client'
 
+import { adminButtonClass } from '@/components/admin/ui/button'
 import { useEffect, useState, useCallback, useRef, Suspense, Fragment } from 'react'
 import { waDigits, buildQuoteSentText } from '@/lib/workflow-whatsapp'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -1879,11 +1880,12 @@ function LeadsPageInner() {
         </div>
       )}
 
-      <div className="border-b border-orange-100 bg-white px-6 py-4">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-[#E5EAF0] bg-white px-6 pb-4 pt-5">
+        <div className="flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Quote Management</h1>
-            <p className="mt-0.5 text-sm text-gray-400">Capture prospects — send a quote to convert to a booking</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-orange-600">Workflow · Lead</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#172334]">Quote Management</h1>
+            <p className="mt-1 text-sm text-[#758195]">Capture prospects — send a quote to convert to a booking</p>
           </div>
           {/* Booking Type entry point (spec: "Add Booking Type... to the
               existing Create Inquiry/Create Quote form"). Deliberately a
@@ -1895,12 +1897,12 @@ function LeadsPageInner() {
               vs Group is decided right here before either flow starts. */}
           <div className="flex gap-2">
             <button onClick={() => router.push('/admin/quotes/new')}
-              className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 transition-colors">
+              className={adminButtonClass('primary')}>
               <Plus className="h-4 w-4" /> New Quote
             </button>
             <button onClick={() => router.push('/admin/group-bookings/new')}
               title="Wedding, event, corporate, family, or other large group booking"
-              className="flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-semibold text-orange-600 shadow-sm hover:bg-orange-50 transition-colors">
+              className={adminButtonClass('secondary')}>
               <Plus className="h-4 w-4" /> New Group Booking
             </button>
           </div>
@@ -1947,17 +1949,17 @@ function LeadsPageInner() {
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           </div>
           <button onClick={() => fetchLeads()}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors shadow-sm">
+            className={adminButtonClass('secondary', 'sm')}>
             <RefreshCw className={`h-3.5 w-3.5 ${loadingAll ? 'animate-spin' : ''}`} /> {loadingAll ? 'Updating…' : 'Refresh'}
           </button>
           <button onClick={openPrintView} disabled={leads.length === 0}
             title="Print the current Leads list (respects filters/search/sort above)"
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-40">
+            className={adminButtonClass('secondary', 'sm')}>
             <Printer className="h-3.5 w-3.5" /> Print
           </button>
           <button onClick={exportExcel} disabled={exporting || (leads.length === 0 && !serverPaged)}
             title="Download the current list (respects filters/search/sort above) as an Excel file"
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-40">
+            className={adminButtonClass('secondary', 'sm')}>
             {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Excel
           </button>
           <button
@@ -1989,7 +1991,7 @@ function LeadsPageInner() {
         )}
 
         {/* Table */}
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white shadow-[0_1px_2px_rgba(23,35,52,0.04)]">
           {loading ? (
             <div className="flex items-center justify-center py-24">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
