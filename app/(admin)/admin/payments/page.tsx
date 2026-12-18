@@ -1734,7 +1734,7 @@ export default function PaymentsPage() {
                         }}
                       />
                     </th>
-                    {['Date', 'Payment#', 'Pickup Date', 'Customer Name', 'Invoice#', 'Mode', 'Amount', 'Unused Amount', 'Status', 'Actions'].map(h => (
+                    {['Date', 'Payment#', 'Pickup Date', 'Customer Name', 'Mode', 'Amount', 'Unused Amount', 'Status', 'Actions'].map(h => (
                       <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500">{h}</th>
                     ))}
                   </tr>
@@ -1807,11 +1807,6 @@ export default function PaymentsPage() {
                       <td className="px-4 py-3">
                         <p className="font-semibold text-gray-900">{formatCustomerName(p.title, p.customer_name) || p.customer_name}</p>
                         <p className="text-xs text-gray-400">{p.customer_phone}</p>
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {p.invoice_number
-                          ? <span className="font-mono font-bold text-orange-600">{p.invoice_number}</span>
-                          : <span className="text-gray-300">—</span>}
                       </td>
                       <td className="px-4 py-3 text-gray-600">{METHOD_LABELS[p.payment_method] ?? p.payment_method}</td>
                       <td className="px-4 py-3 font-bold text-gray-900">{fmtRs(p.amount)}</td>
