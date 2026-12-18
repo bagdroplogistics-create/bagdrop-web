@@ -375,28 +375,6 @@ function RecordPaymentModal({ adminKey, initial, onSaved, onClose }: { adminKey:
     setCustQ(''); setCustResults([]); setCustOpen(false)
   }
 
-  // ── Existing bookings for the picked customer (Customer Advance tab) ──
-  // Lets the advance payment link to the booking that already exists, so its
-  // screenshot and receipt stay with that booking instead of a duplicate inquiry.
-  const [linkBookings,  setLinkBookings]  = useState<{ id: string; tracking_id: string | null; status: string | null; pickup_date: string | null; total_amount: number | null }[]>([])
-  const [linkBookingId, setLinkBookingId] = useState('')
-  useEffect(() => {
-    if (customerLocked || tab !== 'advance' || !form.customer_phone.trim()) {
-      setLinkBookings([]); setLinkBookingId(''); return
-    }
-    const t = setTimeout(async () => {
-      try {
-        const qs = new URLSearchParams({ key: adminKey, phone: form.customer_phone.trim() })
-        const res = await fetch(`/api/admin/payments/customer-bookings?${qs}`)
-        const j = await res.json()
-        const list = res.ok ? (j.bookings ?? []) : []
-        setLinkBookings(list)
-        setLinkBookingId(list[0]?.id ?? '')
-      } catch { setLinkBookings([]); setLinkBookingId('') }
-    }, 300)
-    return () => clearTimeout(t)
-  }, [form.customer_phone, tab, customerLocked, adminKey])
-
   // ── Unpaid invoices for the selected customer (Invoice Payment tab) ──
   const [unpaidInvoices,  setUnpaidInvoices]  = useState<UnpaidInvoiceRow[]>([])
   const [invoicesLoading, setInvoicesLoading] = useState(false)
@@ -478,7 +456,7 @@ function RecordPaymentModal({ adminKey, initial, onSaved, onClose }: { adminKey:
     if (!form.payment_date) { setErr('Payment Date is required.'); return }
     setSaving(true); setErr('')
 
-    const bookingId = initial?.booking_id || (tab === 'invoice' ? selectedInvoice?.booking_id : linkBookingId) || ''
+    const bookingId = initial?.booking_id || (tab === 'invoice' ? selectedInvoice?.booking_id : null) || ''
 
     const res = await fetch('/api/admin/payments', {
       method: 'POST',
@@ -650,23 +628,6 @@ function RecordPaymentModal({ adminKey, initial, onSaved, onClose }: { adminKey:
               )}
             </div>
           </div>
-
-          {/* Link to an existing booking (Customer Advance tab) */}
-          {tab === 'advance' && !customerLocked && linkBookings.length > 0 && (
-            <div className="mt-6">
-              <p className="mb-2 text-sm font-bold text-gray-800">Link to existing booking</p>
-              <select value={linkBookingId} onChange={e => setLinkBookingId(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
-                <option value="">No booking (standalone advance)</option>
-                {linkBookings.map(b => (
-                  <option key={b.id} value={b.id}>
-                    {b.tracking_id ?? b.id} · {b.status ?? '—'} · {b.pickup_date ?? 'no pickup date'} · ₹{Number(b.total_amount ?? 0).toLocaleString('en-IN')}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1 text-xs text-gray-500">Pick the customer's existing booking so this payment and its screenshot stay with it. Choose "No booking" only for a true standalone advance.</p>
-            </div>
-          )}
 
           {/* Unpaid Invoices */}
           {tab === 'invoice' && !customerLocked && (
