@@ -1772,18 +1772,6 @@ export default function AdminDashboard() {
           full browser width instead. */}
       <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
 
-        {/* Group / Wedding Booking module — standalone link card,
-            deliberately NOT wired into the Dashboard Analytics KPI grid
-            below (that grid is driven by app/api/admin/dashboard-analytics/
-            route.ts's per-lead counts; a Group Booking is one lead/booking
-            regardless of its guest/bag count, so it's already included in
-            every number there — this card is purely a visibility/shortcut
-            addition, touching none of that existing logic). */}
-        <a href="/admin/group-bookings"
-          className="mb-6 flex items-center justify-between rounded-xl border border-pink-100 bg-pink-50 px-5 py-3.5 text-sm shadow-sm hover:bg-pink-100 transition-colors">
-          <span className="font-semibold text-pink-800">Group / Wedding Bookings — large multi-guest bookings with individual bag tracking</span>
-          <span className="font-bold text-pink-700">Open →</span>
-        </a>
 
         {/* ══════════════════════════════════════════════════════════════
             REDESIGNED DASHBOARD (founder request, 2026-09-16)
@@ -2061,33 +2049,6 @@ export default function AdminDashboard() {
             intact, only remove the display" pattern already used for the
             funnel status-count grid / Follow-ups strip / Inquiry Sources
             table earlier in this file. */}
-
-        {/* ── 7. Trip Operations & Profitability ── from trip_sheets,
-            date-filtered by pickup_date, same range as Business Overview. */}
-        <div className="mb-6">
-          <div className="mb-2 flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-400">Trip Operations &amp; Profitability</p>
-            <Link href="/admin/trip-sheets" className="text-xs font-semibold text-orange-500 hover:text-orange-600">View all →</Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {[
-              { label: 'Total Trips',        value: dashData?.trip_profitability.total_trips,     color: '#f97316', bg: '#fff7ed' },
-              { label: 'Active Trips',       value: dashData?.trip_profitability.active_trips,     color: '#2563eb', bg: '#dbeafe' },
-              { label: 'Delivered Trips',    value: dashData?.trip_profitability.delivered_trips,  color: '#16a34a', bg: '#dcfce7' },
-              { label: 'Total Income',       value: dashData ? fmtOrDash(dashData.trip_profitability.total_income)  : undefined, color: '#16a34a', bg: '#f0fdf4' },
-              { label: 'Total Expense',      value: dashData ? fmtOrDash(dashData.trip_profitability.total_expense) : undefined, color: '#dc2626', bg: '#fef2f2' },
-              { label: 'Net Profit',         value: dashData ? fmtOrDash(dashData.trip_profitability.net_profit)    : undefined, color: (dashData?.trip_profitability.net_profit ?? 0) >= 0 ? '#16a34a' : '#dc2626', bg: (dashData?.trip_profitability.net_profit ?? 0) >= 0 ? '#f0fdf4' : '#fef2f2' },
-              { label: 'Avg Revenue / Trip', value: dashData ? fmtOrDash(dashData.trip_profitability.avg_revenue_per_trip) : undefined, color: '#0891b2', bg: '#cffafe' },
-              { label: 'Avg Expense / Trip', value: dashData ? fmtOrDash(dashData.trip_profitability.avg_expense_per_trip) : undefined, color: '#dc2626', bg: '#fef2f2' },
-              { label: 'Profit Margin',      value: dashData ? dashData.trip_profitability.profit_margin.toFixed(1) + '%' : undefined, color: '#7c3aed', bg: '#ede9fe' },
-            ].map(c => (
-              <div key={c.label} className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">{c.label}</p>
-                <p className="mt-1.5 text-lg font-bold" style={{ color: c.color }}>{dashLoading ? '…' : (c.value ?? '—')}</p>
-              </div>
-            ))}
-          </div>
-        </div>
 
         {/* ── 8. Bookings by Service Type ── Standalone card, deliberately
             NOT affected by the Business Overview date-range buttons above

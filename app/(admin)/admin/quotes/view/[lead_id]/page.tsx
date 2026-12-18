@@ -2661,19 +2661,19 @@ export default function QuoteViewPage() {
         {booking && <FamilyGuestsCard bookingId={booking.id} />}
         {booking && <IdentityCard bookingId={booking.id} />}
         {booking && (
-          <div className="no-print mx-auto mt-6 max-w-3xl">
+          <div className="no-print mx-auto mt-6 max-w-5xl">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
               {/* Header */}
               <div className="border-b border-gray-100 px-6 py-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-gray-800">Booking Workflow</h2>
                     <p className="mt-0.5 text-xs text-gray-500">
                       {booking.tracking_id} · {booking.customer_email ?? lead.email ?? lead.phone}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     {/* Admin Approve — applies to every status-changing button
                         below (Confirm Booking, Schedule Pickup, Picked Up, In
                         Transit, Out for Delivery, Delivered, Completed, etc.)
@@ -2725,33 +2725,33 @@ export default function QuoteViewPage() {
                 </div>
               </div>
 
-              {/* Horizontal progress strip */}
-              <div className="overflow-x-auto px-6 py-4">
-                <div className="flex min-w-max items-center">
+              {/* Progress strip — every step is visible at once: equal-width
+                  columns, connectors drawn between neighbouring columns.
+                  No horizontal scroll, so no step is cut off. */}
+              <div className="px-6 py-4">
+                <div className="grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
                   {steps.map((step, idx) => {
                     const done    = stepIsAtOrPast(step.key) && !stepIsCurrent(step.key)
                     const current = stepIsCurrent(step.key)
                     return (
-                      <div key={step.key} className="flex items-center">
-                        <div className="flex flex-col items-center" style={{ minWidth: 56 }}>
-                          <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${
-                            done    ? 'bg-green-500 text-white' :
-                            current ? 'bg-orange-500 text-white ring-2 ring-orange-200' :
-                                      'bg-gray-100 text-gray-400'
-                          }`}>
-                            {done ? '✓' : idx + 1}
-                          </div>
-                          <span className={`mt-1 text-center text-[8px] leading-tight ${
-                            done ? 'text-green-600 font-semibold' :
-                            current ? 'text-orange-600 font-bold' :
-                            'text-gray-400'
-                          }`} style={{ maxWidth: 52 }}>
-                            {step.label}
-                          </span>
-                        </div>
+                      <div key={step.key} className="relative flex flex-col items-center">
                         {idx < steps.length - 1 && (
-                          <div className={`h-0.5 w-6 shrink-0 mb-4 ${stepIsAtOrPast(steps[idx + 1].key) ? 'bg-green-400' : 'bg-gray-200'}`} />
+                          <div className={`absolute left-1/2 top-3 h-0.5 w-full ${stepIsAtOrPast(steps[idx + 1].key) ? 'bg-green-400' : 'bg-gray-200'}`} />
                         )}
+                        <div className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                          done    ? 'bg-green-500 text-white' :
+                          current ? 'bg-orange-500 text-white ring-2 ring-orange-200' :
+                                    'bg-gray-100 text-gray-400'
+                        }`}>
+                          {done ? '✓' : idx + 1}
+                        </div>
+                        <span className={`mt-1.5 px-0.5 text-center text-[11px] leading-tight break-words ${
+                          done ? 'text-green-600 font-semibold' :
+                          current ? 'text-orange-600 font-bold' :
+                          'text-gray-500'
+                        }`}>
+                          {step.label}
+                        </span>
                       </div>
                     )
                   })}
