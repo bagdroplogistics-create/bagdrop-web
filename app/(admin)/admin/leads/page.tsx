@@ -1,5 +1,6 @@
 'use client'
 
+import { adminButtonClass } from '@/components/admin/ui/button'
 import { useEffect, useState, useCallback, useRef, Suspense, Fragment } from 'react'
 import { waDigits, buildQuoteSentText } from '@/lib/workflow-whatsapp'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -1896,12 +1897,12 @@ function LeadsPageInner() {
               vs Group is decided right here before either flow starts. */}
           <div className="flex gap-2">
             <button onClick={() => router.push('/admin/quotes/new')}
-              className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 transition-colors">
+              className={adminButtonClass('primary')}>
               <Plus className="h-4 w-4" /> New Quote
             </button>
             <button onClick={() => router.push('/admin/group-bookings/new')}
               title="Wedding, event, corporate, family, or other large group booking"
-              className="flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-semibold text-orange-600 shadow-sm hover:bg-orange-50 transition-colors">
+              className={adminButtonClass('secondary')}>
               <Plus className="h-4 w-4" /> New Group Booking
             </button>
           </div>
@@ -1948,17 +1949,17 @@ function LeadsPageInner() {
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           </div>
           <button onClick={() => fetchLeads()}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors shadow-sm">
+            className={adminButtonClass('secondary', 'sm')}>
             <RefreshCw className={`h-3.5 w-3.5 ${loadingAll ? 'animate-spin' : ''}`} /> {loadingAll ? 'Updating…' : 'Refresh'}
           </button>
           <button onClick={openPrintView} disabled={leads.length === 0}
             title="Print the current Leads list (respects filters/search/sort above)"
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-40">
+            className={adminButtonClass('secondary', 'sm')}>
             <Printer className="h-3.5 w-3.5" /> Print
           </button>
           <button onClick={exportExcel} disabled={exporting || (leads.length === 0 && !serverPaged)}
             title="Download the current list (respects filters/search/sort above) as an Excel file"
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-40">
+            className={adminButtonClass('secondary', 'sm')}>
             {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Excel
           </button>
           <button
