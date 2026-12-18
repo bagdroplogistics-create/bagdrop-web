@@ -229,12 +229,17 @@ export async function sendPaymentReceiptAcknowledgment(paymentId: string): Promi
     // booking for the SAME amount, created within 24h of this one, has already
     // had its receipt sent on a channel, don't send that channel again — the
     // customer already has their receipt for this money.
-    if (payment.booking_id) {
-      const { data: siblings } = await supabaseAdmin
+    // Standalone payments (no booking_id, e.g. a "Customer Advance" logged without
+    // a booking) are matched by customer phone instead, so the same money logged
+    // again never sends the customer a second receipt.
+    if (payment.booking_id || payment.customer_phone) {
+      const sibQuery = supabaseAdmin
         .from('payments')
         .select('id, amount, created_at, receipt_email_status, receipt_whatsapp_status')
-        .eq('booking_id', payment.booking_id)
         .neq('id', payment.id)
+      const { data: siblings } = await (payment.booking_id
+        ? sibQuery.eq('booking_id', payment.booking_id)
+        : sibQuery.eq('customer_phone', payment.customer_phone))
       const DAY = 24 * 3600 * 1000
       const dupes = (siblings ?? []).filter(s =>
         Math.abs(Number(s.amount) - Number(payment.amount)) < 0.01 &&
