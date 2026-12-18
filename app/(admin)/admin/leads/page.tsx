@@ -1879,11 +1879,12 @@ function LeadsPageInner() {
         </div>
       )}
 
-      <div className="border-b border-orange-100 bg-white px-6 py-4">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-[#E5EAF0] bg-white px-6 pb-4 pt-5">
+        <div className="flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Quote Management</h1>
-            <p className="mt-0.5 text-sm text-gray-400">Capture prospects — send a quote to convert to a booking</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-orange-600">Workflow · Lead</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#172334]">Quote Management</h1>
+            <p className="mt-1 text-sm text-[#758195]">Capture prospects — send a quote to convert to a booking</p>
           </div>
           {/* Booking Type entry point (spec: "Add Booking Type... to the
               existing Create Inquiry/Create Quote form"). Deliberately a
@@ -1989,7 +1990,7 @@ function LeadsPageInner() {
         )}
 
         {/* Table */}
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#E5EAF0] bg-white shadow-[0_1px_2px_rgba(23,35,52,0.04)]">
           {loading ? (
             <div className="flex items-center justify-center py-24">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />

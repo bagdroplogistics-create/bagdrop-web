@@ -24,5 +24,5 @@ export const viewport: Viewport = {
 }
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-gray-50">{children}</div>
+  return <div className="min-h-screen bg-[#F5F7FA]">{children}</div>
 }
