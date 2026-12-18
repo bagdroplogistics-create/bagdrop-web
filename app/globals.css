@@ -147,3 +147,50 @@
            transition-colors duration-150;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Admin table standard. Applies to every <table> inside the admin
+   shell (layout wraps the admin in .admin-shell). Overrides the cell
+   padding, header and row styling on all admin tables so they match.
+   Text colour and size set on individual cells still apply.
+───────────────────────────────────────────────────────────── */
+.admin-shell table {
+  font-size: 13px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.admin-shell thead th {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #172334;
+  background: #F5F7FA;
+  border-bottom: 1px solid #E5EAF0;
+  white-space: nowrap;
+  text-align: left;
+}
+.admin-shell tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #EEF1F5;
+  vertical-align: middle;
+}
+.admin-shell tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-shell tbody tr:hover td {
+  background: #FAFBFD;
+}
+/* Actions column: pinned to the right so it stays visible when the table scrolls sideways */
+.admin-shell td.admin-actions,
+.admin-shell th.admin-actions {
+  position: sticky;
+  right: 0;
+  background: #FFFFFF;
+  box-shadow: -8px 0 10px -10px rgba(23, 35, 52, 0.18);
+  white-space: nowrap;
+}
+.admin-shell th.admin-actions {
+  background: #F5F7FA;
+}

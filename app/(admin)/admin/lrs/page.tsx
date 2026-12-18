@@ -648,7 +648,7 @@ export default function LRsPage() {
                 <thead className="bg-gray-50">
                   <tr>
                     {['GC No.', 'Branch', 'Booking / Tracking ID', 'Customer', 'Phone', 'From / Pickup', 'To / Delivery', 'Bags', 'Pickup Date', 'Delivery Date', 'Status', 'Actions'].map(h => (
-                      <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">{h}</th>
+                      <th key={h} className={`whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-700 ${h === 'Actions' ? 'admin-actions' : ''}`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -681,18 +681,18 @@ export default function LRsPage() {
                             {st.label}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <button onClick={() => viewLr(l.id)} disabled={viewingLr === l.id}
-                              title="View LR"
-                              className="rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors disabled:opacity-40">
-                              {viewingLr === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
-                            </button>
+                        <td className="admin-actions px-4 py-3">
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <Link href={`/admin/lrs/${l.id}`}
                               title="Edit LR"
                               className="rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 transition-colors">
                               <Pencil className="h-3.5 w-3.5" />
                             </Link>
+                            <button onClick={() => viewLr(l.id)} disabled={viewingLr === l.id}
+                              title="View LR"
+                              className="rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors disabled:opacity-40">
+                              {viewingLr === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                            </button>
                             <button onClick={() => downloadLr(l.id)} disabled={downloading === l.id}
                               title="Download LR PDF"
                               className="rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:bg-green-50 hover:text-green-600 hover:border-green-200 transition-colors disabled:opacity-40">
