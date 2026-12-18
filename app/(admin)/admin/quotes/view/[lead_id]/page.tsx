@@ -2663,7 +2663,7 @@ export default function QuoteViewPage() {
         {booking && <FamilyGuestsCard bookingId={booking.id} />}
         {booking && <IdentityCard bookingId={booking.id} />}
         {booking && (
-          <div className="no-print mt-6 w-full">
+          <div className="no-print mx-auto mt-6 w-full max-w-6xl px-6">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
               {/* Header */}
