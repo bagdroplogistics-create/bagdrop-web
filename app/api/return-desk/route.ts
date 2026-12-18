@@ -10,7 +10,7 @@ import { RETURN_DESK_AUTH_HASH } from '@/lib/return-desk-auth'
 export const dynamic = 'force-dynamic'
 
 const PREFIX = 'y2k_return:'
-const KEY_RE = /^(bags:\d{2}|bk:[A-Z0-9]{6}|ct:[A-Z0-9]{6}|so:(taj|event|bagdrop|notes)|sig:([A-Z0-9]{6}|so-(taj|event|bagdrop)))$/
+const KEY_RE = /^(bags:\d{2}|bk:[A-Z0-9]{6,8}|ct:[A-Z0-9]{6,8}|so:(taj|event|bagdrop|notes)|sig:([A-Z0-9]{6,8}|so-(taj|event|bagdrop)))$/
 const MAX_VALUE = 64 * 1024
 
 function authorized(req: NextRequest): boolean {
