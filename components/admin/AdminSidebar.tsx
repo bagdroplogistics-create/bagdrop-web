@@ -37,7 +37,6 @@ const NAV = [
       // 50-150 bag group booking doesn't fit the single-guest Lead flow;
       // it still produces a normal linked Lead/Quote/Payment/LR/Tripsheet/
       // Invoice underneath, just with its own Guest & Bag manifest UI.
-      { label: 'Group Bookings',  href: '/admin/group-bookings', icon: Users2 },
       { label: 'Payment Received', href: '/admin/payments',  icon: CreditCard },
       { label: 'LR',               href: '/admin/lrs',       icon: FileText   },
       { label: 'MGAS Codes',       href: '/admin/mgas',      icon: Plane      },
@@ -105,12 +104,12 @@ export function AdminSidebar() {
     <div className="flex h-full flex-col">
       {/* Brand */}
       <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500 text-white">
-          <img src="/logo-mark-white.png" alt="" aria-hidden="true" className="h-5 w-auto" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500 text-white">
+          <img src="/logo-mark-white.png" alt="" aria-hidden="true" className="h-6 w-auto" />
         </div>
         <div>
-          <p className="text-sm font-black tracking-tight text-white">BAGDROP</p>
-          <p className="text-[10px] font-medium text-orange-400">Admin Panel</p>
+          <p className="text-base font-black tracking-tight text-white">BAGDROP</p>
+          <p className="text-xs font-semibold text-orange-400">Admin Panel</p>
         </div>
       </div>
 

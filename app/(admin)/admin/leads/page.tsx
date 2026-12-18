@@ -2011,7 +2011,7 @@ function LeadsPageInner() {
                 <thead className="bg-[#F5F7FA]">
                   <tr>
                     {['Quote #', 'Customer', 'Service', 'Route', 'Pickup Date', 'Bags', 'Source', 'Status', 'Quote Amount', 'Booking / Estimate', 'Date', 'Actions'].map(h => (
-                      <th key={h} className="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[#758195]">{h}</th>
+                      <th key={h} className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#172334]">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -2024,7 +2024,7 @@ function LeadsPageInner() {
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span className="font-mono text-xs font-bold text-[#758195]">{l.lead_number ?? '—'}</span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         <p className="text-sm font-semibold text-gray-900">{formatCustomerName(l.title, l.name) || l.name}</p>
                         <div className="flex items-center gap-1 text-xs text-gray-400">
                           <Phone className="h-3 w-3" />{l.phone}
@@ -2062,17 +2062,17 @@ function LeadsPageInner() {
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">
+                      <td className="px-3 py-2.5 text-sm text-gray-600">
                         {l.service_interest ?? l.service_type ?? '—'}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">
+                      <td className="px-3 py-2.5 text-sm text-gray-600">
                         {l.from_city && l.to_city ? `${l.from_city} → ${l.to_city}` : '—'}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs text-gray-500">{formatDateOnly(l.pickup_date)}</td>
-                      <td className="px-4 py-3 text-center text-sm font-medium text-gray-700">{l.bags_count ?? '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5 text-center text-sm font-medium text-gray-700">{l.bags_count ?? '—'}</td>
+                      <td className="px-3 py-2.5">
                         {l.source ? (
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                          <span className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-medium ${
                             l.source === 'skybird' ? 'bg-sky-100 text-sky-700' : 'bg-gray-100 text-gray-600'
                           }`}>
                             {SOURCE_LABELS[l.source] ?? l.source}
@@ -2084,7 +2084,7 @@ function LeadsPageInner() {
                           <div className="mt-1 text-[11px] text-gray-400">{l.partner_name}</div>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         {(() => {
                           const displayStatus = l.effective_status ?? l.status
                           // effective_status is a real bookings.status value
@@ -2095,13 +2095,13 @@ function LeadsPageInner() {
                             ?? { label: displayStatus, color: '#6b7280', bg: '#f3f4f6' }
                           return (
                             <span style={{ color: cfg.color, background: cfg.bg }}
-                              className="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold">
+                              className="inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold">
                               {cfg.label}
                             </span>
                           )
                         })()}
                       </td>
-                      <td className="px-4 py-3 text-sm font-semibold text-gray-900">
+                      <td className="px-3 py-2.5 text-sm font-semibold text-gray-900">
                         {l.quote_total != null ? (
                           '₹' + Math.round(Number(l.quote_total)).toLocaleString('en-IN')
                         ) : l.estimate_status === 'generated' && l.estimate_total != null ? (
@@ -2132,7 +2132,7 @@ function LeadsPageInner() {
                           <span className="text-gray-400 font-normal">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         <div className="flex flex-col gap-1">
                           {l.booking_id ? (
                             <Link href={`/admin?highlight=${l.booking_id}`}
@@ -2267,7 +2267,7 @@ function LeadsPageInner() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs text-gray-400">{formatDate(l.created_at)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2">
                           {showDeleted ? (
                             <>
@@ -2376,31 +2376,31 @@ function LeadsPageInner() {
                         send / delete here act on the RETURN quote only. */}
                     {l.return_quote_number && (
                       <tr className="bg-purple-50/40 hover:bg-purple-50">
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2.5">
                           <span className="font-mono text-xs font-bold text-purple-600">{l.return_quote_number}</span>
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-purple-500">Return</p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2.5">
                           <p className="text-sm font-semibold text-gray-900">{formatCustomerName(l.title, l.name) || l.name}</p>
                           <div className="flex items-center gap-1 text-xs text-gray-400"><Phone className="h-3 w-3" />{l.phone}</div>
                         </td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{l.service_interest ?? l.service_type ?? '—'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">
+                        <td className="px-3 py-2.5 text-sm text-gray-600">{l.service_interest ?? l.service_type ?? '—'}</td>
+                        <td className="px-3 py-2.5 text-sm text-gray-600">
                           {(l.return_from_city ?? l.to_city) && (l.return_to_city ?? l.from_city)
                             ? `${l.return_from_city ?? l.to_city} → ${l.return_to_city ?? l.from_city}` : '—'}
                         </td>
-                        <td className="px-4 py-3 text-xs text-gray-500">{formatDateOnly(l.return_pickup_date ?? null)}</td>
-                        <td className="px-4 py-3 text-center text-sm font-medium text-gray-700">{l.return_bags_count ?? l.bags_count ?? '—'}</td>
-                        <td className="px-4 py-3 text-xs text-gray-400">—</td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2.5 text-xs text-gray-500">{formatDateOnly(l.return_pickup_date ?? null)}</td>
+                        <td className="px-3 py-2.5 text-center text-sm font-medium text-gray-700">{l.return_bags_count ?? l.bags_count ?? '—'}</td>
+                        <td className="px-3 py-2.5 text-xs text-gray-400">—</td>
+                        <td className="px-3 py-2.5">
                           <span className="inline-flex rounded-full bg-purple-100 px-2.5 py-1 text-xs font-semibold text-purple-700">
                             {l.return_quote_status ? l.return_quote_status.replace(/_/g, ' ') : 'Return Quote'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-sm font-semibold text-gray-900">
+                        <td className="px-3 py-2.5 text-sm font-semibold text-gray-900">
                           {l.return_quote_total != null ? '₹' + Math.round(Number(l.return_quote_total)).toLocaleString('en-IN') : '—'}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2.5">
                           <div className="flex flex-col gap-1">
                             {l.return_booking_id && (
                               <Link href={`/admin?highlight=${l.return_booking_id}`}
@@ -2422,7 +2422,7 @@ function LeadsPageInner() {
                           </div>
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-xs text-gray-400">{formatDate(l.created_at)}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <button onClick={() => router.push(`/admin/quotes/new?lead_id=${l.id}&edit=true`)}
                               title="Edit"
