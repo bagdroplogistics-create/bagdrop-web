@@ -1064,6 +1064,8 @@ export default function QuoteViewPage() {
   // category.
   const showDriverDetailsStep = shouldShowDriverDetailsStep(booking?.service_type)
   const steps       = buildStatusSteps(showDriverDetailsStep)
+  // Progress strip shows the steps in two balanced rows so every label has room.
+  const cols        = Math.ceil(steps.length / 2)
   const statusOrder = buildStatusOrder(showDriverDetailsStep)
 
   // Driver Details Shared form state — defaults from whatever's already
@@ -2661,7 +2663,7 @@ export default function QuoteViewPage() {
         {booking && <FamilyGuestsCard bookingId={booking.id} />}
         {booking && <IdentityCard bookingId={booking.id} />}
         {booking && (
-          <div className="no-print mx-auto mt-6 max-w-5xl">
+          <div className="no-print mt-6 w-full">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
               {/* Header */}
@@ -2729,13 +2731,14 @@ export default function QuoteViewPage() {
                   columns, connectors drawn between neighbouring columns.
                   No horizontal scroll, so no step is cut off. */}
               <div className="px-6 py-4">
-                <div className="grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+                <div className="grid gap-y-5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                   {steps.map((step, idx) => {
                     const done    = stepIsAtOrPast(step.key) && !stepIsCurrent(step.key)
                     const current = stepIsCurrent(step.key)
+                    const endOfRow = idx % cols === cols - 1
                     return (
-                      <div key={step.key} className="relative flex flex-col items-center">
-                        {idx < steps.length - 1 && (
+                      <div key={step.key} className="relative flex flex-col items-center px-1">
+                        {idx < steps.length - 1 && !endOfRow && (
                           <div className={`absolute left-1/2 top-3 h-0.5 w-full ${stepIsAtOrPast(steps[idx + 1].key) ? 'bg-green-400' : 'bg-gray-200'}`} />
                         )}
                         <div className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
@@ -2745,7 +2748,7 @@ export default function QuoteViewPage() {
                         }`}>
                           {done ? '✓' : idx + 1}
                         </div>
-                        <span className={`mt-1.5 px-0.5 text-center text-[11px] leading-tight break-words ${
+                        <span className={`mt-1.5 text-center text-[12px] leading-snug ${
                           done ? 'text-green-600 font-semibold' :
                           current ? 'text-orange-600 font-bold' :
                           'text-gray-500'
