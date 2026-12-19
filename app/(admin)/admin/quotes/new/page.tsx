@@ -2115,7 +2115,7 @@ function QuotePageInner() {
               <thead>
                 <tr className="border-b border-gray-200 text-left text-xs font-semibold uppercase text-gray-500">
                   <th className="pb-2 pr-2">Item Details</th>
-                  <th className="pb-2 px-2 w-14 text-center">Qty</th>
+                  <th className="pb-2 px-2 w-24 text-center">Qty</th>
                   <th className="pb-2 px-2 w-28 text-right">Rate (₹)</th>
                   <th className="pb-2 px-2 w-20 text-center">Tax</th>
                   <th className="pb-2 px-2 w-24 text-right">Amount (₹)</th>
@@ -2143,7 +2143,7 @@ function QuotePageInner() {
                       <td className="py-1.5 px-2">
                         <input type="number" min="1" value={row.qty}
                           onChange={e => updateRow(row.id, 'qty', Number(e.target.value))}
-                          className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-center text-sm focus:border-orange-300 focus:bg-white focus:outline-none"
+                          className="w-full min-w-[3.5rem] rounded border border-transparent bg-transparent px-1 py-1 text-center text-sm focus:border-orange-300 focus:bg-white focus:outline-none"
                         />
                       </td>
                       <td className="py-1.5 px-2">
@@ -2342,7 +2342,7 @@ function QuotePageInner() {
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-semibold uppercase text-gray-500">
                     <th className="pb-2 pr-2">Item</th>
-                    <th className="pb-2 px-2 w-14 text-center">Qty</th>
+                    <th className="pb-2 px-2 w-24 text-center">Qty</th>
                     <th className="pb-2 px-2 w-24 text-right">Rate (₹)</th>
                     <th className="pb-2 px-2 w-24 text-right">Amount (₹)</th>
                     <th className="pb-2 pl-2 w-8"></th>
@@ -2360,7 +2360,7 @@ function QuotePageInner() {
                         </td>
                         <td className="py-1.5 px-2">
                           <input type="number" min="1" value={row.qty} onChange={e => updateReturnRow(row.id, 'qty', Number(e.target.value))}
-                            className="w-full rounded border border-gray-200 px-2 py-1 text-center text-sm focus:border-purple-300 focus:outline-none" />
+                            className="w-full min-w-[3.5rem] rounded border border-gray-200 px-1 py-1 text-center text-sm focus:border-purple-300 focus:outline-none" />
                         </td>
                         <td className="py-1.5 px-2">
                           <input type="number" min="0" value={row.rate} onChange={e => updateReturnRow(row.id, 'rate', Number(e.target.value))}
