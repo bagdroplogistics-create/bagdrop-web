@@ -56,6 +56,21 @@ function fmtDate(d: string | null | undefined): string {
   } catch { return d }
 }
 
+// retDate (unlike pickupDate/deliveryDate) is never ISO — the return-bag
+// form only ever sends a bare "D Mon" (e.g. "19 Dec"), since it's always
+// this one Y2K wedding, Dec 2026. Without an explicit year, `new Date()`
+// silently defaults the missing year to 2001, so give it one.
+function fmtRetDate(d: string | null | undefined): string {
+  if (!d) return '—'
+  if (/\d{4}/.test(d)) return fmtDate(d)
+  const m = d.match(/(\d{1,2})\s*([A-Za-z]{3,})/)
+  if (!m) return d
+  try {
+    return new Date(`${m[2]} ${m[1]}, 2026`)
+      .toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+  } catch { return d }
+}
+
 // Best-effort, non-fatal status write-back — see supabase/migrations/
 // 20260817b_whatsapp_notification_status.sql. Matched by lead_number
 // (== data.inquiryNumber) since every call site already has that value on
@@ -100,7 +115,7 @@ export async function sendY2kInquiryWhatsApp(d: {
     const returnText = hasReturn
       ? [
           `${d.retBags || '—'} bag(s) returning`,
-          `pickup ${[d.retDate ? fmtDate(d.retDate) : '', d.retSlot].filter(x => x && x !== '—').join(' ') || 'TBC'}`,
+          `pickup ${[d.retDate ? fmtRetDate(d.retDate) : '', d.retSlot].filter(x => x && x !== '—').join(' ') || 'TBC'}`,
           d.retTo ? `to ${d.retTo}` : '',
         ].filter(Boolean).join(' · ')
       : 'No return requested'
