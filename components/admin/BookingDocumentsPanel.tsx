@@ -36,7 +36,9 @@ export default function BookingDocumentsPanel({ adminKey, bookingId }: { adminKe
     return (
       <div key={k} style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: 10, marginBottom: 8 }}>
         <div style={{ fontWeight: 700, fontSize: 13 }}>{label}</div>
-        {!d ? <div style={{ color: '#6b7280', fontSize: 12 }}>Pending — not received</div> : (
+        {!d ? (legacy && (k === 'signed_bond' || legacy.id_url)
+          ? <div style={{ color: '#15803d', fontSize: 12 }}>✓ Covered by the e-sign bond above ({legacy.document_status === 'approved' ? 'approved' : 'review it in the Indemnity Bond section'}). Upload here only to replace it.</div>
+          : <div style={{ color: '#6b7280', fontSize: 12 }}>Pending — not received</div>) : (
           <>
             <div style={{ fontSize: 12, color: COLOR[d.status] ?? '#374151', fontWeight: 700 }}>{d.status.replace('_', ' ').toUpperCase()} · via {d.source} · {new Date(d.uploaded_at).toLocaleString('en-IN')}</div>
             {d.rejection_reason && <div style={{ fontSize: 12, color: '#b91c1c' }}>Reason: {d.rejection_reason}</div>}
