@@ -83,6 +83,10 @@ async function maybeAutoSendKnownRouteQuote(leadId: string): Promise<void> {
     // Price-table safety: the route must have a real base price, and 3+ bags are only auto-sent when the route has an
     // extra-bag rate (a Rs 0 rate would quote 5 bags at the 2-bag price).
     const { data: routes } = await supabaseAdmin.from('route_pricing').select('from_city, to_city, base_price, per_bag_rate').eq('is_active', true)
+    // Route WHITELIST (setting auto_send_routes, e.g. 'Mumbai>Goa, Mumbai>Vadodara'; either direction matches).
+    // Empty = nothing is auto-sent. Only routes whose table price you have confirmed equals what you charge go here.
+    const allowed = (await getSetting('auto_send_routes', '')).split(',').map(x => x.split('>').map(y => y.trim())).filter(a => a.length === 2 && a[0] && a[1]).map(a => ({ from_city: a[0], to_city: a[1] }))
+    if (!findRouteMatch(allowed, lead.from_city ?? '', lead.to_city ?? '')) { console.log(`[AutoQuote] Lead ${leadId} — route not in auto_send_routes whitelist; left for manual send`); return }
     const rt = findRouteMatch(routes ?? [], lead.from_city ?? '', lead.to_city ?? '')
     if (!rt || !(Number(rt.base_price) > 0) || (bags > 2 && !(Number(rt.per_bag_rate) > 0))) {
       console.log(`[AutoQuote] Lead ${leadId} — route price incomplete for ${bags} bags; left for manual send`); return
