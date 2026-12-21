@@ -13,11 +13,13 @@ export async function POST(req: NextRequest) {
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET
   const raw = await req.text()
   if (!secret || !verifySignature(raw, req.headers.get('x-razorpay-signature'), secret)) {
+    console.error(`[razorpay webhook] REJECTED: ${secret ? 'signature mismatch' : 'RAZORPAY_WEBHOOK_SECRET not set'}`)
     return NextResponse.json({ error: 'invalid signature' }, { status: 400 })
   }
   const eventId = req.headers.get('x-razorpay-event-id')
   let ev: any; try { ev = JSON.parse(raw) } catch { return NextResponse.json({ ok: true }) }
   const event: string = ev.event
+  console.log(`[razorpay webhook] received ${event} ${eventId ?? ''}`)
   if (!['payment.captured', 'payment_link.paid', 'payment.failed'].includes(event)) return NextResponse.json({ ok: true })
 
   const pay = ev.payload?.payment?.entity
