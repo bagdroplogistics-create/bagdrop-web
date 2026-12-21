@@ -2,18 +2,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getAdminRole } from '@/lib/admin-auth'
-import { audit, checkFile, DOC_BUCKET, ID_TYPES, saveDocument, type IdType } from '@/lib/booking-documents'
+import { audit, checkFile, DOC_BUCKET, ID_TYPES, legacyBond, saveDocument, type IdType } from '@/lib/booking-documents'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!getAdminRole(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
   const { data, error } = await supabaseAdmin.from('booking_documents').select('*').eq('booking_id', id).order('uploaded_at', { ascending: false })
-  if (error) return NextResponse.json({ documents: [], note: 'Documents table not available yet.' })
+  const lb = await legacyBond(id)
+  let legacy: Record<string, unknown> | null = null
+  if (lb) {
+    const sign = async (path: string | null, bucket = 'indemnity-documents') => path ? (await supabaseAdmin.storage.from(bucket).createSignedUrl(path, 300)).data?.signedUrl ?? null : null
+    legacy = { document_status: lb.document_status, submitted_at: lb.submitted_at, bond_url: await sign(lb.signed_pdf_path), id_url: await sign(lb.aadhaar_doc_path ?? lb.passport_doc_path) }
+  }
+  if (error) return NextResponse.json({ documents: [], legacy, note: 'Documents table not available yet.' })
   const docs = await Promise.all((data ?? []).map(async d => {
     const { data: s } = await supabaseAdmin.storage.from(DOC_BUCKET).createSignedUrl(d.storage_path, 300)
     return { ...d, storage_path: undefined, url: s?.signedUrl ?? null }
   }))
-  return NextResponse.json({ documents: docs })
+  return NextResponse.json({ documents: docs, legacy })
 }
 
 // Record a document that arrived by email / WhatsApp (admin attaches the file).

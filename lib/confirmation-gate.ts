@@ -3,7 +3,7 @@
 // Never applies to #Y2K or group bookings (they keep their current behaviour).
 import { supabaseAdmin } from '@/lib/supabase'
 import { getSetting } from '@/lib/booking-session'
-import { audit } from '@/lib/booking-documents'
+import { audit, legacyBond } from '@/lib/booking-documents'
 
 export async function confirmationGate(bookingId: string, opts: { override?: boolean; overrideReason?: string; actor: string; isAdmin: boolean }):
   Promise<{ ok: true } | { ok: false; missing: string[] }> {
@@ -13,7 +13,9 @@ export async function confirmationGate(bookingId: string, opts: { override?: boo
   if (/#Y2K/i.test(b.service_label ?? '') || b.booking_type === 'group') return { ok: true }
 
   const { data: docs } = await supabaseAdmin.from('booking_documents').select('kind, status').eq('booking_id', bookingId).is('superseded_by', null)
-  const verified = (k: string) => (docs ?? []).some(d => d.kind === k && d.status === 'verified')
+  const lb = await legacyBond(bookingId)
+  const legacyOk = lb?.document_status === 'approved'   // bond + Aadhaar/passport approved on the existing e-sign flow
+  const verified = (k: string) => (docs ?? []).some(d => d.kind === k && d.status === 'verified') || (legacyOk && (k === 'signed_bond' || !!(lb?.aadhaar_doc_path || lb?.passport_doc_path)))
   const missing: string[] = []
   if (b.payment_status !== 'paid') missing.push('Payment is not fully received and verified')
   if (!verified('signed_bond')) missing.push('Signed indemnity bond is not verified')

@@ -63,5 +63,36 @@ export async function documentSummary(bookingId: string) {
     .eq('booking_id', bookingId).is('superseded_by', null).order('uploaded_at', { ascending: false })
   const live = (data ?? [])
   const pick = (k: string) => live.find(d => d.kind === k) ?? null
-  return { signed_bond: pick('signed_bond'), id_proof: pick('id_proof') }
+  let signed_bond = pick('signed_bond'), id_proof = pick('id_proof')
+  // Bond already signed on the existing e-sign page counts as the signed bond (and its Aadhaar/passport upload as ID).
+  const lb = await legacyBond(bookingId)
+  if (lb) {
+    const st = lb.document_status === 'approved' ? 'verified' : lb.document_status === 'rejected' ? 'rejected' : 'received'
+    const mk = (name: string) => ({ id: 'legacy', kind: '', id_type: null, status: st, rejection_reason: null, original_name: name, uploaded_at: lb.submitted_at, source: 'dashboard', superseded_by: null })
+    if (!signed_bond) signed_bond = mk('Signed on Bagdrop e-sign page') as never
+    if (!id_proof && (lb.aadhaar_doc_path || lb.passport_doc_path)) id_proof = mk('Submitted with the e-sign bond') as never
+  }
+  return { signed_bond, id_proof }
+}
+
+/** Internal-only alert to the Bagdrop team (no customer message, no attachment, no document contents). */
+export async function alertAdminsDocumentReceived(bookingId: string, kind: 'signed_bond' | 'id_proof', idType?: string | null) {
+  try {
+    const { sendEmail, ADMIN_EMAILS } = await import('@/lib/email')
+    const { data: b } = await supabaseAdmin.from('bookings').select('tracking_id, customer_name, is_test').eq('id', bookingId).maybeSingle()
+    if (!b || b.is_test) return
+    const { data: l } = await supabaseAdmin.from('leads').select('id').eq('booking_id', bookingId).maybeSingle()
+    const link = l?.id ? `https://www.bagdrop.co/admin/quotes/view/${l.id}` : 'https://www.bagdrop.co/admin/leads'
+    const what = kind === 'signed_bond' ? 'Signed indemnity bond' : `Identity proof (${idType ?? 'document'})`
+    const html = `<p><b>${what}</b> received for booking <b>${b.tracking_id}</b> (${b.customer_name}).</p><p>Please review and verify it in the admin: <a href="${link}">${link}</a></p><p style="color:#888;font-size:12px">The document itself is not attached for privacy.</p>`
+    await Promise.all(ADMIN_EMAILS.map(a => sendEmail(a, `Document received — ${b.tracking_id}`, html, 'doc-received:' + b.tracking_id)))
+  } catch (e) { console.error('[doc alert] failed (non-fatal):', e) }
+}
+
+/** Legacy e-sign bond (indemnity_bonds) — treated as a received/verified bond for the dashboard + gate. */
+export async function legacyBond(bookingId: string) {
+  const { data } = await supabaseAdmin.from('indemnity_bonds')
+    .select('document_status, submitted_at, signed_pdf_path, aadhaar_doc_path, passport_doc_path')
+    .eq('booking_id', bookingId).not('submitted_at', 'is', null).order('submitted_at', { ascending: false }).limit(1).maybeSingle()
+  return data ?? null
 }

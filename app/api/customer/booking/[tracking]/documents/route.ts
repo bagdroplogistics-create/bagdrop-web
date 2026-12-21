@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getCustomer, ownsBooking } from '@/lib/customer-auth'
-import { checkFile, documentSummary, saveDocument, ID_TYPES, type IdType } from '@/lib/booking-documents'
+import { alertAdminsDocumentReceived, checkFile, documentSummary, saveDocument, ID_TYPES, type IdType } from '@/lib/booking-documents'
 
 async function load(req: NextRequest, tracking: string) {
   const me = await getCustomer(req)
@@ -40,5 +40,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tra
   if (!chk.ok) return NextResponse.json({ error: chk.error }, { status: 400 })
   const saved = await saveDocument({ bookingId: b.id, kind, idType, bytes, mime: chk.mime, ext: chk.ext, originalName: file.name, source: 'dashboard', actor: 'customer' })
   if (!saved.ok) return NextResponse.json({ error: saved.error }, { status: saved.status })
+  await alertAdminsDocumentReceived(b.id, kind, idType)
   return NextResponse.json({ ok: true, ...(await documentSummary(b.id)) })
 }

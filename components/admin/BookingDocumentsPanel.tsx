@@ -7,12 +7,12 @@ const ID_LABEL: Record<string, string> = { voter_id: 'Voter ID Card', aadhaar: '
 const COLOR: Record<string, string> = { verified: '#15803d', rejected: '#b91c1c', under_review: '#1d4ed8', received: '#b45309', pending: '#6b7280' }
 
 export default function BookingDocumentsPanel({ adminKey, bookingId }: { adminKey: string; bookingId: string }) {
-  const [docs, setDocs] = useState<Doc[]>([]); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const [docs, setDocs] = useState<Doc[]>([]); const [legacy, setLegacy] = useState<{ document_status: string; submitted_at: string; bond_url: string | null; id_url: string | null } | null>(null); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const [kind, setKind] = useState<'signed_bond' | 'id_proof'>('signed_bond'); const [idType, setIdType] = useState('voter_id'); const [source, setSource] = useState('email')
   const base = `/api/admin/bookings/${bookingId}/documents?key=${encodeURIComponent(adminKey)}`
 
   const load = useCallback(async () => {
-    const r = await fetch(base); const d = await r.json().catch(() => ({})); setDocs((d.documents ?? []).filter((x: Doc) => !x.superseded_by))
+    const r = await fetch(base); const d = await r.json().catch(() => ({})); setDocs((d.documents ?? []).filter((x: Doc) => !x.superseded_by)); setLegacy(d.legacy ?? null)
   }, [base])
   useEffect(() => { if (adminKey) load() }, [adminKey, load])
 
@@ -58,6 +58,19 @@ export default function BookingDocumentsPanel({ adminKey, bookingId }: { adminKe
     <div className="no-print mx-auto mt-6 w-full max-w-6xl px-6">
       <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 16 }}>
         <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8 }}>Documents — signed bond &amp; identity proof</div>
+        {legacy && (
+          <div style={{ border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: 10, padding: 10, marginBottom: 8 }}>
+            <div style={{ fontWeight: 700, fontSize: 13 }}>Signed bond (Bagdrop e-sign page)</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: legacy.document_status === 'approved' ? '#15803d' : legacy.document_status === 'rejected' ? '#b91c1c' : '#b45309' }}>
+              {legacy.document_status === 'approved' ? 'VERIFIED' : legacy.document_status.replace('_', ' ').toUpperCase()} · submitted {new Date(legacy.submitted_at).toLocaleString('en-IN')}
+            </div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+              {legacy.bond_url && <a href={legacy.bond_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, padding: '4px 10px', border: '1px solid #d1d5db', borderRadius: 8 }}>Signed bond PDF</a>}
+              {legacy.id_url && <a href={legacy.id_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, padding: '4px 10px', border: '1px solid #d1d5db', borderRadius: 8 }}>ID uploaded with bond</a>}
+            </div>
+            <div style={{ fontSize: 11, color: '#6b7280', marginTop: 4 }}>Approve / reject this one in the existing Indemnity Bond section of the workflow below.</div>
+          </div>
+        )}
         {row('signed_bond')}{row('id_proof')}
         <details style={{ marginTop: 8 }}>
           <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Record a document received by email / WhatsApp</summary>
