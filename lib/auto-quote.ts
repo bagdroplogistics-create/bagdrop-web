@@ -50,6 +50,7 @@ import { POST as generateQuotePOST } from '@/app/api/admin/zoho/generate-quote/r
 import { UNKNOWN_ROUTE_DEFAULT_BASE } from './estimate-constants'
 import { PATCH as bookingPATCH } from '@/app/api/admin/bookings/[id]/route'
 import { getSetting } from './booking-session'
+import { findRouteMatch } from './city-normalize'
 
 function buildInternalRequest(body: Record<string, unknown>): NextRequest {
   const adminKey = process.env.ADMIN_SECRET_KEY ?? ''
@@ -72,13 +73,20 @@ async function maybeAutoSendKnownRouteQuote(leadId: string): Promise<void> {
     if ((await getSetting('auto_send_known_route_quote', 'false')).toLowerCase() !== 'true') return
     const maxBags = Number(await getSetting('auto_send_max_bags', '4')) || 4
     const { data: lead } = await supabaseAdmin.from('leads')
-      .select('id, source, is_test, booking_id, bags_count, email, phone, quote_total, quote_needs_review, quote_sent_at')
+      .select('id, source, is_test, booking_id, bags_count, email, phone, quote_total, quote_needs_review, quote_sent_at, from_city, to_city')
       .eq('id', leadId).maybeSingle()
     if (!lead?.booking_id) return
     const bags = Number(lead.bags_count ?? 0)
     const ok = lead.source === 'website-booking' && !lead.is_test && !lead.quote_needs_review
       && Number(lead.quote_total ?? 0) > 0 && bags >= 1 && bags <= maxBags && (lead.email || lead.phone)
     if (!ok) { console.log(`[AutoQuote] Lead ${leadId} — not eligible for auto-send; left for manual send`); return }
+    // Price-table safety: the route must have a real base price, and 3+ bags are only auto-sent when the route has an
+    // extra-bag rate (a Rs 0 rate would quote 5 bags at the 2-bag price).
+    const { data: routes } = await supabaseAdmin.from('route_pricing').select('from_city, to_city, base_price, per_bag_rate').eq('is_active', true)
+    const rt = findRouteMatch(routes ?? [], lead.from_city ?? '', lead.to_city ?? '')
+    if (!rt || !(Number(rt.base_price) > 0) || (bags > 2 && !(Number(rt.per_bag_rate) > 0))) {
+      console.log(`[AutoQuote] Lead ${leadId} — route price incomplete for ${bags} bags; left for manual send`); return
+    }
     const { data: bk } = await supabaseAdmin.from('bookings').select('id, status, is_test, booking_type, service_label').eq('id', lead.booking_id).maybeSingle()
     if (!bk || bk.is_test || bk.booking_type === 'group' || /#Y2K/i.test(bk.service_label ?? '') || bk.status !== 'quote_created') return
     const req = new NextRequest(`http://internal.bagdrop/api/admin/bookings/${bk.id}`, {
