@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { label: 'Services', href: '/services', hasDropdown: true },
   { label: 'About Us', href: '/about',    hasDropdown: false },
   { label: 'FAQ',      href: '/faq',      hasDropdown: false },
+  { label: 'My Booking', href: '/my-booking', hasDropdown: false },
 ]
 
 export function Navbar() {

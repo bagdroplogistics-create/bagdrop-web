@@ -145,6 +145,13 @@ transition={{ type: 'spring', stiffness: 300, damping: 20 }}
         </a>
       </Button>
 
+      <Button size="lg" asChild>
+        <Link href="/my-booking">
+          View my booking &amp; documents
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </Button>
+
       <Button variant="secondary" size="lg" asChild>
         <Link href="/">
           Back to Home

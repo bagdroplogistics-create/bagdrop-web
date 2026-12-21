@@ -1,0 +1,71 @@
+// Razorpay webhook — signature verified, idempotent, only acts on payments tagged with a Bagdrop booking.
+// Payment is recorded ONLY here (server-verified); the browser can never mark a booking paid.
+import { NextRequest, NextResponse } from 'next/server'
+import { supabaseAdmin } from '@/lib/supabase'
+import { verifySignature } from '@/lib/razorpay-link'
+import { nextPaymentId } from '@/lib/number-series'
+import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
+import { sendPaymentReceiptAcknowledgment } from '@/lib/payment-receipt-notification'
+import { getSetting } from '@/lib/booking-session'
+import { audit } from '@/lib/booking-documents'
+
+export async function POST(req: NextRequest) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET
+  const raw = await req.text()
+  if (!secret || !verifySignature(raw, req.headers.get('x-razorpay-signature'), secret)) {
+    return NextResponse.json({ error: 'invalid signature' }, { status: 400 })
+  }
+  const eventId = req.headers.get('x-razorpay-event-id')
+  let ev: any; try { ev = JSON.parse(raw) } catch { return NextResponse.json({ ok: true }) }
+  const event: string = ev.event
+  if (!['payment.captured', 'payment_link.paid', 'payment.failed'].includes(event)) return NextResponse.json({ ok: true })
+
+  const pay = ev.payload?.payment?.entity
+  const link = ev.payload?.payment_link?.entity
+  const notes = { ...(link?.notes ?? {}), ...(pay?.notes ?? {}) }
+  const bookingId: string | undefined = notes.bookingId
+  const paymentId: string | undefined = pay?.id
+  if (!bookingId || notes.source !== 'bagdrop-web' || !paymentId) return NextResponse.json({ ok: true, ignored: true }) // not ours
+
+  // Idempotency: same event or same payment never processed twice.
+  if (eventId) {
+    const { data: seen } = await supabaseAdmin.from('razorpay_payments').select('id').eq('last_event_id', eventId).maybeSingle()
+    if (seen) return NextResponse.json({ ok: true, duplicate: true })
+  }
+  const { data: booking } = await supabaseAdmin.from('bookings').select('id, customer_name, customer_phone, tracking_id').eq('id', bookingId).maybeSingle()
+  if (!booking) return NextResponse.json({ ok: true, ignored: true })
+
+  if (event === 'payment.failed') {
+    await audit(bookingId, 'razorpay', 'payment failed', paymentId)
+    return NextResponse.json({ ok: true })
+  }
+
+  const linkId: string | undefined = link?.id ?? pay?.payment_link_id
+  const { data: existing } = linkId
+    ? await supabaseAdmin.from('razorpay_payments').select('id, razorpay_payment_id, quote_amount, gateway_fee').eq('razorpay_link_id', linkId).maybeSingle()
+    : { data: null }
+  if (existing?.razorpay_payment_id === paymentId) return NextResponse.json({ ok: true, duplicate: true })
+  const { data: dup } = await supabaseAdmin.from('razorpay_payments').select('id').eq('razorpay_payment_id', paymentId).maybeSingle()
+  if (dup) return NextResponse.json({ ok: true, duplicate: true })
+
+  const charged = Number(pay.amount) / 100
+  const fee = Number(existing?.gateway_fee ?? 0)
+  const base = Math.round((charged - fee) * 100) / 100   // the quotation part; the platform fee is not booking revenue
+
+  const row = { status: 'captured', razorpay_payment_id: paymentId, last_event_id: eventId, amount_charged: charged, updated_at: new Date().toISOString() }
+  if (existing) await supabaseAdmin.from('razorpay_payments').update(row).eq('id', existing.id)
+  else await supabaseAdmin.from('razorpay_payments').insert({ booking_id: bookingId, quote_amount: base, gateway_fee: 0, razorpay_link_id: linkId ?? null, ...row })
+
+  const pid = await nextPaymentId()
+  const { data: p } = await supabaseAdmin.from('payments').insert({
+    payment_id: pid, booking_id: bookingId, customer_name: booking.customer_name ?? 'Customer', customer_phone: booking.customer_phone ?? '',
+    amount: base, payment_method: 'razorpay', payment_status: 'paid', payment_reference: paymentId,
+    notes: `Razorpay payment link. Charged ₹${charged} incl. platform fee ₹${fee}.`, verified_by: 'razorpay-webhook', verified_at: new Date().toISOString(),
+  }).select('id').single()
+  await supabaseAdmin.from('bookings').update({ payment_method: 'razorpay', payment_reference: paymentId }).eq('id', bookingId)
+  await recomputeBookingPaymentStatus(bookingId)
+  await audit(bookingId, 'razorpay', 'payment verified (webhook)', `${paymentId} ₹${charged}`)
+  // Customer receipt is OFF until you approve it (settings key razorpay_send_receipt = 'true').
+  if (p?.id && (await getSetting('razorpay_send_receipt', 'false')).toLowerCase() === 'true') await sendPaymentReceiptAcknowledgment(p.id)
+  return NextResponse.json({ ok: true })
+}

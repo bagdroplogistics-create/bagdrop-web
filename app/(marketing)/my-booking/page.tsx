@@ -53,7 +53,7 @@ export default function MyBookingPage() {
   const [token, setToken] = useState<string | null>(null)
   const [phone, setPhone] = useState(''); const [otp, setOtp] = useState(''); const [otpSent, setOtpSent] = useState(false)
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
-  const [docs, setDocs] = useState<{ signed_bond: Doc | null; id_proof: Doc | null }>({ signed_bond: null, id_proof: null }); const [idType, setIdType] = useState(''); const [list, setList] = useState<Booking[]>([]); const [sel, setSel] = useState<Booking | null>(null); const [quote, setQuote] = useState<Quote | null>(null)
+  const [docs, setDocs] = useState<{ signed_bond: Doc | null; id_proof: Doc | null }>({ signed_bond: null, id_proof: null }); const [idType, setIdType] = useState(''); const [rz, setRz] = useState<{ enabled: boolean; quote?: number; pct?: number; fee?: number; total?: number } | null>(null); const [utr, setUtr] = useState(''); const [utrDone, setUtrDone] = useState(false); const [list, setList] = useState<Booking[]>([]); const [sel, setSel] = useState<Booking | null>(null); const [quote, setQuote] = useState<Quote | null>(null)
 
   useEffect(() => { supabaseBrowser.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)) }, [])
   const auth = useCallback(() => ({ Authorization: `Bearer ${token}` }), [token])
@@ -86,9 +86,28 @@ export default function MyBookingPage() {
     const d = await r.json().catch(() => ({})); setBusy(false)
     if (r.ok && d.link) window.open(d.link, '_blank', 'noopener'); else setMsg(d.error ?? 'Could not open the bond.')
   }
+  const loadRz = async (tid: string) => {
+    const r = await fetch(`/api/customer/booking/${tid}/razorpay-link`, { headers: auth() })
+    setRz(r.ok ? await r.json() : null)
+  }
+  const payRz = async () => {
+    if (!sel) return
+    setBusy(true); setMsg('')
+    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/razorpay-link`, { method: 'POST', headers: auth() })
+    const d = await r.json().catch(() => ({})); setBusy(false)
+    if (r.ok && d.url) window.location.href = d.url; else setMsg(d.error ?? 'Could not start payment.')
+  }
+  const sendUtr = async (file?: File) => {
+    if (!sel) return
+    const f = new FormData(); f.append('utr', utr); if (file) f.append('file', file)
+    setBusy(true); setMsg('')
+    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/payment-proof`, { method: 'POST', headers: auth(), body: f })
+    const d = await r.json().catch(() => ({})); setBusy(false)
+    if (r.ok) setUtrDone(true); else setMsg(d.error ?? 'Could not submit.')
+  }
   const open = async (tid: string) => {
     const r = await fetch(`/api/customer/booking/${tid}`, { headers: auth() }); const d = await r.json()
-    if (r.ok) { setSel(d.booking); setQuote(d.quote); loadDocs(tid) } else setMsg(d.error ?? 'Could not load booking.')
+    if (r.ok) { setSel(d.booking); setQuote(d.quote); loadDocs(tid); loadRz(tid) } else setMsg(d.error ?? 'Could not load booking.')
   }
 
   useEffect(() => {
@@ -213,13 +232,29 @@ export default function MyBookingPage() {
         {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
       </div>
 
-      {accepted && quote && (
+        {rz?.enabled && sel && rank(sel.status) >= rank('accepted') && (
         <div style={card}>
+          <b>Option 2 — Pay online (card / net banking / UPI) via Razorpay</b>
+          <p style={{ fontSize: 14, margin: '6px 0' }}>Quotation {inr(rz.quote ?? 0)} + online platform fee ({rz.pct}%) {inr(rz.fee ?? 0)} = <b>{inr(rz.total ?? 0)}</b>. The platform fee applies to online payment only; paying by UPI QR has no extra fee.</p>
+          <button style={btn('#ea580c')} disabled={busy} onClick={payRz}>Pay {inr(rz.total ?? 0)} securely</button>
+          <p style={{ fontSize: 12, color: '#6b7280' }}>Your booking is updated automatically once Razorpay confirms the payment.</p>
+        </div>
+      )}
+      {accepted && quote && (
+      <div style={card}>
           <b>Pay by UPI QR</b>
           <p style={{ fontSize: 14, color: '#374151' }}>Scan with any UPI app and pay exactly <b>{inr(quote.total_amount)}</b>. Check that the name shown is <b>Bagdrop Logistics Solutions Pvt. Ltd.</b> before paying.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/bagdrop_upi_qr.png" alt="Bagdrop UPI QR" style={{ width: 240, maxWidth: '100%', display: 'block', margin: '0 auto' }} />
           <p style={{ fontSize: 13, color: '#6b7280' }}>Payment is confirmed only after our team verifies it against bank records. Keep your UTR/reference number; you can share it on WhatsApp +91 6357115711 with your reference {sel.tracking_id}.</p>
+          <div style={{ marginTop: 10, background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 10, padding: 12 }}>
+            <b style={{ fontSize: 14 }}>Paid by QR? Tell us your UTR</b>
+            {utrDone ? <p style={{ color: '#15803d', fontSize: 14 }}>✓ Received. Our team will verify it against our bank records. Your booking is confirmed only after verification.</p> : (<>
+              <input style={{ ...input, margin: '8px 0' }} placeholder="UTR / transaction reference" value={utr} onChange={e => setUtr(e.target.value)} />
+              <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy || utr.trim().length < 8} onChange={e => sendUtr(e.target.files?.[0])} />
+              <p style={{ fontSize: 12, color: '#6b7280' }}>Choose your payment screenshot to submit (JPG/PNG/PDF, max 5 MB). Submitting does not confirm payment by itself.</p>
+            </>)}
+          </div>
         </div>
       )}
 
