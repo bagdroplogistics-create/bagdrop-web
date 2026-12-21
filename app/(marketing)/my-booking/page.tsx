@@ -203,7 +203,7 @@ export default function MyBookingPage() {
           <b>Pay by UPI QR</b>
           <p style={{ fontSize: 14, color: '#374151' }}>Scan with any UPI app and pay exactly <b>{inr(quote.total_amount)}</b>. Check that the name shown is <b>Bagdrop Logistics Solutions Pvt. Ltd.</b> before paying.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/bagdrop_upi_qr.png" alt="Bagdrop UPI QR" style={{ width: 240, maxWidth: '100%', display: 'block', margin: '0 auto' }} />
+          <img src="/bagdrop_upi_qr.png" alt="Bagdrop UPI QR" style={{ width: 240, maxWidth: '100%', display: 'block', margin: '0 auto' }} />
           <p style={{ fontSize: 13, color: '#6b7280' }}>Payment is confirmed only after our team verifies it against bank records. Keep your UTR/reference number; you can share it on WhatsApp +91 6357115711 with your reference {sel.tracking_id}.</p>
         </div>
       )}
