@@ -989,6 +989,7 @@ function LeadsPageInner() {
   // list, with a page-size selector and Prev/Numbered/Next controls.
   const [page, setPage]         = useState(1)
   const [pageSize, setPageSize] = useState(20)
+  const [showTestLeads, setShowTestLeads] = useState(false) // Test Mode inquiries are hidden unless opted in
   // Total matching rows reported by the server (true server-side pagination).
   const [totalCount, setTotalCount] = useState(0)
   const [modal, setModal]             = useState<{ open: boolean; lead: Lead | null }>({ open: false, lead: null })
@@ -1164,7 +1165,7 @@ function LeadsPageInner() {
     }
     setLoading(!hadCache)
     setLoadingAll(true)
-    const auth = '?key=' + adminKey + '&slim=1'
+    const auth = '?key=' + adminKey + '&slim=1' + (showTestLeads ? '&include_test=true' : '')
     try {
       if (!hadCache && !showDeleted) {
         try {
@@ -1221,7 +1222,7 @@ function LeadsPageInner() {
     } finally {
       if (reqId === leadsReqId.current) { setLoading(false); setLoadingAll(false) }
     }
-  }, [adminKey, filter, debouncedSearch, showDeleted, sourceFilter])
+  }, [adminKey, filter, debouncedSearch, showDeleted, sourceFilter, showTestLeads])
 
   // ── True server-side pagination (default view) ────────────────────────
   // Whenever the deleted view and the follow-up filters are not active,
@@ -1242,6 +1243,7 @@ function LeadsPageInner() {
     if (filter !== 'all') qs += '&status=' + filter
     if (debouncedSearch) qs += '&search=' + encodeURIComponent(debouncedSearch)
     if (sourceFilter !== 'all') qs += '&source=' + encodeURIComponent(sourceFilter)
+    if (showTestLeads) qs += '&include_test=true'
     try {
       const res = await fetch('/api/admin/leads' + qs, { signal: ctrl.signal, cache: 'no-store' })
       if (reqId !== leadsReqId.current) return
@@ -1263,7 +1265,7 @@ function LeadsPageInner() {
     } finally {
       if (reqId === leadsReqId.current) { setLoading(false); setLoadingAll(false) }
     }
-  }, [adminKey, pageSize, page, sort, filter, debouncedSearch, sourceFilter])
+  }, [adminKey, pageSize, page, sort, filter, debouncedSearch, sourceFilter, showTestLeads])
 
   const fetchLeads = serverPaged ? fetchLeadsPaged : fetchLeadsAll
 
@@ -1272,7 +1274,7 @@ function LeadsPageInner() {
   // Reset to page 1 whenever the visible row set could change shape —
   // otherwise changing a filter/search/sort while sitting on, say, page 4
   // could leave the table showing an out-of-range empty page.
-  useEffect(() => { setPage(1) }, [filter, sourceFilter, debouncedSearch, sort, pageSize, followupParam, showDeleted])
+  useEffect(() => { setPage(1) }, [filter, sourceFilter, debouncedSearch, sort, pageSize, followupParam, showDeleted, showTestLeads])
 
   // ── Dashboard "Manage in Leads" direct-open ─────────────────────────
   // Fetches the exact target lead by booking_id/lead_id — a dedicated,
@@ -1924,6 +1926,9 @@ function LeadsPageInner() {
               value={search} onChange={e => setSearch(e.target.value)}
               className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-4 text-sm text-gray-700 shadow-sm placeholder:text-gray-400 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400" />
           </div>
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm text-gray-600">
+            <input type="checkbox" checked={showTestLeads} onChange={e => setShowTestLeads(e.target.checked)} /> Show test inquiries
+          </label>
           <div className="relative">
             <select value={filter} onChange={e => setFilter(e.target.value)}
               className="appearance-none rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-8 text-sm font-medium text-gray-700 shadow-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400">
