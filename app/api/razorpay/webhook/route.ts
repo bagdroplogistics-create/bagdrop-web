@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
       .eq('booking_id', bookingId).is('razorpay_payment_id', null).eq('amount_charged', charged).order('created_at', { ascending: false }).limit(1).maybeSingle()
     existing = data as RzRow | null
   }
+  if (!existing) console.warn(`[razorpay webhook] no link row found for ${paymentId}; platform fee unknown, recording full charged amount`)
   const fee = Number(existing?.gateway_fee ?? 0)
   const base = Math.round((charged - fee) * 100) / 100   // the quotation part; the platform fee is not booking revenue
 
@@ -75,12 +76,26 @@ export async function POST(req: NextRequest) {
     if (error) { console.error('[razorpay webhook] claim failed', error.message); return NextResponse.json({ error: 'retry' }, { status: 500 }) }
   }
 
-  const pid = await nextPaymentId()
-  const { data: p } = await supabaseAdmin.from('payments').insert({
-    payment_id: pid, booking_id: bookingId, customer_name: booking.customer_name ?? 'Customer', customer_phone: booking.customer_phone ?? '',
-    amount: base, payment_method: 'razorpay', payment_status: 'paid', payment_reference: paymentId,
-    notes: `Razorpay payment link. Charged ₹${charged} incl. platform fee ₹${fee}.`, verified_by: 'razorpay-webhook', verified_at: new Date().toISOString(),
-  }).select('id').single()
+  // If recording fails after the claim, release the claim and return 500 so Razorpay retries (never lose a paid payment).
+  const release = async () => {
+    if (existing) await supabaseAdmin.from('razorpay_payments').update({ razorpay_payment_id: null, last_event_id: null, status: 'created' }).eq('razorpay_payment_id', paymentId)
+    else await supabaseAdmin.from('razorpay_payments').delete().eq('razorpay_payment_id', paymentId)
+  }
+  let p: { id: string } | null = null
+  try {
+    const pid = await nextPaymentId()
+    const ins = await supabaseAdmin.from('payments').insert({
+      payment_id: pid, booking_id: bookingId, customer_name: booking.customer_name ?? 'Customer', customer_phone: booking.customer_phone ?? '',
+      amount: base, payment_method: 'razorpay', payment_status: 'paid', payment_reference: paymentId,
+      notes: `Razorpay payment link. Charged ₹${charged} incl. platform fee ₹${fee}.`, verified_by: 'razorpay-webhook', verified_at: new Date().toISOString(),
+    }).select('id').single()
+    if (ins.error || !ins.data) throw new Error(ins.error?.message ?? 'insert returned no row')
+    p = ins.data
+  } catch (e) {
+    console.error('[razorpay webhook] recording payment failed — releasing claim for retry:', e)
+    await release()
+    return NextResponse.json({ error: 'retry' }, { status: 500 })
+  }
   await supabaseAdmin.from('bookings').update({ payment_method: 'razorpay', payment_reference: paymentId }).eq('id', bookingId)
   await recomputeBookingPaymentStatus(bookingId)
   await audit(bookingId, 'razorpay', 'payment verified (webhook)', `${paymentId} ₹${charged}`)
