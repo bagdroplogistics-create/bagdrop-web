@@ -57,16 +57,23 @@ export async function POST(req: NextRequest) {
       .eq('booking_id', bookingId).is('razorpay_payment_id', null).eq('amount_charged', charged).order('created_at', { ascending: false }).limit(1).maybeSingle()
     existing = data as RzRow | null
   }
-  if (existing?.razorpay_payment_id === paymentId) return NextResponse.json({ ok: true, duplicate: true })
-  const { data: dup } = await supabaseAdmin.from('razorpay_payments').select('id').eq('razorpay_payment_id', paymentId).maybeSingle()
-  if (dup) return NextResponse.json({ ok: true, duplicate: true })
-
   const fee = Number(existing?.gateway_fee ?? 0)
   const base = Math.round((charged - fee) * 100) / 100   // the quotation part; the platform fee is not booking revenue
 
+  // ATOMIC claim: Razorpay sends several events (payment.captured + payment_link.paid) for ONE payment, often within
+  // milliseconds. Only the request that wins this claim may record the payment; the unique razorpay_payment_id column
+  // (and the "is null" guard) make the losers a no-op.
   const row = { status: 'captured', razorpay_payment_id: paymentId, last_event_id: eventId, amount_charged: charged, updated_at: new Date().toISOString() }
-  if (existing) await supabaseAdmin.from('razorpay_payments').update(row).eq('id', existing.id)
-  else await supabaseAdmin.from('razorpay_payments').insert({ booking_id: bookingId, quote_amount: base, gateway_fee: 0, razorpay_link_id: linkId ?? null, ...row })
+  if (existing) {
+    const { data: won, error } = await supabaseAdmin.from('razorpay_payments').update(row).eq('id', existing.id).is('razorpay_payment_id', null).select('id')
+    if (error?.code === '23505') return NextResponse.json({ ok: true, duplicate: true })
+    if (error) { console.error('[razorpay webhook] claim failed', error.message); return NextResponse.json({ error: 'retry' }, { status: 500 }) }
+    if (!won || won.length === 0) return NextResponse.json({ ok: true, duplicate: true })
+  } else {
+    const { error } = await supabaseAdmin.from('razorpay_payments').insert({ booking_id: bookingId, quote_amount: base, gateway_fee: 0, razorpay_link_id: linkId ?? null, ...row })
+    if (error?.code === '23505') return NextResponse.json({ ok: true, duplicate: true })
+    if (error) { console.error('[razorpay webhook] claim failed', error.message); return NextResponse.json({ error: 'retry' }, { status: 500 }) }
+  }
 
   const pid = await nextPaymentId()
   const { data: p } = await supabaseAdmin.from('payments').insert({
