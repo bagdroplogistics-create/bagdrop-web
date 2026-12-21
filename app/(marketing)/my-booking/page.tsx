@@ -79,6 +79,13 @@ export default function MyBookingPage() {
     const d = await r.json().catch(() => ({})); setBusy(false)
     if (!r.ok) setMsg(d.error ?? 'Upload failed.'); else setDocs({ signed_bond: d.signed_bond, id_proof: d.id_proof })
   }
+  const openBond = async () => {
+    if (!sel) return
+    setBusy(true); setMsg('')
+    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/bond-link`, { method: 'POST', headers: auth() })
+    const d = await r.json().catch(() => ({})); setBusy(false)
+    if (r.ok && d.link) window.open(d.link, '_blank', 'noopener'); else setMsg(d.error ?? 'Could not open the bond.')
+  }
   const open = async (tid: string) => {
     const r = await fetch(`/api/customer/booking/${tid}`, { headers: auth() }); const d = await r.json()
     if (r.ok) { setSel(d.booking); setQuote(d.quote); loadDocs(tid) } else setMsg(d.error ?? 'Could not load booking.')
@@ -214,9 +221,14 @@ export default function MyBookingPage() {
           <b>READ, SIGN &amp; SUBMIT YOUR INDEMNITY BOND</b>
           <p style={{ fontSize: 14, color: '#374151' }}>Read the indemnity bond, sign it, and submit it here together with <b>one identity proof</b>. Your booking cannot be confirmed until Bagdrop receives and verifies both documents, and your payment.</p>
           <Warning />
-          <p style={{ fontSize: 13 }}><a href="mailto:info@bagdrop.co" style={{ color: '#ea580c' }}>Need the bond?</a> Our team shares the official indemnity bond link with you; you can also email or WhatsApp the signed copy to info@bagdrop.co / +91 6357115711 — always mention <b>{sel.tracking_id}</b>.</p>
+          <div style={{ background: '#fff7ed', border: '1px solid #fdba74', borderRadius: 10, padding: 12, margin: '10px 0' }}>
+            <b style={{ fontSize: 14 }}>Step 1 — Read &amp; sign the official bond online</b>
+            <p style={{ fontSize: 13, margin: '6px 0' }}>Open the Bagdrop Indemnity Bond, read it fully, sign on screen and submit. It takes about 2 minutes.</p>
+            <button style={{ background: '#ea580c', color: '#fff', border: 0, borderRadius: 8, padding: '10px 16px', fontWeight: 700, cursor: 'pointer' }} disabled={busy} onClick={openBond}>Read &amp; Sign Indemnity Bond</button>
+            <p style={{ fontSize: 13, margin: '10px 0 0' }}>Prefer paper? <a href="/indemnity-bond-template.pdf" target="_blank" rel="noopener noreferrer" style={{ color: '#ea580c', fontWeight: 600 }}>Download the bond (PDF)</a>, print, sign, then upload the signed copy below. Or email/WhatsApp it to info@bagdrop.co / +91 6357115711 with <b>{sel.tracking_id}</b>.</p>
+          </div>
           <div style={{ marginTop: 10 }}>
-            <b style={{ fontSize: 14 }}>1. Signed indemnity bond</b>
+            <b style={{ fontSize: 14 }}>Step 2 — Signed bond status / upload a signed paper copy</b>
             <DocStatus d={docs.signed_bond} />
             {docs.signed_bond?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('signed_bond', e.target.files?.[0])} />}
           </div>
