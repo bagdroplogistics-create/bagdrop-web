@@ -21,14 +21,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tra
     return NextResponse.json({ error: 'There is no quotation waiting for your response.' }, { status: 409 })
   }
 
+  const { data: lead } = await supabaseAdmin.from('leads').select('quote_expiry_date').eq('booking_id', b.id).maybeSingle()
   const { data: q } = await supabaseAdmin
     .from('quotes').select('id, status, valid_until').eq('booking_id', b.id)
     .order('created_at', { ascending: false }).limit(1).maybeSingle()
-  if (q?.valid_until && new Date(q.valid_until as string).getTime() < Date.now()) {
+  const validUntil = lead?.quote_expiry_date ?? q?.valid_until
+  if (validUntil && new Date(validUntil as string).getTime() < Date.now()) {
     return NextResponse.json({ error: 'This quotation has expired. Please contact Bagdrop for a fresh one.' }, { status: 409 })
   }
-
-  if (q?.status === 'rejected') return NextResponse.json({ error: 'You have already declined this quotation. Please contact Bagdrop if you changed your mind.' }, { status: 409 })
+  const lastNote = Array.isArray(b.status_history) ? String(b.status_history.slice(-1)[0]?.note ?? '') : ''
+  if (q?.status === 'rejected' || lastNote.includes('DECLINED')) {
+    return NextResponse.json({ error: 'You have already declined this quotation. Please contact Bagdrop if you changed your mind.' }, { status: 409 })
+  }
 
   const now = new Date().toISOString()
   const hist = Array.isArray(b.status_history) ? [...b.status_history] : []
