@@ -88,7 +88,9 @@ async function maybeAutoSendKnownRouteQuote(leadId: string): Promise<void> {
     const allowed = (await getSetting('auto_send_routes', '')).split(',').map(x => x.split('>').map(y => y.trim())).filter(a => a.length === 2 && a[0] && a[1]).map(a => ({ from_city: a[0], to_city: a[1] }))
     if (!findRouteMatch(allowed, lead.from_city ?? '', lead.to_city ?? '')) { console.log(`[AutoQuote] Lead ${leadId} — route not in auto_send_routes whitelist; left for manual send`); return }
     const rt = findRouteMatch(routes ?? [], lead.from_city ?? '', lead.to_city ?? '')
-    if (!rt || !(Number(rt.base_price) > 0) || (bags > 2 && !(Number(rt.per_bag_rate) > 0))) {
+    const perBagList = (await getSetting('per_bag_routes', '')).split(',').map(x => x.split('>').map(y => y.trim())).filter(a => a.length === 2 && a[0] && a[1]).map(a => ({ from_city: a[0], to_city: a[1] }))
+    const isPerBag = perBagList.length > 0 && !!findRouteMatch(perBagList, lead.from_city ?? '', lead.to_city ?? '')
+    if (!rt || !(Number(rt.base_price) > 0) || (!isPerBag && bags > 2 && !(Number(rt.per_bag_rate) > 0))) {
       console.log(`[AutoQuote] Lead ${leadId} — route price incomplete for ${bags} bags; left for manual send`); return
     }
     const { data: bk } = await supabaseAdmin.from('bookings').select('id, status, is_test, booking_type, service_label').eq('id', lead.booking_id).maybeSingle()

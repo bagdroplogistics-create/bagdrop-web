@@ -51,6 +51,7 @@ import { supabaseAdmin }             from '@/lib/supabase'
 import { SAC_TRANSPORT }             from '@/lib/zoho-books'
 import { sendQuoteEmail }            from '@/lib/email'
 import { findRouteMatch }            from '@/lib/city-normalize'
+import { getSetting }                from '@/lib/booking-session'
 import { nextTrackingId, nextQuoteNumber } from '@/lib/number-series'
 import { recomputeBookingPaymentStatus }   from '@/lib/payment-status'
 
@@ -384,7 +385,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    lineItems = buildRouteItems(fromCity, toCity, bags, route.base_price, route.per_bag_rate)
+    // Flat per-bag routes (setting per_bag_routes, e.g. 'Delhi>Mumbai'): base_price is the price of EACH bag,
+    // quoted as bags × base_price (1 bag = base, 3 bags = 3 × base). Other routes keep the "up to 2 bags" rule.
+    const perBagList = (await getSetting('per_bag_routes', ''))
+      .split(',').map(x => x.split('>').map(y => y.trim()))
+      .filter(a => a.length === 2 && a[0] && a[1]).map(a => ({ from_city: a[0], to_city: a[1] }))
+    if (perBagList.length && findRouteMatch(perBagList, fromCity, toCity) && Number(route.base_price) > 0) {
+      lineItems = buildCustomItems(fromCity, toCity, bags, Number(route.base_price))
+    } else {
+      lineItems = buildRouteItems(fromCity, toCity, bags, route.base_price, route.per_bag_rate)
+    }
   }
 
   // ── Calculate totals ──────────────────────────────────────────────
