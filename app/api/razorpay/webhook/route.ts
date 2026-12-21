@@ -43,14 +43,23 @@ export async function POST(req: NextRequest) {
   }
 
   const linkId: string | undefined = link?.id ?? pay?.payment_link_id
-  const { data: existing } = linkId
-    ? await supabaseAdmin.from('razorpay_payments').select('id, razorpay_payment_id, quote_amount, gateway_fee').eq('razorpay_link_id', linkId).maybeSingle()
-    : { data: null }
+  const charged = Number(pay.amount) / 100
+  // Find the link row we created (its gateway_fee is the source of truth). payment.captured often carries no
+  // link id, so fall back to the booking's open row with the same charged amount.
+  let existing: { id: string; razorpay_payment_id: string | null; quote_amount: number; gateway_fee: number } | null = null
+  if (linkId) {
+    const { data } = await supabaseAdmin.from('razorpay_payments').select('id, razorpay_payment_id, quote_amount, gateway_fee').eq('razorpay_link_id', linkId).maybeSingle()
+    existing = data as typeof existing
+  }
+  if (!existing) {
+    const { data } = await supabaseAdmin.from('razorpay_payments').select('id, razorpay_payment_id, quote_amount, gateway_fee')
+      .eq('booking_id', bookingId).is('razorpay_payment_id', null).eq('amount_charged', charged).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    existing = data as typeof existing
+  }
   if (existing?.razorpay_payment_id === paymentId) return NextResponse.json({ ok: true, duplicate: true })
   const { data: dup } = await supabaseAdmin.from('razorpay_payments').select('id').eq('razorpay_payment_id', paymentId).maybeSingle()
   if (dup) return NextResponse.json({ ok: true, duplicate: true })
 
-  const charged = Number(pay.amount) / 100
   const fee = Number(existing?.gateway_fee ?? 0)
   const base = Math.round((charged - fee) * 100) / 100   // the quotation part; the platform fee is not booking revenue
 
