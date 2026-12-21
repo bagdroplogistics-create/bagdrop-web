@@ -48,6 +48,8 @@ import { NextRequest } from 'next/server'
 import { supabaseAdmin } from './supabase'
 import { POST as generateQuotePOST } from '@/app/api/admin/zoho/generate-quote/route'
 import { UNKNOWN_ROUTE_DEFAULT_BASE } from './estimate-constants'
+import { PATCH as bookingPATCH } from '@/app/api/admin/bookings/[id]/route'
+import { getSetting } from './booking-session'
 
 function buildInternalRequest(body: Record<string, unknown>): NextRequest {
   const adminKey = process.env.ADMIN_SECRET_KEY ?? ''
@@ -56,6 +58,39 @@ function buildInternalRequest(body: Record<string, unknown>): NextRequest {
     headers: { 'content-type': 'application/json', 'x-admin-key': adminKey },
     body: JSON.stringify(body),
   })
+}
+
+
+// ── Optional auto-SEND for plain known-route website inquiries ─────────────────
+// OFF by default. Turned on only by the settings row auto_send_known_route_quote = 'true'
+// (Founder approval required — this contacts customers). It performs the exact same action as the admin
+// "Send Quote" button (booking PATCH status=quote_sent → WhatsApp quote_sent template + email with PDF).
+// Only a clean, known-route, small, ordinary website inquiry is ever sent automatically; anything unusual stays
+// for a human (nothing is sent, the quote simply waits as it does today).
+async function maybeAutoSendKnownRouteQuote(leadId: string): Promise<void> {
+  try {
+    if ((await getSetting('auto_send_known_route_quote', 'false')).toLowerCase() !== 'true') return
+    const maxBags = Number(await getSetting('auto_send_max_bags', '4')) || 4
+    const { data: lead } = await supabaseAdmin.from('leads')
+      .select('id, source, is_test, booking_id, bags_count, email, phone, quote_total, quote_needs_review, quote_sent_at')
+      .eq('id', leadId).maybeSingle()
+    if (!lead?.booking_id) return
+    const bags = Number(lead.bags_count ?? 0)
+    const ok = lead.source === 'website-booking' && !lead.is_test && !lead.quote_needs_review
+      && Number(lead.quote_total ?? 0) > 0 && bags >= 1 && bags <= maxBags && (lead.email || lead.phone)
+    if (!ok) { console.log(`[AutoQuote] Lead ${leadId} — not eligible for auto-send; left for manual send`); return }
+    const { data: bk } = await supabaseAdmin.from('bookings').select('id, status, is_test, booking_type, service_label').eq('id', lead.booking_id).maybeSingle()
+    if (!bk || bk.is_test || bk.booking_type === 'group' || /#Y2K/i.test(bk.service_label ?? '') || bk.status !== 'quote_created') return
+    const req = new NextRequest(`http://internal.bagdrop/api/admin/bookings/${bk.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', 'x-admin-key': process.env.ADMIN_SECRET_KEY ?? '' },
+      body: JSON.stringify({ status: 'quote_sent', reason: 'Auto-sent: known route price (no manual review needed)' }),
+    })
+    const res = await bookingPATCH(req, { params: Promise.resolve({ id: bk.id }) })
+    console.log(`[AutoQuote] Lead ${leadId} — auto-send ${res.ok ? 'done' : 'FAILED (' + res.status + ')'}`)
+  } catch (e) {
+    console.error('[AutoQuote] auto-send failed (non-fatal; quote left for manual send):', e)
+  }
 }
 
 export async function generateAutoQuoteForLead(leadId: string | null | undefined): Promise<void> {
@@ -81,6 +116,7 @@ export async function generateAutoQuoteForLead(leadId: string | null | undefined
     if (res1.ok && d1.success) {
       await supabaseAdmin.from('leads').update({ quote_auto_generated: true }).eq('id', leadId)
       console.log(`[AutoQuote] Lead ${leadId} — auto-generated ${d1.quote_number} (₹${d1.total}, known route)`)
+      await maybeAutoSendKnownRouteQuote(leadId)
       return
     }
 
