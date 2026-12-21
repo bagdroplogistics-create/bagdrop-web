@@ -17,7 +17,7 @@ const rank = (s: string) => Math.max(0, ORDER.indexOf(s))
 const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
 
 // 11 steps from the brief. Document steps (ID proof) switch on in the next phase.
-function steps(b: Booking) {
+function steps(b: Booking, docs: { signed_bond: Doc | null; id_proof: Doc | null }) {
   const r = rank(b.status)
   const confirmedPlus = r >= rank('confirmed')
   return [
@@ -28,9 +28,9 @@ function steps(b: Booking) {
     { t: 'Payment Pending', done: r >= rank('payment_pending') },
     { t: 'Payment Received / Verified', done: r >= rank('payment_approved') },
     { t: 'Indemnity Bond Pending', done: r >= rank('indemnity_bond_sent') },
-    { t: 'Signed Indemnity Bond Received', done: r >= rank('indemnity_bond_signed') },
-    { t: 'Identity Proof Pending', done: false },
-    { t: 'Identity Proof Received and Verified', done: false },
+    { t: 'Signed Indemnity Bond Received', done: r >= rank('indemnity_bond_signed') || !!docs.signed_bond },
+    { t: 'Identity Proof Pending', done: !!docs.signed_bond || !!docs.id_proof },
+    { t: 'Identity Proof Received and Verified', done: docs.id_proof?.status === 'verified' },
     { t: 'Booking Confirmed', done: confirmedPlus && b.status !== 'inquiry' },
   ]
 }
@@ -90,6 +90,14 @@ export default function MyBookingPage() {
     const r = await fetch(`/api/customer/booking/${tid}`, { headers: auth() }); const d = await r.json()
     if (r.ok) { setSel(d.booking); setQuote(d.quote); loadDocs(tid) } else setMsg(d.error ?? 'Could not load booking.')
   }
+
+  useEffect(() => {
+    if (!sel || !token) return
+    const refresh = () => { if (document.visibilityState === 'visible') open(sel.tracking_id) }
+    document.addEventListener('visibilitychange', refresh); window.addEventListener('focus', refresh)
+    return () => { document.removeEventListener('visibilitychange', refresh); window.removeEventListener('focus', refresh) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel?.tracking_id, token])
 
   const contact = () => '+91' + phone.replace(/\D/g, '').slice(-10)
   const sendOtp = async () => {
@@ -232,6 +240,12 @@ export default function MyBookingPage() {
             <DocStatus d={docs.signed_bond} />
             {docs.signed_bond?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('signed_bond', e.target.files?.[0])} />}
           </div>
+          {docs.id_proof && docs.id_proof.status !== 'rejected' ? (
+          <div style={{ marginTop: 14, background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 10, padding: 12 }}>
+            <b style={{ fontSize: 14 }}>Identity proof</b>
+            <DocStatus d={docs.id_proof} />
+          </div>
+          ) : (
           <div style={{ marginTop: 14, background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10, padding: 12 }}>
             <b style={{ fontSize: 14 }}>MANDATORY: UPLOAD ONE IDENTITY PROOF</b>
             <p style={{ fontSize: 13, margin: '6px 0' }}>Along with your signed indemnity bond, you must submit one valid identity proof from the accepted documents listed below. Your booking cannot be confirmed until Bagdrop receives and verifies both documents.</p>
@@ -244,6 +258,7 @@ export default function MyBookingPage() {
             {docs.id_proof?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('id_proof', e.target.files?.[0])} />}
             <p style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>JPG, PNG or PDF, max 5 MB. For Aadhaar, please upload a copy with the first 8 digits masked. Your document is stored privately and seen only by the Bagdrop team.</p>
           </div>
+          )}
           {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
         </div>
       )}
@@ -251,7 +266,7 @@ export default function MyBookingPage() {
       <div style={card}>
         <b>Progress</b>
         <ol style={{ listStyle: 'none', padding: 0, margin: '10px 0 0' }}>
-          {steps(sel).map(s => (
+          {steps(sel, docs).map(s => (
             <li key={s.t} style={{ padding: '6px 0', color: s.done ? '#15803d' : '#9ca3af', fontWeight: s.done ? 700 : 400 }}>{s.done ? '✓' : '○'} {s.t}</li>
           ))}
         </ol>
