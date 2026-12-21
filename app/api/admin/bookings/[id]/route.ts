@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getAdminRole, requireAdminAuth } from '@/lib/admin-auth'
+import { confirmationGate } from '@/lib/confirmation-gate'
 import { notifyBookingStatus } from '@/lib/notifications'
 import { identityGateEnabled } from '@/lib/booking-session'
 import { sendDriverDetails } from '@/lib/driver-details'
@@ -113,6 +114,15 @@ export async function PATCH(
     }
     if (!status) {
       return NextResponse.json({ error: 'status is required with mark_historical' }, { status: 400 })
+    }
+  }
+
+  // Strict confirmation gate (payment + bond + ID proof all verified). OFF unless
+  // settings.strict_confirmation_gate = 'true'. Admin may override with a recorded reason.
+  if (status === 'confirmed' && admin_approve !== true && mark_historical !== true) {
+    const gate = await confirmationGate(id, { override: body.override_gate === true, overrideReason: body.override_reason, actor: role, isAdmin: role === 'admin' })
+    if (!gate.ok) {
+      return NextResponse.json({ error: 'Booking cannot be confirmed yet: ' + gate.missing.join('; ') + '.', missing: gate.missing, gate: true }, { status: 409 })
     }
   }
 

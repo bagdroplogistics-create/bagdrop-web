@@ -21,6 +21,7 @@ import { shouldShowDriverDetailsStep } from '@/lib/service-type'
 import { countsTowardTotalPaid } from '@/lib/payment-ledger'
 import PaymentFollowUpPanel from '@/components/admin/PaymentFollowUpPanel'
 import ReviewPanel from '@/components/admin/ReviewPanel'
+import BookingDocumentsPanel from '@/components/admin/BookingDocumentsPanel'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -2662,6 +2663,7 @@ export default function QuoteViewPage() {
         ════════════════════════════════════════════════════════════ */}
         {booking && <FamilyGuestsCard bookingId={booking.id} />}
         {booking && <IdentityCard bookingId={booking.id} />}
+        {booking && key && <BookingDocumentsPanel adminKey={key} bookingId={booking.id} />}
         {booking && (
           <div className="no-print mx-auto mt-6 w-full max-w-6xl px-6">
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">

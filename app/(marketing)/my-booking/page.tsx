@@ -9,6 +9,7 @@ type Booking = {
   from_city: string | null; to_city: string | null; pickup_address: string | null; drop_address: string | null
   pickup_date: string | null; delivery_date: string | null; total_bags: number | null; created_at: string
 }
+type Doc = { status: string; id_type: string | null; rejection_reason: string | null; original_name: string | null; uploaded_at: string }
 type Quote = { quote_number: string | null; status: string; base_price: number; cgst: number; sgst: number; total_amount: number; valid_until: string | null; notes: string | null; expired: boolean }
 
 const ORDER = ['inquiry','quote_created','quote_sent','accepted','payment_pending','payment_received','payment_approved','confirmed','indemnity_bond_sent','indemnity_bond_signed']
@@ -37,11 +38,22 @@ function steps(b: Booking) {
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: 18, marginBottom: 14 }
 const btn = (bg: string): React.CSSProperties => ({ background: bg, color: '#fff', border: 0, borderRadius: 10, padding: '12px 18px', fontWeight: 700, cursor: 'pointer', fontSize: 15 })
 
+
+function DocStatus({ d }: { d: Doc | null }) {
+  if (!d) return <div style={{ fontSize: 13, color: '#b45309', margin: '4px 0' }}>Pending — not yet submitted</div>
+  const m: Record<string, [string, string]> = {
+    received: ['Received — awaiting admin review', '#b45309'], under_review: ['Under review', '#1d4ed8'],
+    verified: ['✓ Verified', '#15803d'], rejected: ['Rejected', '#b91c1c'],
+  }
+  const [t, c] = m[d.status] ?? [d.status, '#374151']
+  return <div style={{ fontSize: 13, color: c, margin: '4px 0', fontWeight: 700 }}>{t}{d.original_name ? ` · ${d.original_name}` : ''}{d.status === 'rejected' && d.rejection_reason ? ` — ${d.rejection_reason}. Please upload a replacement.` : ''}</div>
+}
+
 export default function MyBookingPage() {
   const [token, setToken] = useState<string | null>(null)
   const [phone, setPhone] = useState(''); const [otp, setOtp] = useState(''); const [otpSent, setOtpSent] = useState(false)
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
-  const [list, setList] = useState<Booking[]>([]); const [sel, setSel] = useState<Booking | null>(null); const [quote, setQuote] = useState<Quote | null>(null)
+  const [docs, setDocs] = useState<{ signed_bond: Doc | null; id_proof: Doc | null }>({ signed_bond: null, id_proof: null }); const [idType, setIdType] = useState(''); const [list, setList] = useState<Booking[]>([]); const [sel, setSel] = useState<Booking | null>(null); const [quote, setQuote] = useState<Quote | null>(null)
 
   useEffect(() => { supabaseBrowser.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)) }, [])
   const auth = useCallback(() => ({ Authorization: `Bearer ${token}` }), [token])
@@ -54,9 +66,22 @@ export default function MyBookingPage() {
   }, [token, auth])
   useEffect(() => { loadList() }, [loadList])
 
+  const loadDocs = async (tid: string) => {
+    const r = await fetch(`/api/customer/booking/${tid}/documents`, { headers: auth() })
+    if (r.ok) setDocs(await r.json())
+  }
+  const uploadDoc = async (kind: 'signed_bond' | 'id_proof', file?: File) => {
+    if (!sel || !file) return
+    if (kind === 'id_proof' && !idType) { setMsg('Please select which identity document you are uploading.'); return }
+    const f = new FormData(); f.append('kind', kind); f.append('file', file); if (kind === 'id_proof') f.append('id_type', idType)
+    setBusy(true); setMsg('')
+    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/documents`, { method: 'POST', headers: auth(), body: f })
+    const d = await r.json().catch(() => ({})); setBusy(false)
+    if (!r.ok) setMsg(d.error ?? 'Upload failed.'); else setDocs({ signed_bond: d.signed_bond, id_proof: d.id_proof })
+  }
   const open = async (tid: string) => {
     const r = await fetch(`/api/customer/booking/${tid}`, { headers: auth() }); const d = await r.json()
-    if (r.ok) { setSel(d.booking); setQuote(d.quote) } else setMsg(d.error ?? 'Could not load booking.')
+    if (r.ok) { setSel(d.booking); setQuote(d.quote); loadDocs(tid) } else setMsg(d.error ?? 'Could not load booking.')
   }
 
   const contact = () => '+91' + phone.replace(/\D/g, '').slice(-10)
@@ -180,6 +205,34 @@ export default function MyBookingPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/bagdrop_upi_qr.png" alt="Bagdrop UPI QR" style={{ width: 240, maxWidth: '100%', display: 'block', margin: '0 auto' }} />
           <p style={{ fontSize: 13, color: '#6b7280' }}>Payment is confirmed only after our team verifies it against bank records. Keep your UTR/reference number; you can share it on WhatsApp +91 6357115711 with your reference {sel.tracking_id}.</p>
+        </div>
+      )}
+
+
+      {accepted && (
+        <div style={card}>
+          <b>READ, SIGN &amp; SUBMIT YOUR INDEMNITY BOND</b>
+          <p style={{ fontSize: 14, color: '#374151' }}>Read the indemnity bond, sign it, and submit it here together with <b>one identity proof</b>. Your booking cannot be confirmed until Bagdrop receives and verifies both documents, and your payment.</p>
+          <Warning />
+          <p style={{ fontSize: 13 }}><a href="mailto:info@bagdrop.co" style={{ color: '#ea580c' }}>Need the bond?</a> Our team shares the official indemnity bond link with you; you can also email or WhatsApp the signed copy to info@bagdrop.co / +91 6357115711 — always mention <b>{sel.tracking_id}</b>.</p>
+          <div style={{ marginTop: 10 }}>
+            <b style={{ fontSize: 14 }}>1. Signed indemnity bond</b>
+            <DocStatus d={docs.signed_bond} />
+            {docs.signed_bond?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('signed_bond', e.target.files?.[0])} />}
+          </div>
+          <div style={{ marginTop: 14, background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10, padding: 12 }}>
+            <b style={{ fontSize: 14 }}>MANDATORY: UPLOAD ONE IDENTITY PROOF</b>
+            <p style={{ fontSize: 13, margin: '6px 0' }}>Along with your signed indemnity bond, you must submit one valid identity proof from the accepted documents listed below. Your booking cannot be confirmed until Bagdrop receives and verifies both documents.</p>
+            <select style={{ ...input, marginBottom: 8 }} value={idType} onChange={e => setIdType(e.target.value)}>
+              <option value="">Select ONE document type…</option>
+              <option value="voter_id">Voter ID Card</option><option value="aadhaar">Aadhaar Card</option>
+              <option value="passport">Passport</option><option value="pan">PAN Card</option>
+            </select>
+            <DocStatus d={docs.id_proof} />
+            {docs.id_proof?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('id_proof', e.target.files?.[0])} />}
+            <p style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>JPG, PNG or PDF, max 5 MB. For Aadhaar, please upload a copy with the first 8 digits masked. Your document is stored privately and seen only by the Bagdrop team.</p>
+          </div>
+          {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
         </div>
       )}
 
