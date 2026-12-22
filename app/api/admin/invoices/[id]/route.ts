@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
-import { requireAdminAuth } from "@/lib/admin-auth"
+import { requireAdmin } from "@/lib/admin-auth"
 import { resolveGstTreatment } from "@/lib/zoho-books"
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const { id } = await params
 
   const { data, error } = await supabaseAdmin.from("invoices").select("*").eq("id", id).single()
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const { id } = await params
   const body   = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: "Invalid body" }, { status: 400 })

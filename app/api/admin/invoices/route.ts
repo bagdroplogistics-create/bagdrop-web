@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { DEFAULT_TITLE, formatCustomerName } from '@/lib/constants'
 import { resolveGstTreatment, SAC_TRANSPORT } from '@/lib/zoho-books'
 import { assignNextInvoiceNumber } from '@/lib/invoice-numbering'
@@ -19,7 +19,7 @@ import { type InvoicePDFLineItem } from '@/app/(admin)/admin/invoices/[id]/Invoi
 const DONE_STATUSES = ['completed', 'invoice_generated', 'invoice_sent']
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { searchParams } = req.nextUrl
   const status    = searchParams.get('status')
@@ -369,7 +369,7 @@ async function createManualInvoice(body: Record<string, unknown>) {
 // invoice (the `existingInv` branch below) never re-assigns a number —
 // same as before, it just updates the local row in place.
 export async function POST(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json().catch(() => null)
 

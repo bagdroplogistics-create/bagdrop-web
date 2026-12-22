@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { generateInvoicePdfBuffer } from '@/lib/invoice-pdf'
 
 // Real PDF bytes for a saved invoice — added for the mobile app's
@@ -18,7 +18,7 @@ import { generateInvoicePdfBuffer } from '@/lib/invoice-pdf'
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
 
   const { data: invoice, error } = await supabaseAdmin.from('invoices').select('*').eq('id', id).single()

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { getAdminRole } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { sendPaymentReceiptAcknowledgment } from '@/lib/payment-receipt-notification'
 
 // BAGDROP — POST /api/admin/payments/[id]/send-receipt
@@ -20,7 +20,7 @@ import { sendPaymentReceiptAcknowledgment } from '@/lib/payment-receipt-notifica
 // so this can never be used to send a receipt for a payment that hasn't
 // been verified.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!getAdminRole(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
 
   const { data: payment, error } = await supabaseAdmin

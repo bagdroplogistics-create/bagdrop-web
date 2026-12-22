@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { STATUS_ORDER } from '@/lib/lifecycle-notifications'
 import { getMonthlySummaryReport } from '@/lib/dashboard-analytics-v2'
 
@@ -584,7 +584,7 @@ const BUILDERS: Record<string, (f: Filters) => Promise<ReportResult>> = {
 }
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) {
+  if (!requireAdmin(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
