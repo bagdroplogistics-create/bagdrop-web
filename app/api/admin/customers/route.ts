@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // Customers are derived from bookings — unique by phone number.
 // We aggregate their bookings into a profile.
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) {
+  if (!requireAdmin(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

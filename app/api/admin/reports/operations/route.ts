@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { STATUS_ORDER } from '@/lib/lifecycle-notifications'
 import { ACTIVE_BOOKING_STATUSES } from '@/lib/booking-status'
 import { shouldShowDriverDetailsStep } from '@/lib/service-type'
@@ -137,7 +137,7 @@ const BOOKING_SELECT = 'id, tracking_id, status, status_history, title, customer
 const OPS_ACTIVE_STATUSES: string[] = [...ACTIVE_BOOKING_STATUSES]
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) {
+  if (!requireAdmin(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

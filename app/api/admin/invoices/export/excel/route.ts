@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { resolveInvoiceDateRange, isInvoiceDateRangeError, type InvoiceDateRangeKind } from '@/lib/invoice-export-dates'
 import { fetchInvoicesForExport, fetchInvoiceById, buildInvoiceExcelBuffer, buildExportBaseFilename } from '@/lib/invoice-export'
 
@@ -12,7 +12,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { searchParams } = req.nextUrl
   const invoiceId = searchParams.get('invoice_id')

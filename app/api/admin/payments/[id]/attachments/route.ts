@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // Attachments for the Record Payment form (Zoho Books parity — see
 // app/(admin)/admin/payments/page.tsx's RecordPaymentModal). A payment can
@@ -28,7 +28,7 @@ interface Attachment {
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id: paymentId } = await params
 
   const { data: payment, error: paymentErr } = await supabaseAdmin
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 // underlying file removal fails (e.g. already gone), the metadata is still
 // removed from the payments row so the UI doesn't show a dead link.
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id: paymentId } = await params
 
   const body = await req.json().catch(() => null) as { url?: string } | null

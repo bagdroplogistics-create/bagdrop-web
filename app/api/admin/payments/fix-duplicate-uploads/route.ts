@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 
 // One-time cleanup for the duplicate-payment bug fixed 2026-08-26 in POST
@@ -131,7 +131,7 @@ async function scan(): Promise<{ fixable: FixablePair[]; ambiguousBookingIds: st
 }
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
     const { fixable, ambiguousBookingIds } = await scan()
     return NextResponse.json({ fixable, ambiguousCount: ambiguousBookingIds.length, ambiguousBookingIds })
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   let fixable: FixablePair[]
   let ambiguousBookingIds: string[]
