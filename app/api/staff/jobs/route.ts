@@ -25,6 +25,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ type, scope, ...out }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (e) {
     console.error('[staff/jobs]', (e as Error).message)
-    return NextResponse.json({ error: 'Could not load jobs' }, { status: 500 })
+    return NextResponse.json({ error: 'Could not load tasks' }, { status: 500 })
   }
 }

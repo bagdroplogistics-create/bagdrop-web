@@ -40,14 +40,14 @@ function LocationsInner() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#0F2040]">Location-wise {plural.toLowerCase()}</h1>
-        <p className="text-sm text-gray-500">{fmtDate(date)} · {total} job{total === 1 ? '' : 's'}</p>
+        <h1 className="text-2xl font-extrabold text-[#0B1426]">{plural} by city</h1>
+        <p className="text-sm text-gray-500">{fmtDate(date)} · {total} {total === 1 ? noun.toLowerCase() : plural.toLowerCase()}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 shadow-sm">
         {(['pickup', 'delivery'] as const).map(t => (
           <Link key={t} href={to({ type: t })}
-            className={`rounded-lg py-2.5 text-center text-sm font-bold ${type === t ? 'bg-[#0F2040] text-white' : 'text-gray-600'}`}>
+            className={`rounded-lg py-2.5 text-center text-sm font-bold ${type === t ? 'bg-[#0B1426] text-white' : 'text-gray-600'}`}>
             {JOB[t].plural}
           </Link>
         ))}
@@ -62,18 +62,18 @@ function LocationsInner() {
 
       {error && <ErrorBox message={error} onRetry={load} />}
       {!rows && !error && <Spinner />}
-      {rows && rows.length === 0 && <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-600 shadow-sm">No {plural.toLowerCase()} on this date.</div>}
+      {rows && rows.length === 0 && <div className="rounded-2xl border border-[#EAEAEA] bg-white p-8 text-center text-sm text-slate-600">No {plural.toLowerCase()} on this date.</div>}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#EAEAEA] bg-white">
           <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 border-b border-gray-100 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gray-500">
-            <span>Location</span><span className="text-right">{plural}</span><span className="text-right">Pending</span><span className="text-right">Done</span>
+            <span>City</span><span className="text-right">{plural}</span><span className="text-right">Pending</span><span className="text-right">Done</span>
           </div>
           {rows.map(r => (
             <Link key={r.key} href={`/team-dashboard/jobs?type=${type}&scope=date&date=${date}&city=${encodeURIComponent(r.key)}`}
               className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 border-b border-gray-50 px-4 py-4 last:border-0 active:bg-gray-50">
               <span>
-                <span className="block text-base font-bold text-[#0F2040]">{r.label}</span>
+                <span className="block text-base font-bold text-[#0B1426]">{r.label}</span>
                 {r.branch && <span className="block text-xs text-gray-500">{r.branch}</span>}
                 {r.issues > 0 && <span className="block text-xs font-semibold text-purple-700">{r.issues} with issue</span>}
               </span>

@@ -14,10 +14,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (a.res) return a.res
   const { id } = await params
   const type = req.nextUrl.searchParams.get('type') === 'delivery' ? 'delivery' : 'pickup'
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
   try {
     const job = await loadJob(a.staff, type, id)
-    if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 })
+    if (!job) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
     const history = await loadJobHistory(id, type)
     return NextResponse.json(
       { job, history, options: nextOptions(type, job.job_status) },
@@ -25,6 +25,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     )
   } catch (e) {
     console.error('[staff/job]', (e as Error).message)
-    return NextResponse.json({ error: 'Could not load the job' }, { status: 500 })
+    return NextResponse.json({ error: 'Could not load the task' }, { status: 500 })
   }
 }

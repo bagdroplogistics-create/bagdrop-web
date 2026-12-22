@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const staff = a.staff
 
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Job not found', 404)
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Task not found', 404)
   const type: JobType = req.nextUrl.searchParams.get('type') === 'delivery' ? 'delivery' : 'pickup'
   const cfg = JOB[type]
 
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .from('bookings').select(`id, status, is_test, ${cfg.staffCol}`).eq('id', id).maybeSingle()
   const row = booking as unknown as Record<string, unknown> | null
   if (!row || !(row[cfg.staffCol] === staff.id || (staff.sees_all && row[cfg.staffCol] == null)) || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
-    return ERR('Job not found', 404)
+    return ERR('Task not found', 404)
   }
 
   const form = await req.formData().catch(() => null)
