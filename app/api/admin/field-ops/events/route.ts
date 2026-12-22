@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     let photos: string[] = []
     if (bookingId && e.evidence_paths?.length) {
       const signed = await supabaseAdmin.storage.from(EVIDENCE_BUCKET).createSignedUrls(e.evidence_paths as string[], 120)
-      photos = (signed.data ?? []).map(s => s.signedUrl).filter(Boolean)
+      photos = (signed.data ?? []).map(s => s.signedUrl).filter((u): u is string => !!u)
     }
     return {
       id: e.id, booking_id: e.booking_id, tracking_id: tracking.get(e.booking_id) ?? null,
