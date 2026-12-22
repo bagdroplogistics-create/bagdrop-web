@@ -2,6 +2,7 @@
 // BAGDROP — Field staff profile, password change, sign out.
 import { useState } from 'react'
 import { supabaseBrowser } from '@/lib/supabase-browser'
+import { emailToUsername } from '@/lib/staff-username'
 import { useStaff } from '@/components/staff/StaffShell'
 
 export default function ProfilePage() {
@@ -17,7 +18,7 @@ export default function ProfilePage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-[#0F2040]">Profile</h1>
       <div className="rounded-2xl bg-white p-5 text-sm shadow-sm">
-        <p className="text-lg font-bold">{staff.full_name}</p><p className="text-gray-600">{staff.email}</p><p className="text-gray-600">{staff.phone ?? 'No phone on file'}</p>
+        <p className="text-lg font-bold">{staff.full_name}</p><p className="text-gray-600">{emailToUsername(staff.email)}</p><p className="text-gray-600">{staff.phone ?? 'No phone on file'}</p>
       </div>
       <div className="rounded-2xl bg-white p-5 shadow-sm">
         <label className="block text-sm font-semibold">New password

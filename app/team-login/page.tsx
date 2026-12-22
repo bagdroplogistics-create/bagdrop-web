@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabaseBrowser } from '@/lib/supabase-browser'
+import { usernameToEmail } from '@/lib/staff-username'
 
 export default function TeamLoginPage() {
   const router = useRouter()
@@ -17,8 +18,8 @@ export default function TeamLoginPage() {
     setError('')
     setBusy(true)
     try {
-      const { data, error: authError } = await supabaseBrowser.auth.signInWithPassword({ email: email.trim(), password })
-      if (authError || !data.session) { setError('Email or password is incorrect.'); return }
+      const { data, error: authError } = await supabaseBrowser.auth.signInWithPassword({ email: usernameToEmail(email), password })
+      if (authError || !data.session) { setError('Username or password is incorrect.'); return }
 
       // The server decides whether this login is an active field staff account (and records the login).
       const res = await fetch('/api/staff/session', {
@@ -48,11 +49,11 @@ export default function TeamLoginPage() {
 
         <form onSubmit={submit} className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
           <h1 className="text-2xl font-bold text-[#0F2040]">Sign in</h1>
-          <p className="mt-1 text-sm text-gray-500">Use your own email and password to see your pickup and delivery jobs.</p>
+          <p className="mt-1 text-sm text-gray-500">Use your own username and password to see your pickup and delivery jobs.</p>
 
           <label className="mt-6 block text-sm font-semibold text-[#111827]">
-            Email
-            <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)}
+            Username
+            <input type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-base focus:border-[#FF6300] focus:outline-none" />
           </label>
 

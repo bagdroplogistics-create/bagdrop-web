@@ -7,6 +7,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/admin-auth'
 import { istDate, isOpen } from '@/lib/staff-jobs'
 import { tempPassword } from '@/lib/staff-password'
+import { cleanUsername, isValidUsername, usernameToEmail, emailToUsername } from '@/lib/staff-username'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -47,19 +48,20 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { staff: (staff ?? []).map(s => ({ ...s, workload: load[s.id] ?? slot(s.id) })) },
+    { staff: (staff ?? []).map(s => ({ ...s, username: emailToUsername(s.email), workload: load[s.id] ?? slot(s.id) })) },
     { headers: NO_STORE },
   )
 }
 
 export async function POST(req: NextRequest) {
   if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = await req.json().catch(() => null) as { full_name?: string; email?: string; phone?: string; is_test?: boolean; sees_all?: boolean; password?: string } | null
+  const body = await req.json().catch(() => null) as { full_name?: string; username?: string; email?: string; phone?: string; is_test?: boolean; sees_all?: boolean; password?: string } | null
   const full_name = body?.full_name?.trim() ?? ''
-  const email = body?.email?.trim().toLowerCase() ?? ''
+  const username = cleanUsername(body?.username ?? '')
+  const email = usernameToEmail(username)
   const phone = body?.phone?.trim() || null
   if (full_name.length < 2) return NextResponse.json({ error: 'Enter the staff member\'s name.' }, { status: 400 })
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Enter a valid email (it is their login).' }, { status: 400 })
+  if (!isValidUsername(username)) return NextResponse.json({ error: 'Username: 3–30 letters/numbers (a-z, 0-9, . _ -), no spaces.' }, { status: 400 })
 
   // Admin may set a simple password; if left blank a random one is generated.
   const chosen = body?.password?.trim() ?? ''
@@ -70,7 +72,7 @@ export async function POST(req: NextRequest) {
   })
   if (created.error || !created.data.user) {
     const taken = /already|registered|exists/i.test(created.error?.message ?? '')
-    return NextResponse.json({ error: taken ? 'That email already has a login.' : 'Could not create the login.' }, { status: taken ? 409 : 500 })
+    return NextResponse.json({ error: taken ? 'That username is already taken.' : 'Could not create the login.' }, { status: taken ? 409 : 500 })
   }
 
   const { data: row, error } = await supabaseAdmin.from('staff_members').insert({
@@ -81,5 +83,5 @@ export async function POST(req: NextRequest) {
     console.error('[field-ops/staff] insert failed:', error?.message)
     return NextResponse.json({ error: 'Could not create the staff member.' }, { status: 500 })
   }
-  return NextResponse.json({ ok: true, id: row.id, email, temp_password: password }, { status: 201, headers: NO_STORE })
+  return NextResponse.json({ ok: true, id: row.id, username, temp_password: password }, { status: 201, headers: NO_STORE })
 }
