@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAdminRole } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { buildPaymentReceiptPdfBuffer } from '@/lib/payment-receipt-pdf'
 import { loadPaymentReceiptProps } from '@/lib/payment-receipt-props'
 
@@ -14,7 +14,7 @@ import { loadPaymentReceiptProps } from '@/lib/payment-receipt-props'
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!getAdminRole(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
 
   const result = await loadPaymentReceiptProps(id)

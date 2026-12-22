@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { resolveGstTreatment, SAC_TRANSPORT } from '@/lib/zoho-books'
 import { assignNextInvoiceNumber } from '@/lib/invoice-numbering'
 import type { InvoicePDFLineItem } from '@/app/(admin)/admin/invoices/[id]/InvoicePDF'
@@ -29,7 +29,7 @@ export const runtime = 'nodejs'
 // clicking the button twice — or retrying after a different failure —
 // can never burn a second number for the same local record.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
 
   const { data: invoice, error: invErr } = await supabaseAdmin

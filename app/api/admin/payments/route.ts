@@ -1,7 +1,7 @@
 import { collectProofFiles, type ProofFile } from '@/lib/payment-proof-files'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth, getAdminRole } from '@/lib/admin-auth'
+import { requireAdmin, getAdminRole } from '@/lib/admin-auth'
 import { STATUS_ORDER } from '@/lib/lifecycle-notifications'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { resolveCustomerTitle, DEFAULT_TITLE } from '@/lib/constants'
@@ -175,7 +175,7 @@ async function fetchUnloggedBookingPayments(existingBookingIdsP: Promise<Set<str
 }
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { searchParams } = req.nextUrl
   const status     = searchParams.get('status')
@@ -389,7 +389,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   // Same 'verified_by' stamping convention as app/api/admin/payments/[id]/
   // route.ts's PATCH handler — added here too (2026-09-08) so a payment
   // recorded directly as 'paid' via this route (Mark Payment Received /

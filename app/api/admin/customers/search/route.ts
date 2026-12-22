@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { requireAdminAuth } from '@/lib/admin-auth'
+import { requireAdmin } from '@/lib/admin-auth'
 import { parseStoredPhone } from '@/lib/phone-format'
 
 export const runtime = 'nodejs'
@@ -60,7 +60,7 @@ const BUSINESS_FIELD_KEYS: (keyof BusinessFields)[] = [
 ]
 
 export async function GET(req: NextRequest) {
-  if (!requireAdminAuth(req)) {
+  if (!requireAdmin(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

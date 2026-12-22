@@ -1,7 +1,7 @@
 import { collectProofFiles, type ProofFile } from '@/lib/payment-proof-files'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
-import { getAdminRole } from '@/lib/admin-auth'
+import { requireAdmin, getAdminRole } from '@/lib/admin-auth'
 import { sendLifecycleWhatsApp, isForwardMove } from '@/lib/lifecycle-notifications'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { sendPaymentReceiptAcknowledgment } from '@/lib/payment-receipt-notification'
@@ -16,7 +16,7 @@ import { sendBondOnConfirmed } from '@/lib/indemnity-send'
 const AUTO_CONFIRM_FROM_STATUSES = ['payment_received', 'payment_approved']
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!getAdminRole(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
 
   const { data, error } = await supabaseAdmin.from('payments').select('*').eq('id', id).single()
