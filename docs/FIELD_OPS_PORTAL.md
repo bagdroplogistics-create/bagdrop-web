@@ -13,7 +13,7 @@ Status: built locally, committed, NOT deployed, NOT migrated. No production data
 - Finding fixed: the earlier Phase 2 draft selected columns that do not exist on `bookings` (`pickup_time`, `delivery_address`, `pickup_city`...) and would have returned errors. Replaced.
 
 ## 2. Architecture (and why)
-Hosted INSIDE the existing app, not a new project: same Supabase and APIs (no duplicate data, no CORS, no second deployment). URLs: `/team-login`, `/team-dashboard` on the main domain (so https://www.bagdrop.co/team-login). A subdomain can be pointed at the same deployment later. Noindex set.
+Hosted INSIDE the existing app, not a new project: same Supabase and APIs (no duplicate data, no CORS, no second deployment). URLs: `/team-login`, `/team-dashboard` on the main domain (so bagdrop-admin-app.vercel.app/team-login). A subdomain can be pointed at the same deployment later. Noindex set.
 - Auth: each person has their own Supabase Auth login linked to `staff_members`. Every API call sends their token; the server verifies it and re-checks `active`. A Supabase login with no staff row gets 403. Deactivate also bans the Supabase user. Login/logout are logged (`staff_activity_log`).
 - Data: one new table family only (`staff_members`, `field_job_events`, `staff_activity_log`) + 6 additive columns on `bookings`. RLS on, no policies, server-only. Photos in private bucket `field-job-evidence`.
 - Field status lives in `pickup_job_status` / `delivery_job_status`. The booking's main status, payment, quote and confirmation are never written by field work, and no customer message is sent.
