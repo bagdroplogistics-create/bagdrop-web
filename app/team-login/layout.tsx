@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Field Team Sign in',
+  title: 'Staff Sign in',
   robots: { index: false, follow: false },
 }
 

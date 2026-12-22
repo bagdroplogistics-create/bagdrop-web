@@ -90,7 +90,7 @@ export default function StaffShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
             <Link href="/team-dashboard" className="flex items-center gap-2">
               <span className="rounded-md bg-[#FF6300] px-2 py-0.5 text-xs font-extrabold tracking-wide">BAGDROP</span>
-              <span className="text-sm font-semibold">Field Team</span>
+              <span className="text-sm font-semibold">Bagdrop</span>
             </Link>
             <div className="flex items-center gap-3">
               <span className="max-w-[9rem] truncate text-sm text-white/80">{staff.full_name}</span>
