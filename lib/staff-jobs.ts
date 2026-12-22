@@ -154,7 +154,12 @@ export interface StaffJob {
   due: DueState
   flags: string[]               // operational exceptions to highlight
   assignee?: 'me' | 'unassigned' | 'other'   // set by the server for team-wide viewers
+  // Both ends of the journey, shown on every card so staff always see where/when for pickup AND delivery.
+  pickup: Leg
+  delivery: Leg
 }
+
+export interface Leg { date: string | null; time: string | null; address: string | null; city: string | null }
 
 export interface RawJobRow {
   id: string
@@ -212,6 +217,8 @@ export function toStaffJob(
     other_city: type === 'pickup' ? s(row.to_city) : s(row.from_city),
     bags: typeof row.total_bags === 'number' ? row.total_bags : null,
     instructions: type === 'pickup' ? s(row.pickup_instructions) : null,
+    pickup:   { date: s(row.pickup_date),   time: s(row.time_slot),          address: s(row.pickup_address), city: s(row.from_city) },
+    delivery: { date: s(row.delivery_date), time: s(row.delivery_time_slot), address: s(row.drop_address),   city: s(row.to_city) },
     booking_status: row.status,
     job_status: jobStatus ?? 'assigned',
     due, flags,

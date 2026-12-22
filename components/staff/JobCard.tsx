@@ -5,6 +5,21 @@ import Link from 'next/link'
 import { mapsUrl, telUrl, nextOptions, LABEL, type StaffJob } from '@/lib/staff-jobs'
 import { StatusBadge, DueBadge, fmtDate } from './ui'
 
+function LegBlock({ label, leg, active, tone }: { label: string; leg: StaffJob['pickup']; active: boolean; tone: string }) {
+  return (
+    <div className={`rounded-xl border p-3 ${active ? 'border-[#FF6300] bg-orange-50' : 'border-gray-200 bg-gray-50'}`}>
+      <div className="flex items-center justify-between">
+        <span className={`text-xs font-extrabold tracking-wide ${tone}`}>{label}</span>
+        <span className="text-xs font-bold text-gray-700">{leg.date ? fmtDate(leg.date) : 'Date not set'}{leg.time ? ` · ${leg.time}` : ''}</span>
+      </div>
+      <p className="mt-1 text-sm leading-snug text-gray-800">
+        {leg.address ?? <span className="font-semibold text-red-600">Address missing</span>}
+        {leg.city && <span className="font-semibold"> · {leg.city}</span>}
+      </p>
+    </div>
+  )
+}
+
 export default function JobCard({ job, showDate = false }: { job: StaffJob; showDate?: boolean }) {
   const maps = mapsUrl(job.address, job.city)
   const tel = telUrl(job.customer_phone)
@@ -35,13 +50,10 @@ export default function JobCard({ job, showDate = false }: { job: StaffJob; show
         </span>
       </div>
 
-      <p className="mt-3 text-sm leading-snug text-gray-800">
-        {job.address ?? <span className="font-semibold text-red-600">Address missing</span>}
-        {job.city && <span className="font-semibold"> · {job.city}</span>}
-      </p>
-      {job.other_city && (
-        <p className="mt-1 text-xs text-gray-500">{job.job_type === 'pickup' ? 'Going to' : 'Coming from'}: {job.other_city}</p>
-      )}
+      <div className="mt-3 space-y-2">
+        <LegBlock label="PICKUP" leg={job.pickup} active={job.job_type === 'pickup'} tone="text-blue-700" />
+        <LegBlock label="DELIVERY" leg={job.delivery} active={job.job_type === 'delivery'} tone="text-green-700" />
+      </div>
       {job.instructions && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Note: {job.instructions}</p>}
 
       {job.flags.length > 0 && (
