@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
   const body = await req.json().catch(() => null) as {
-    full_name?: string; phone?: string | null; is_test?: boolean; sees_all?: boolean; active?: boolean; reset_password?: boolean
+    full_name?: string; phone?: string | null; is_test?: boolean; sees_all?: boolean; active?: boolean; reset_password?: boolean; new_password?: string
   } | null
   if (!body) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
 
@@ -38,7 +38,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   let temp: string | undefined
   if (body.reset_password === true && staff.auth_user_id) {
-    temp = tempPassword()
+    const chosen = body.new_password?.trim() ?? ''
+    if (chosen && chosen.length < 8) return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 })
+    temp = chosen || tempPassword()
     const r = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, { password: temp })
     if (r.error) return NextResponse.json({ error: 'Could not reset the password' }, { status: 500 })
   }

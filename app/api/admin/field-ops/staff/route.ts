@@ -54,14 +54,17 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = await req.json().catch(() => null) as { full_name?: string; email?: string; phone?: string; is_test?: boolean; sees_all?: boolean } | null
+  const body = await req.json().catch(() => null) as { full_name?: string; email?: string; phone?: string; is_test?: boolean; sees_all?: boolean; password?: string } | null
   const full_name = body?.full_name?.trim() ?? ''
   const email = body?.email?.trim().toLowerCase() ?? ''
   const phone = body?.phone?.trim() || null
   if (full_name.length < 2) return NextResponse.json({ error: 'Enter the staff member\'s name.' }, { status: 400 })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Enter a valid email (it is their login).' }, { status: 400 })
 
-  const password = tempPassword()
+  // Admin may set a simple password; if left blank a random one is generated.
+  const chosen = body?.password?.trim() ?? ''
+  if (chosen && chosen.length < 8) return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 })
+  const password = chosen || tempPassword()
   const created = await supabaseAdmin.auth.admin.createUser({
     email, password, email_confirm: true, user_metadata: { role: 'field_staff', full_name },
   })
