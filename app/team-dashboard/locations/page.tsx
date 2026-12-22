@@ -34,12 +34,13 @@ function LocationsInner() {
   useEffect(() => { setRows(null); load() }, [load])
 
   const noun = JOB[type].noun
+  const plural = JOB[type].plural
   const total = (rows ?? []).reduce((n, r) => n + r.total, 0)
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#0F2040]">Location-wise {noun.toLowerCase()}s</h1>
+        <h1 className="text-2xl font-extrabold text-[#0F2040]">Location-wise {plural.toLowerCase()}</h1>
         <p className="text-sm text-gray-500">{fmtDate(date)} · {total} job{total === 1 ? '' : 's'}</p>
       </div>
 
@@ -47,7 +48,7 @@ function LocationsInner() {
         {(['pickup', 'delivery'] as const).map(t => (
           <Link key={t} href={to({ type: t })}
             className={`rounded-lg py-2.5 text-center text-sm font-bold ${type === t ? 'bg-[#0F2040] text-white' : 'text-gray-600'}`}>
-            {JOB[t].noun}s
+            {JOB[t].plural}
           </Link>
         ))}
       </div>
@@ -61,12 +62,12 @@ function LocationsInner() {
 
       {error && <ErrorBox message={error} onRetry={load} />}
       {!rows && !error && <Spinner />}
-      {rows && rows.length === 0 && <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-600 shadow-sm">No {noun.toLowerCase()}s on this date.</div>}
+      {rows && rows.length === 0 && <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-600 shadow-sm">No {plural.toLowerCase()} on this date.</div>}
 
       {rows && rows.length > 0 && (
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
           <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 border-b border-gray-100 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-gray-500">
-            <span>Location</span><span className="text-right">{noun}s</span><span className="text-right">Pending</span><span className="text-right">Done</span>
+            <span>Location</span><span className="text-right">{plural}</span><span className="text-right">Pending</span><span className="text-right">Done</span>
           </div>
           {rows.map(r => (
             <Link key={r.key} href={`/team-dashboard/jobs?type=${type}&scope=date&date=${date}&city=${encodeURIComponent(r.key)}`}

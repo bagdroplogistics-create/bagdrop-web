@@ -50,7 +50,8 @@ function JobsInner() {
   }, [load])
 
   const noun = JOB[type].noun
-  const title = scope === 'date' ? `${noun}s · ${fmtDate(date)}` : `${TITLE[scope] ?? ''} ${noun.toLowerCase()}s`.trim()
+  const plural = JOB[type].plural
+  const title = scope === 'date' ? `${plural} · ${fmtDate(date)}` : `${TITLE[scope] ?? ''} ${plural.toLowerCase()}`.trim()
   const switcher = scope === 'all' || scope === 'completed'
   const statuses = JOB[type].steps.concat([JOB[type].failed, 'rescheduled_issue'])
 
@@ -66,7 +67,7 @@ function JobsInner() {
           {(['pickup', 'delivery'] as const).map(t => (
             <Link key={t} href={qs({ type: t, page: '' })}
               className={`rounded-lg py-2.5 text-center text-sm font-bold ${type === t ? 'bg-[#0F2040] text-white' : 'text-gray-600'}`}>
-              {JOB[t].noun}s
+              {JOB[t].plural}
             </Link>
           ))}
         </div>
@@ -95,7 +96,7 @@ function JobsInner() {
       {error && <ErrorBox message={error} onRetry={load} />}
       {!data && !error && <Spinner />}
       {data && data.jobs.length === 0 && (
-        <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-600 shadow-sm">No {noun.toLowerCase()}s here.</div>
+        <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-600 shadow-sm">No {plural.toLowerCase()} here.</div>
       )}
       {data && (
         <>
