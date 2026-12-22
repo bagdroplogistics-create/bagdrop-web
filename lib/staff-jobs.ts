@@ -157,6 +157,7 @@ export interface StaffJob {
   // Both ends of the journey, shown on every card so staff always see where/when for pickup AND delivery.
   pickup: Leg
   delivery: Leg
+  quote_total: number | null   // quotation amount (read-only; shown to staff so they can answer customers)
 }
 
 export interface Leg { date: string | null; time: string | null; address: string | null; city: string | null }
@@ -219,6 +220,7 @@ export function toStaffJob(
     instructions: type === 'pickup' ? s(row.pickup_instructions) : null,
     pickup:   { date: s(row.pickup_date),   time: s(row.time_slot),          address: s(row.pickup_address), city: s(row.from_city) },
     delivery: { date: s(row.delivery_date), time: s(row.delivery_time_slot), address: s(row.drop_address),   city: s(row.to_city) },
+    quote_total: typeof row.total_amount === 'number' ? row.total_amount : (row.total_amount != null && !Number.isNaN(Number(row.total_amount)) ? Number(row.total_amount) : null),
     booking_status: row.status,
     job_status: jobStatus ?? 'assigned',
     due, flags,

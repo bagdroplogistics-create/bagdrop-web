@@ -25,7 +25,7 @@ function selectCols(type: JobType, withOptional: boolean): string {
   const cols = ['id', 'tracking_id', 'title', 'customer_name', 'customer_phone', 'status',
     'total_bags', 'from_city', 'to_city', c.dateCol, c.addrCol, c.statusCol, c.staffCol,
     // both legs, so every card can show pickup AND delivery date + location
-    'pickup_date', 'time_slot', 'pickup_address', 'delivery_date', 'drop_address']
+    'pickup_date', 'time_slot', 'pickup_address', 'delivery_date', 'drop_address', 'total_amount']
   // time_slot always exists; delivery_time_slot / pickup_instructions are optional columns
   // some databases may not have yet — drop them on a retry instead of failing the app.
   if (type === 'pickup') { cols.push(c.timeCol); if (withOptional) cols.push('pickup_instructions', 'delivery_time_slot') }

@@ -1,7 +1,9 @@
 'use client'
 // BAGDROP — one pickup / delivery job as a mobile card.
 // Answers at a glance: what job, where, when, how many bags, status, what next.
+import { useState } from 'react'
 import Link from 'next/link'
+import { staffApi } from '@/lib/staff-client'
 import { mapsUrl, telUrl, nextOptions, LABEL, type StaffJob } from '@/lib/staff-jobs'
 import { StatusBadge, DueBadge, fmtDate } from './ui'
 
@@ -20,7 +22,28 @@ function LegBlock({ label, leg, active, tone }: { label: string; leg: StaffJob['
   )
 }
 
+const PROGRESS = [
+  { key: 'picked_up', label: 'Picked Up' },
+  { key: 'in_transit', label: 'In Transit' },
+  { key: 'out_for_delivery', label: 'Out for Delivery' },
+  { key: 'delivered', label: 'Delivered' },
+] as const
+const ORDER = ['confirmed', 'indemnity_bond_sent', 'indemnity_bond_signed', 'invoice_generated', 'invoice_sent', 'pickup_scheduled', 'picked_up', 'in_transit', 'out_for_delivery', 'driver_details_shared', 'delivered', 'trip_created', 'completed']
+
 export default function JobCard({ job, showDate = false }: { job: StaffJob; showDate?: boolean }) {
+  const [bstatus, setBstatus] = useState(job.booking_status)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+  const reached = ORDER.indexOf(bstatus ?? '')
+  async function setProgress(key: string, label: string) {
+    if (!window.confirm(`Mark this booking as "${label}"?`)) return
+    setBusy(key); setErr('')
+    try {
+      await staffApi(`/api/staff/jobs/${job.id}/progress`, { method: 'POST', json: { status: key } })
+      setBstatus(key)
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not update.') }
+    finally { setBusy(null) }
+  }
   const maps = mapsUrl(job.address, job.city)
   const tel = telUrl(job.customer_phone)
   const next = nextOptions(job.job_type, job.job_status).forward[0]
@@ -61,6 +84,26 @@ export default function JobCard({ job, showDate = false }: { job: StaffJob; show
           {job.flags.map(f => <span key={f} className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">⚠ {f}</span>)}
         </div>
       )}
+
+      {job.quote_total !== null && (
+        <p className="mt-3 text-sm font-bold text-[#0F2040]">Quotation: ₹{Math.round(job.quote_total).toLocaleString('en-IN')}</p>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs font-bold">
+        {PROGRESS.map(p => {
+          const idx = ORDER.indexOf(p.key)
+          const done = reached >= idx
+          const isNext = !done && reached < idx
+          return (
+            <button key={p.key} type="button" disabled={done || busy !== null || !isNext}
+              onClick={() => setProgress(p.key, p.label)}
+              className={`rounded-xl py-2.5 ${done ? 'bg-green-100 text-green-800' : 'bg-[#0F2040] text-white disabled:opacity-60'}`}>
+              {busy === p.key ? 'Saving…' : done ? `✓ ${p.label}` : p.label}
+            </button>
+          )
+        })}
+      </div>
+      {err && <p role="alert" className="mt-1 text-xs font-medium text-red-600">{err}</p>}
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm font-bold">
         {tel ? <a href={tel} className="rounded-xl bg-green-600 py-3 text-white">Call</a> : <span className="rounded-xl bg-gray-100 py-3 text-gray-400">No phone</span>}
