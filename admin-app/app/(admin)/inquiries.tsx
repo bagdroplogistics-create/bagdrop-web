@@ -216,7 +216,7 @@ export default function Inquiries() {
           const src = l.source ? resolveSource(l.source) : null
           return (
             <Pressable onPress={() => router.push(`/leads/${l.id}`)}>
-              <Card style={{ marginBottom: 10 }}>
+              <Card style={{ marginBottom: 10, borderLeftWidth: 4, borderLeftColor: colors.brand }}>
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.leadNo}>
@@ -338,10 +338,10 @@ function Info({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 10,
+    backgroundColor: colors.midnight, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, gap: 10,
   },
-  title: { ...type.displaySm, color: colors.textPrimary },
-  sub: { ...type.small, color: colors.textMuted, marginTop: 2 },
+  title: { ...type.displaySm, color: colors.textInverse },
+  sub: { ...type.small, color: colors.gold, marginTop: 2 },
   addBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingHorizontal: 12,
     borderRadius: radius.md, backgroundColor: colors.brand,
@@ -359,9 +359,9 @@ const styles = StyleSheet.create({
   chipRow: { paddingHorizontal: 20, gap: 8, paddingVertical: 6, alignItems: 'center' },
   chip: {
     alignSelf: 'flex-start', paddingVertical: 7, paddingHorizontal: 14, borderRadius: 20,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.navy, backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { ...type.small, color: colors.textSecondary },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   count: { ...type.caption, color: colors.textMuted, paddingHorizontal: 20, marginTop: 4 },
