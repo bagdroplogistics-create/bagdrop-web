@@ -1458,6 +1458,22 @@ function QuotePageInner() {
       returnResult = { estimate_number: rd.estimate_number, total: rd.total }
     }
 
+    // Test Mode: send the quote to the test customer automatically (same action as "Send Quote"). The booking is
+    // flagged is_test, so no alert reaches info@/aditya@/ops numbers; test_quote_send lets just this one quote through.
+    if (isTestMode && resolvedLeadId) {
+      try {
+        const lr = await fetch(`/api/admin/leads/${resolvedLeadId}?key=${adminKey}`)
+        const bid = (await lr.json().catch(() => ({}))).lead?.booking_id
+        if (bid) {
+          await fetch(`/api/admin/bookings/${bid}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+            body: JSON.stringify({ status: 'quote_sent', test_quote_send: true, reason: 'Test Mode: quote auto-sent to the test customer only' }),
+          })
+        }
+      } catch (e) { console.warn('[new quote] test-mode auto-send failed (non-fatal):', e) }
+    }
+
     setResult({
       estimate_number: d.estimate_number, estimate_id: d.estimate_id, total: d.total,
       zoho_url: d.zoho_url, sent_to_customer: d.sent_to_customer, is_return_quote: d.is_return_quote,

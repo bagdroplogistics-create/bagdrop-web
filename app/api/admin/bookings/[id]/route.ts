@@ -102,6 +102,9 @@ export async function PATCH(
     // further down in this file (existingRes select + isTest passed to
     // notifyBookingStatus).
     is_test,
+    // Admin New Quote → Test Mode: send THIS quote to the (test) customer even though the booking is flagged
+    // is_test. Only honoured for status 'quote_sent'. Internal alerts (info@, ops WhatsApp) are not part of this path.
+    test_quote_send,
   } = body
 
   if (approved_without_payment && role !== 'admin') {
@@ -554,7 +557,7 @@ export async function PATCH(
           status:        status as BookingStatus,
           fromCity:      existing.from_city,
           toCity:        existing.to_city,
-          isTest:        existing.is_test,
+          isTest:        existing.is_test && !(test_quote_send === true && status === 'quote_sent'),
         }).catch(err => console.error('[booking patch] notification error:', err))
       }
     }
@@ -639,7 +642,7 @@ export async function PATCH(
   }
   let whatsappResult: LifecycleSendResult | undefined
   if (shouldSendLifecycleWhatsApp && status && data && !skipRedundantPaymentReceivedWhatsApp) {
-    whatsappResult = await sendLifecycleWhatsApp(status, data)
+    whatsappResult = await sendLifecycleWhatsApp(status, (test_quote_send === true && status === 'quote_sent') ? { ...data, is_test: false } : data)
     // A failed customer WhatsApp must not stay recorded as "already notified"
     // — otherwise the status can never be re-sent (see notified_statuses
     // note above) while the UI keeps saying "Quote Sent". Un-mark it so the
