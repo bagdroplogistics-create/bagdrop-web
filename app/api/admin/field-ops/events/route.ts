@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
   const out = await Promise.all((events ?? []).map(async e => {
     let photos: string[] = []
     if (bookingId && e.evidence_paths?.length) {
-      const signed = await supabaseAdmin.storage.from(EVIDENCE_BUCKET).createSignedUrls(e.evidence_paths, 120)
+      const signed = await supabaseAdmin.storage.from(EVIDENCE_BUCKET).createSignedUrls(e.evidence_paths as string[], 120)
       photos = (signed.data ?? []).map(s => s.signedUrl).filter(Boolean)
     }
     return {
