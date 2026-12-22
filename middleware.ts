@@ -34,7 +34,9 @@ const ADMIN_APP_ORIGINS = [
 
 function corsHeaders(origin: string | null): Record<string, string> | null {
   if (!origin) return null
-  const ok = ADMIN_APP_ORIGINS.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)
+  // Vercel preview deployments of the admin app (bagdrop-admin-app project only).
+  const adminPreview = /^https:\/\/bagdrop-admin-[a-z0-9]+-bagdrops-projects\.vercel\.app$/.test(origin)
+  const ok = ADMIN_APP_ORIGINS.includes(origin) || adminPreview || /^http:\/\/localhost:\d+$/.test(origin)
   if (!ok) return null
   return {
     'Access-Control-Allow-Origin': origin,
