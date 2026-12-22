@@ -1,7 +1,7 @@
 'use client'
 // BAGDROP — Field staff profile, password change, sign out.
 import { useState } from 'react'
-import { supabaseBrowser } from '@/lib/supabase'
+import { supabaseBrowser } from '@/lib/supabase-browser'
 import { useStaff } from '@/components/staff/StaffShell'
 
 export default function ProfilePage() {

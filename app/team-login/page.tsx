@@ -2,7 +2,7 @@
 // BAGDROP — Field staff sign-in. Separate from the admin login; each person has their own account.
 import { useState, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabaseBrowser } from '@/lib/supabase'
+import { supabaseBrowser } from '@/lib/supabase-browser'
 
 export default function TeamLoginPage() {
   const router = useRouter()

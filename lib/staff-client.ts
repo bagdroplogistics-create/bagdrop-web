@@ -2,7 +2,7 @@
 // BAGDROP — field staff browser helper. Adds the staff member's own Supabase
 // session token to every call. The server re-checks it on every request; nothing
 // here is a security boundary.
-import { supabaseBrowser } from '@/lib/supabase'
+import { supabaseBrowser } from '@/lib/supabase-browser'
 
 export class StaffApiError extends Error {
   constructor(message: string, public status: number) { super(message) }
