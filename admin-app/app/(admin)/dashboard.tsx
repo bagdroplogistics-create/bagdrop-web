@@ -96,7 +96,7 @@ function MiniStat({ label, value, sub, color, onPress, half = true }: {
 }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={[half ? styles.halfCard : styles.fullCard]}>
-      <Card style={{ padding: 12 }}>
+      <Card style={{ padding: 12, borderLeftWidth: 4, borderLeftColor: color ?? colors.brand }}>
         <Text style={styles.statLabel}>{label.toUpperCase()}</Text>
         <Text style={[styles.statValue, color ? { color } : null]}>{value}</Text>
         {sub ? <Text style={styles.subText}>{sub}</Text> : null}
@@ -388,23 +388,24 @@ export default function Dashboard() {
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
+    backgroundColor: colors.midnight, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logo: { width: 36, height: 47 },
-  hello: { ...type.small, color: colors.textMuted, marginBottom: 2 },
-  title: { ...type.displaySm, color: colors.textPrimary },
+  hello: { ...type.small, color: colors.gold, marginBottom: 2 },
+  title: { ...type.displaySm, color: colors.textInverse },
   headerRight: { flexDirection: 'row', alignItems: 'center' },
-  roleBadge: { backgroundColor: colors.midnight, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 },
+  roleBadge: { backgroundColor: colors.brand, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 },
   roleBadgeText: { ...type.caption, color: '#fff', textTransform: 'uppercase' },
   error: { ...type.small, color: colors.error, marginBottom: 12, textAlign: 'center' },
   quickLinksRow: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   quickLink: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.brandLight, borderRadius: radius.lg, paddingVertical: 12,
+    backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: 12,
+    borderWidth: 1, borderColor: colors.border,
   },
   quickLinkText: { ...type.smallBold, color: colors.brand },
-  sectionTitle: { ...type.h2, color: colors.textPrimary, marginTop: 18, marginBottom: 8 },
+  sectionTitle: { ...type.h2, color: colors.textPrimary, marginTop: 22, marginBottom: 8, letterSpacing: -0.2 },
   subTitle: { ...type.bodyBold, color: colors.textPrimary, marginTop: 14, marginBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   halfCard: { width: '47.5%' },
@@ -424,8 +425,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 6, color: colors.textPrimary, backgroundColor: '#fff',
   },
   funnelCard: {
-    width: '47.5%', backgroundColor: '#fff', borderRadius: radius.lg, padding: 12,
-    borderWidth: 1, borderColor: colors.border,
+    width: '47.5%', backgroundColor: colors.surface, borderRadius: radius.lg, padding: 12,
+    borderWidth: 1, borderColor: colors.border, borderTopWidth: 3, borderTopColor: colors.brand,
   },
   funnelLabel: { ...type.caption, color: colors.textMuted, fontWeight: '700' },
   funnelValue: { ...type.h1, color: colors.textPrimary, marginTop: 4 },
