@@ -23,7 +23,7 @@ const OPEN_DELIVERY = ['assigned', 'accepted', 'on_the_way', 'reached_delivery',
 function selectCols(type: JobType, withOptional: boolean): string {
   const c = JOB[type]
   const cols = ['id', 'tracking_id', 'title', 'customer_name', 'customer_phone', 'status',
-    'total_bags', 'from_city', 'to_city', c.dateCol, c.addrCol, c.statusCol]
+    'total_bags', 'from_city', 'to_city', c.dateCol, c.addrCol, c.statusCol, c.staffCol]
   // time_slot always exists; delivery_time_slot / pickup_instructions are optional columns
   // some databases may not have yet — drop them on a retry instead of failing the app.
   if (type === 'pickup') { cols.push(c.timeCol); if (withOptional) cols.push('pickup_instructions') }
@@ -37,12 +37,19 @@ type Q = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
 function baseQuery(staff: StaffUser, type: JobType, cols: string, head = false): Q {
   const c = JOB[type]
-  return supabaseAdmin
+  let q: Q = supabaseAdmin
     .from('bookings')
     .select(cols, head ? { count: 'exact', head: true } : undefined)
-    .eq(c.staffCol, staff.id)
     .in('status', OPERATIONAL_STATUSES)
     .eq('is_test', staff.is_test)
+  // Team-wide staff see every confirmed job; everyone else only their own.
+  if (!staff.sees_all) q = q.eq(c.staffCol, staff.id)
+  return q
+}
+
+function withAssignee(job: StaffJob, row: RawJobRow, type: JobType, staff: StaffUser): StaffJob {
+  const owner = row[JOB[type].staffCol] as string | null | undefined
+  return { ...job, assignee: owner === staff.id ? 'me' : owner ? 'other' : 'unassigned' }
 }
 
 function applyScope(q: Q, type: JobType, scope: Scope, date: string | null): Q {
@@ -97,7 +104,7 @@ async function runJobs(staff: StaffUser, f: JobFilters): Promise<RawJobRow[]> {
 export async function loadJobs(staff: StaffUser, f: JobFilters): Promise<JobPage> {
   const rows = await runJobs(staff, f)
   const now = Date.now()
-  let jobs = rows.map(r => toStaffJob(r, f.type, formatCustomerName, now))
+  let jobs = rows.map(r => withAssignee(toStaffJob(r, f.type, formatCustomerName, now), r, f.type, staff))
 
   if (f.city) jobs = jobs.filter(j => normalizeCity(j.city) === f.city)
   if (f.status && f.status !== 'all') jobs = jobs.filter(j => j.job_status === f.status)
@@ -122,7 +129,7 @@ export async function loadJobs(staff: StaffUser, f: JobFilters): Promise<JobPage
 export async function loadJob(staff: StaffUser, type: JobType, id: string): Promise<StaffJob | null> {
   for (const withOptional of [true, false]) {
     const { data, error } = await baseQuery(staff, type, selectCols(type, withOptional)).eq('id', id).maybeSingle()
-    if (!error) return data ? toStaffJob(data as RawJobRow, type, formatCustomerName) : null
+    if (!error) return data ? withAssignee(toStaffJob(data as RawJobRow, type, formatCustomerName), data as RawJobRow, type, staff) : null
     if (!withOptional) throw new Error(error.message)
   }
   return null

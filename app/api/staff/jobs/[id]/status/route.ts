@@ -58,7 +58,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .eq('id', id)
     .maybeSingle()
   const row = booking as unknown as Record<string, unknown> | null
-  if (!row || row[cfg.staffCol] !== staff.id || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
+  if (!row || !(row[cfg.staffCol] === staff.id || (staff.sees_all && row[cfg.staffCol] == null)) || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
     return ERR('Job not found', 404)
   }
 
@@ -89,8 +89,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // 5. Compare-and-swap on the current status.
   const nowIso = new Date().toISOString()
   let upd = supabaseAdmin.from('bookings')
-    .update({ [cfg.statusCol]: next, [cfg.updatedCol]: nowIso })
-    .eq('id', id).eq(cfg.staffCol, staff.id)
+    .update({ [cfg.statusCol]: next, [cfg.updatedCol]: nowIso, ...(row[cfg.staffCol] == null ? { [cfg.staffCol]: staff.id } : {}) })
+    .eq('id', id)
+  upd = row[cfg.staffCol] == null ? upd.is(cfg.staffCol, null) : upd.eq(cfg.staffCol, staff.id)
   upd = current === null ? upd.is(cfg.statusCol, null) : upd.eq(cfg.statusCol, current)
   const { data: updated, error } = await upd.select('id')
   if (error) {

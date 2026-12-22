@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
   const body = await req.json().catch(() => null) as {
-    full_name?: string; phone?: string | null; is_test?: boolean; active?: boolean; reset_password?: boolean
+    full_name?: string; phone?: string | null; is_test?: boolean; sees_all?: boolean; active?: boolean; reset_password?: boolean
   } | null
   if (!body) return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
 
@@ -25,6 +25,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (typeof body.full_name === 'string' && body.full_name.trim().length >= 2) patch.full_name = body.full_name.trim()
   if (body.phone !== undefined) patch.phone = body.phone?.trim() || null
   if (typeof body.is_test === 'boolean') patch.is_test = body.is_test
+  if (typeof body.sees_all === 'boolean') patch.sees_all = body.sees_all
   if (typeof body.active === 'boolean') patch.active = body.active
 
   const { error } = await supabaseAdmin.from('staff_members').update(patch).eq('id', id)

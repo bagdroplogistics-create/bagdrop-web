@@ -13,6 +13,7 @@ export interface StaffUser {
   phone: string | null
   email: string | null
   is_test: boolean
+  sees_all: boolean
 }
 
 export type StaffLookup =
@@ -29,7 +30,7 @@ export async function lookupStaff(req: NextRequest): Promise<StaffLookup> {
 
   const { data: staff } = await supabaseAdmin
     .from('staff_members')
-    .select('id, auth_user_id, full_name, phone, email, active, is_test')
+    .select('id, auth_user_id, full_name, phone, email, active, is_test, sees_all')
     .eq('auth_user_id', data.user.id)
     .maybeSingle()
 
@@ -39,7 +40,7 @@ export async function lookupStaff(req: NextRequest): Promise<StaffLookup> {
     ok: true,
     staff: {
       id: staff.id, auth_user_id: staff.auth_user_id, full_name: staff.full_name,
-      phone: staff.phone ?? null, email: staff.email ?? null, is_test: !!staff.is_test,
+      phone: staff.phone ?? null, email: staff.email ?? null, is_test: !!staff.is_test, sees_all: !!staff.sees_all,
     },
   }
 }

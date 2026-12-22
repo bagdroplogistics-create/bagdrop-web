@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   const { data: staff, error } = await supabaseAdmin
     .from('staff_members')
-    .select('id, full_name, email, phone, active, is_test, last_login_at, created_at')
+    .select('id, full_name, email, phone, active, is_test, sees_all, last_login_at, created_at')
     .order('active', { ascending: false }).order('full_name')
   if (error) return NextResponse.json({ error: 'Could not load staff' }, { status: 500 })
 
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = await req.json().catch(() => null) as { full_name?: string; email?: string; phone?: string; is_test?: boolean } | null
+  const body = await req.json().catch(() => null) as { full_name?: string; email?: string; phone?: string; is_test?: boolean; sees_all?: boolean } | null
   const full_name = body?.full_name?.trim() ?? ''
   const email = body?.email?.trim().toLowerCase() ?? ''
   const phone = body?.phone?.trim() || null
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { data: row, error } = await supabaseAdmin.from('staff_members').insert({
-    auth_user_id: created.data.user.id, full_name, email, phone, is_test: body?.is_test === true, active: true,
+    auth_user_id: created.data.user.id, full_name, email, phone, is_test: body?.is_test === true, sees_all: body?.sees_all === true, active: true,
   }).select('id').single()
   if (error || !row) {
     await supabaseAdmin.auth.admin.deleteUser(created.data.user.id)   // never leave a login without a staff record

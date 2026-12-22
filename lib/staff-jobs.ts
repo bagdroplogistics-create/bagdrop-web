@@ -153,6 +153,7 @@ export interface StaffJob {
   job_status: string | null
   due: DueState
   flags: string[]               // operational exceptions to highlight
+  assignee?: 'me' | 'unassigned' | 'other'   // set by the server for team-wide viewers
 }
 
 export interface RawJobRow {

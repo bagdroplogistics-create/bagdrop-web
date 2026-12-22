@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { data: booking } = await supabaseAdmin
     .from('bookings').select(`id, status, is_test, ${cfg.staffCol}`).eq('id', id).maybeSingle()
   const row = booking as unknown as Record<string, unknown> | null
-  if (!row || row[cfg.staffCol] !== staff.id || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
+  if (!row || !(row[cfg.staffCol] === staff.id || (staff.sees_all && row[cfg.staffCol] == null)) || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
     return ERR('Job not found', 404)
   }
 

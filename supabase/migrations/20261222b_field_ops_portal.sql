@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS staff_members (
 ALTER TABLE staff_members ADD COLUMN IF NOT EXISTS email   text;
 -- Test accounts only ever see is_test bookings; real accounts never see them.
 ALTER TABLE staff_members ADD COLUMN IF NOT EXISTS is_test boolean NOT NULL DEFAULT false;
+-- Team-wide visibility: sees every confirmed pickup/delivery (can update own or unassigned jobs only).
+ALTER TABLE staff_members ADD COLUMN IF NOT EXISTS sees_all boolean NOT NULL DEFAULT false;
 ALTER TABLE staff_members ENABLE ROW LEVEL SECURITY;
 
 -- 2. Bookings: separate owner + field status for each leg -------------------
