@@ -696,6 +696,8 @@ async function handleCreateLead(req: NextRequest): Promise<NextResponse> {
     business_address: body.business_address?.trim() || null,
     gst_number:       body.gst_number?.trim()        || null,
     payment_terms:    body.payment_terms             || 'Due on Receipt',
+    // Test Mode switch on the New Quote form — hides it from reports and silences all alerts.
+    ...(body.is_test === true ? { is_test: true } : {}),
   }
 
   let booking: { id: string; tracking_id: string } | null = null
@@ -802,6 +804,7 @@ async function handleCreateLead(req: NextRequest): Promise<NextResponse> {
       business_address: body.business_address?.trim() || null,
       gst_number:       body.gst_number?.trim()        || null,
       payment_terms:    body.payment_terms             || 'Due on Receipt',
+      ...(body.is_test === true ? { is_test: true } : {}),
     })
     .select()
     .single()

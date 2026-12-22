@@ -400,6 +400,9 @@ function QuotePageInner() {
   // leaving them blank never blocks quote/booking creation.
   // See supabase/migrations/20260807_business_customer_fields.sql.
   const [paymentBy, setPaymentBy] = useState<CustomerType>(DEFAULT_CUSTOMER_TYPE)
+  // Test Mode: the inquiry is saved as a test (hidden from reports) and NO email / WhatsApp is sent to
+  // info@, aditya@, the internal ops numbers or the customer.
+  const [isTestMode, setIsTestMode] = useState(false)
   const [businessName,    setBusinessName]    = useState('')
   const [businessAddress, setBusinessAddress] = useState('')
   const [gstNumber,       setGstNumber]       = useState('')
@@ -1287,6 +1290,7 @@ function QuotePageInner() {
           pickup_address: pickupAddr.trim() || null, drop_address: dropAddr.trim() || null,
           bags_count: Number(bagsCount) || 1, status: 'new',
           ...(forceDuplicate ? { force_duplicate: true } : {}),
+          ...(isTestMode ? { is_test: true } : {}),
           ...businessFieldsPayload(),
         }),
       })
@@ -1890,6 +1894,24 @@ function QuotePageInner() {
                 ))}
               </div>
             </div>
+
+            {/* Test Mode — only for a brand-new quote (the inquiry is created on Generate). */}
+            {!lead && !isEdit && (
+              <label className={`mb-3 flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${isTestMode ? 'border-amber-300 bg-amber-50' : 'border-gray-200 bg-gray-50/60'}`}>
+                <input
+                  type="checkbox"
+                  checked={isTestMode}
+                  onChange={e => setIsTestMode(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-amber-500"
+                />
+                <span>
+                  <span className="block text-xs font-bold text-gray-800">Test Mode</span>
+                  <span className="block text-xs text-gray-500">
+                    Saved as a test inquiry. No email or WhatsApp goes to info@, aditya@, the ops numbers or the customer.
+                  </span>
+                </span>
+              </label>
+            )}
 
             {/* Business Information — shown only when Payment By =
                 Business / Company. Just the 4 fields BagDrop operations
