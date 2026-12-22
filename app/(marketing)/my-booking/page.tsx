@@ -97,6 +97,7 @@ export default function MyBookingPage() {
     const d = await r.json().catch(() => ({})); setBusy(false)
     if (r.ok && d.url) window.location.href = d.url; else setMsg(d.error ?? 'Could not start payment.')
   }
+  const [utrFile, setUtrFile] = useState<File | undefined>(undefined)
   const sendUtr = async (file?: File) => {
     if (!sel) return
     const f = new FormData(); f.append('utr', utr); if (file) f.append('file', file)
@@ -251,8 +252,10 @@ export default function MyBookingPage() {
             <b style={{ fontSize: 14 }}>Paid by QR? Tell us your UTR</b>
             {utrDone ? <p style={{ color: '#15803d', fontSize: 14 }}>✓ Received. Our team will verify it against our bank records. Your booking is confirmed only after verification.</p> : (<>
               <input style={{ ...input, margin: '8px 0' }} placeholder="UTR / transaction reference" value={utr} onChange={e => setUtr(e.target.value)} />
-              <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy || utr.trim().length < 8} onChange={e => sendUtr(e.target.files?.[0])} />
-              <p style={{ fontSize: 12, color: '#6b7280' }}>Choose your payment screenshot to submit (JPG/PNG/PDF, max 5 MB). Submitting does not confirm payment by itself.</p>
+              <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => setUtrFile(e.target.files?.[0])} />
+              <p style={{ fontSize: 12, color: '#6b7280' }}>Optional: attach your payment screenshot (JPG/PNG/PDF, max 5 MB). Submitting does not confirm payment by itself.</p>
+              <button type="button" disabled={busy || utr.trim().length < 8} onClick={() => sendUtr(utrFile)} style={{ marginTop: 6, background: '#ea580c', color: '#fff', border: 0, borderRadius: 8, padding: '10px 16px', fontWeight: 700, opacity: (busy || utr.trim().length < 8) ? 0.5 : 1 }}>Submit payment details</button>
+              {utr.trim().length < 8 && <p style={{ fontSize: 12, color: '#6b7280' }}>Enter your UTR (at least 8 characters) to enable submit.</p>}
             </>)}
           </div>
         </div>
