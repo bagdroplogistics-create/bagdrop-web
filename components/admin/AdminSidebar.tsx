@@ -60,6 +60,7 @@ const NAV = [
       { label: 'LR Route Master', href: '/admin/lr-routes',   icon: Map },
       { label: 'Branches',       href: '/admin/branches',     icon: Building2 },
       { label: 'Vendors',        href: '/admin/vendors',      icon: Contact },
+      { label: 'Field Team',     href: '/admin/field-ops',    icon: Contact },
       // Route Master / Trip Sheet Templates (founder spec BAGDROP-TRIPSHEET-
       // ROUTE-TEMPLATE-001, 2026-09-15) — "select route + enter bags" auto-
       // generation of Trip Expenses. See app/(admin)/admin/route-templates.
