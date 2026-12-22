@@ -1,190 +1,84 @@
 'use client'
-// BAGDROP — Field staff dashboard (phase 2). Shows only jobs assigned to the
-// signed-in staff member: pickups and deliveries for today and tomorrow (IST).
+// BAGDROP — Field Team dashboard: what do I need to do today? Real counts, one tap to the list.
 import { useCallback, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { supabaseBrowser } from '@/lib/supabase'
+import Link from 'next/link'
+import { staffApi } from '@/lib/staff-client'
+import { useStaff } from '@/components/staff/StaffShell'
+import { ErrorBox, Spinner, fmtDate } from '@/components/staff/ui'
+import JobCard from '@/components/staff/JobCard'
+import type { Summary } from '@/lib/field-ops'
+import type { JobPage } from '@/lib/field-ops'
+import type { StaffJob } from '@/lib/staff-jobs'
 
-type JobType = 'pickup' | 'delivery'
-type Day = 'today' | 'tomorrow'
+const J = '/team-dashboard/jobs'
 
-interface Job {
-  id: string
-  tracking_id: string
-  customer_name: string | null
-  customer_phone: string | null
-  pickup_date?: string | null
-  delivery_date?: string | null
-  pickup_time?: string | null
-  delivery_time?: string | null
-  pickup_address?: string | null
-  delivery_address?: string | null
-  pickup_city?: string | null
-  delivery_city?: string | null
-  pickup_instructions?: string | null
-  total_bags: number | null
-  pickup_job_status?: string | null
-  delivery_job_status?: string | null
-}
-
-const PICKUP_STEPS = ['assigned', 'accepted', 'on_the_way', 'reached_pickup', 'pickup_in_progress', 'pickup_completed']
-const DELIVERY_STEPS = ['assigned', 'accepted', 'on_the_way', 'reached_delivery', 'delivery_in_progress', 'delivery_completed']
-const LABEL: Record<string, string> = {
-  assigned: 'Assigned', accepted: 'Accepted', on_the_way: 'On the way',
-  reached_pickup: 'Reached pickup', pickup_in_progress: 'Pickup in progress', pickup_completed: 'Pickup completed',
-  reached_delivery: 'Reached delivery', delivery_in_progress: 'Delivery in progress', delivery_completed: 'Delivery completed',
-  pickup_failed: 'Pickup failed / customer unavailable', delivery_failed: 'Delivery failed / customer unavailable',
-  rescheduled_issue: 'Rescheduled / issue reported',
-}
-const TABS: { type: JobType; day: Day; label: string }[] = [
-  { type: 'pickup', day: 'today', label: "Today's pickups" },
-  { type: 'delivery', day: 'today', label: "Today's deliveries" },
-  { type: 'pickup', day: 'tomorrow', label: "Tomorrow's pickups" },
-  { type: 'delivery', day: 'tomorrow', label: "Tomorrow's deliveries" },
-]
-
-function statusOf(job: Job, type: JobType): string | null {
-  return (type === 'pickup' ? job.pickup_job_status : job.delivery_job_status) ?? null
-}
-
-export default function TeamDashboardPage() {
-  const router = useRouter()
-  const [token, setToken] = useState<string | null>(null)
-  const [active, setActive] = useState(0)
-  const [jobs, setJobs] = useState<Record<number, Job[]>>({})
+export default function DashboardPage() {
+  const { staff, handleError } = useStaff()
+  const [sum, setSum] = useState<Summary | null>(null)
+  const [next, setNext] = useState<StaffJob | null>(null)
   const [error, setError] = useState('')
-  const [busyId, setBusyId] = useState<string | null>(null)
 
-  const load = useCallback(async (accessToken: string) => {
-    const results = await Promise.all(TABS.map(t =>
-      fetch(`/api/staff/jobs?type=${t.type}&day=${t.day}`, { headers: { Authorization: `Bearer ${accessToken}` } })
-        .then(r => r.ok ? r.json() : Promise.reject(r.status))
-    )).catch(status => {
-      if (status === 401) return null
-      setError('Could not load jobs. Check your connection and try again.')
-      return undefined
-    })
-    if (results === null) {
-      await supabaseBrowser.auth.signOut()
-      router.replace('/team-login')
-      return
-    }
-    if (results) setJobs(Object.fromEntries(results.map((r, i) => [i, r.jobs as Job[]])))
-  }, [router])
+  const load = useCallback(async () => {
+    try {
+      const [s, p, d] = await Promise.all([
+        staffApi<Summary>('/api/staff/summary'),
+        staffApi<JobPage>('/api/staff/jobs?type=pickup&scope=today'),
+        staffApi<JobPage>('/api/staff/jobs?type=delivery&scope=today'),
+      ])
+      setSum(s); setError('')
+      const open = [...p.jobs, ...d.jobs].filter(j => j.due !== 'done' && j.due !== 'issue')
+      open.sort((a, b) => a.time_minutes - b.time_minutes)
+      setNext(open[0] ?? null)
+    } catch (e) { setError(handleError(e)) }
+  }, [handleError])
 
   useEffect(() => {
-    supabaseBrowser.auth.getSession().then(({ data }) => {
-      if (!data.session) { router.replace('/team-login'); return }
-      setToken(data.session.access_token)
-      load(data.session.access_token)
-    })
-  }, [load, router])
+    load()
+    const t = setInterval(load, 60_000)
+    const vis = () => { if (document.visibilityState === 'visible') load() }
+    document.addEventListener('visibilitychange', vis)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis) }
+  }, [load])
 
-  async function setStatus(job: Job, type: JobType, status: string) {
-    if (!token) return
-    setBusyId(job.id)
-    setError('')
-    const res = await fetch(`/api/staff/jobs/${job.id}/status`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, status }),
-    })
-    setBusyId(null)
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      setError(body.error ?? 'Update failed. Try again.')
-      return
-    }
-    await load(token)
-  }
+  if (error && !sum) return <ErrorBox message={error} onRetry={load} />
+  if (!sum) return <Spinner />
 
-  async function signOut() {
-    await supabaseBrowser.auth.signOut()
-    router.replace('/team-login')
-  }
-
-  const tab = TABS[active]
-  const list = jobs[active] ?? []
-  const steps = tab.type === 'pickup' ? PICKUP_STEPS : DELIVERY_STEPS
+  const cards: { label: string; value: number; sub?: string; href: string; tone: string }[] = [
+    { label: "Today's Pickups", value: sum.pickup.today_total, sub: `${sum.pickup.today_done} done`, href: `${J}?type=pickup&scope=today`, tone: 'text-[#0F2040]' },
+    { label: "Today's Deliveries", value: sum.delivery.today_total, sub: `${sum.delivery.today_done} done`, href: `${J}?type=delivery&scope=today`, tone: 'text-[#0F2040]' },
+    { label: "Tomorrow's Pickups", value: sum.pickup.tomorrow_total, href: `${J}?type=pickup&scope=tomorrow`, tone: 'text-[#0F2040]' },
+    { label: "Tomorrow's Deliveries", value: sum.delivery.tomorrow_total, href: `${J}?type=delivery&scope=tomorrow`, tone: 'text-[#0F2040]' },
+    { label: 'Pending Pickups', value: sum.pickup.pending, sub: 'today and earlier', href: `${J}?type=pickup&scope=pending`, tone: sum.pickup.pending ? 'text-[#FF6300]' : 'text-[#0F2040]' },
+    { label: 'Pending Deliveries', value: sum.delivery.pending, sub: 'today and earlier', href: `${J}?type=delivery&scope=pending`, tone: sum.delivery.pending ? 'text-[#FF6300]' : 'text-[#0F2040]' },
+    { label: 'Completed Pickups', value: sum.pickup.completed_today, sub: 'today', href: `${J}?type=pickup&scope=date&date=${sum.date}&status=pickup_completed`, tone: 'text-green-700' },
+    { label: 'Completed Deliveries', value: sum.delivery.completed_today, sub: 'today', href: `${J}?type=delivery&scope=date&date=${sum.date}&status=delivery_completed`, tone: 'text-green-700' },
+  ]
 
   return (
-    <main className="min-h-screen bg-[#F5F7FA] pb-10">
-      <header className="flex items-center justify-between bg-[#172334] px-4 py-4 text-white">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-orange-400">Bagdrop Field Team</p>
-          <p className="text-base font-bold">My jobs</p>
-        </div>
-        <button onClick={signOut} className="rounded-lg border border-white/20 px-3 py-2 text-sm font-semibold">Sign out</button>
-      </header>
-
-      <div className="grid grid-cols-2 gap-2 p-4">
-        {TABS.map((t, i) => (
-          <button key={t.label} onClick={() => setActive(i)}
-            className={`rounded-xl border p-3 text-left ${i === active ? 'border-orange-400 bg-orange-50' : 'border-[#E5EAF0] bg-white'}`}>
-            <p className="text-xs font-semibold text-[#758195]">{t.label}</p>
-            <p className="mt-1 text-2xl font-bold text-[#172334]">{jobs[i]?.length ?? '—'}</p>
-          </button>
-        ))}
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm text-gray-500">{fmtDate(sum.date)}</p>
+        <h1 className="text-2xl font-extrabold text-[#0F2040]">Hello, {staff.full_name.split(' ')[0]}</h1>
       </div>
 
-      {error && <p className="mx-4 mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <ErrorBox message={error} onRetry={load} />}
 
-      <section className="space-y-3 px-4">
-        {list.length === 0 && <p className="rounded-xl bg-white p-5 text-center text-sm text-[#758195]">No jobs here.</p>}
-        {list.map(job => {
-          const status = statusOf(job, tab.type)
-          const idx = status === null ? 0 : steps.indexOf(status)
-          const next = steps[idx + 1]
-          const address = tab.type === 'pickup' ? job.pickup_address : job.delivery_address
-          const city = tab.type === 'pickup' ? job.pickup_city : job.delivery_city
-          const time = tab.type === 'pickup' ? job.pickup_time : job.delivery_time
-          const fullAddress = [address, city].filter(Boolean).join(', ')
-          return (
-            <article key={job.id} className="rounded-2xl border border-[#E5EAF0] bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xl font-extrabold tracking-tight text-orange-600">{job.tracking_id}</p>
-                <span className="rounded-full bg-[#F5F7FA] px-2.5 py-1 text-xs font-semibold text-[#172334]">
-                  {job.total_bags ?? '—'} bags
-                </span>
-              </div>
-              <p className="mt-2 text-base font-bold text-[#172334]">{job.customer_name ?? 'Customer'}</p>
-              <p className="mt-1 text-sm font-semibold text-[#172334]">{time ?? 'Time not set'}</p>
-              <p className="mt-1 text-sm text-[#4A5568]">{fullAddress || 'Address not set'}</p>
-              {tab.type === 'pickup' && job.pickup_instructions && (
-                <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{job.pickup_instructions}</p>
-              )}
-              <p className="mt-3 text-sm">
-                Status: <span className="font-semibold text-[#172334]">{status ? LABEL[status] ?? status : 'Not started'}</span>
-              </p>
-
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {job.customer_phone && (
-                  <a href={`tel:${job.customer_phone}`} className="rounded-lg border border-[#E5EAF0] py-2.5 text-center text-sm font-semibold text-[#172334]">Call customer</a>
-                )}
-                {fullAddress && (
-                  <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`} target="_blank" rel="noopener noreferrer"
-                    className="rounded-lg border border-[#E5EAF0] py-2.5 text-center text-sm font-semibold text-[#172334]">Open in Maps</a>
-                )}
-              </div>
-
-              {next && (
-                <button disabled={busyId === job.id} onClick={() => setStatus(job, tab.type, next)}
-                  className="mt-3 w-full rounded-lg bg-orange-500 py-3 text-base font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60">
-                  {busyId === job.id ? 'Saving…' : `Mark: ${LABEL[next]}`}
-                </button>
-              )}
-              {status !== null && !status.endsWith('completed') && (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button disabled={busyId === job.id} onClick={() => setStatus(job, tab.type, tab.type === 'pickup' ? 'pickup_failed' : 'delivery_failed')}
-                    className="rounded-lg border border-red-200 py-2.5 text-sm font-semibold text-red-600">Failed</button>
-                  <button disabled={busyId === job.id} onClick={() => setStatus(job, tab.type, 'rescheduled_issue')}
-                    className="rounded-lg border border-amber-200 py-2.5 text-sm font-semibold text-amber-700">Reschedule / issue</button>
-                </div>
-              )}
-            </article>
-          )
-        })}
+      <section>
+        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-500">Next up today</h2>
+        {next
+          ? <JobCard job={next} />
+          : <div className="rounded-2xl bg-white p-5 text-center text-sm text-gray-600 shadow-sm">Nothing waiting for you right now. 🎉</div>}
       </section>
-    </main>
+
+      <section className="grid grid-cols-2 gap-3">
+        {cards.map(c => (
+          <Link key={c.label} href={c.href} className="rounded-2xl bg-white p-4 shadow-sm active:scale-[0.98]">
+            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{c.label}</p>
+            <p className={`mt-1 text-4xl font-extrabold ${c.tone}`}>{c.value}</p>
+            {c.sub && <p className="text-xs text-gray-500">{c.sub}</p>}
+          </Link>
+        ))}
+      </section>
+    </div>
   )
 }
