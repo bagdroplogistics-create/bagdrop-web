@@ -1,17 +1,18 @@
 'use client'
-// BAGDROP — Field job lists: today / tomorrow / pending / completed / all / one date / one location.
+// BAGDROP — Field task lists: today / tomorrow / pending / completed / all / one date / one location.
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { staffApi } from '@/lib/staff-client'
 import { useStaff } from '@/components/staff/StaffShell'
-import { ErrorBox, Spinner, fmtDate } from '@/components/staff/ui'
-import JobCard from '@/components/staff/JobCard'
+import { Search } from 'lucide-react'
+import { ErrorBox, Spinner, card, fmtDate } from '@/components/staff/ui'
+import TaskRow from '@/components/staff/TaskRow'
 import { LABEL, JOB } from '@/lib/staff-jobs'
 import type { JobPage } from '@/lib/field-ops'
 
 const TITLE: Record<string, string> = {
-  today: 'Today', tomorrow: 'Tomorrow', pending: 'Pending', completed: 'Completed (last 14 days)', all: 'All my assigned', date: '',
+  today: "Today's", tomorrow: "Tomorrow's", pending: 'Pending', completed: 'Completed', all: 'All my', date: '',
 }
 
 function JobsInner() {
@@ -50,64 +51,81 @@ function JobsInner() {
   }, [load])
 
   const noun = JOB[type].noun
-  const title = scope === 'date' ? `${noun}s · ${fmtDate(date)}` : `${TITLE[scope] ?? ''} ${noun.toLowerCase()}s`.trim()
-  const switcher = scope === 'all' || scope === 'completed'
+  const plural = JOB[type].plural
+  const title = scope === 'date' ? `${plural} · ${fmtDate(date)}` : `${TITLE[scope] ?? ''} ${plural.toLowerCase()}`.trim()
   const statuses = JOB[type].steps.concat([JOB[type].failed, 'rescheduled_issue'])
 
+  const chips: { scope: string; label: string }[] = [
+    { scope: 'today', label: 'Today' }, { scope: 'tomorrow', label: 'Tomorrow' },
+    { scope: 'pending', label: 'Pending' }, { scope: 'completed', label: 'Done' },
+  ]
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#0F2040]">{title}</h1>
-        {city && <p className="text-sm text-gray-500">Location filter on · <Link className="font-semibold text-[#FF6300]" href={qs({ city: '' })}>show all locations</Link></p>}
+        <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+        {scope === 'completed' && <p className="text-[13px] text-slate-500">Last 14 days</p>}
+        {city && <p className="text-[13px] text-slate-500">One city only · <Link className="font-semibold text-[#FF6300]" href={qs({ city: '' })}>show all cities</Link></p>}
       </div>
 
-      {switcher && (
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 shadow-sm">
-          {(['pickup', 'delivery'] as const).map(t => (
-            <Link key={t} href={qs({ type: t, page: '' })}
-              className={`rounded-lg py-2.5 text-center text-sm font-bold ${type === t ? 'bg-[#0F2040] text-white' : 'text-gray-600'}`}>
-              {JOB[t].noun}s
-            </Link>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-2 rounded-xl bg-slate-200 p-1">
+        {(['pickup', 'delivery'] as const).map(t => (
+          <Link key={t} href={qs({ type: t, page: '', status: '' })} aria-current={type === t ? 'page' : undefined}
+            className={`flex h-10 items-center justify-center rounded-[9px] text-sm ${type === t ? 'bg-white font-bold text-[#0B1426] shadow-sm' : 'font-semibold text-slate-600'}`}>
+            {JOB[t].plural}
+          </Link>
+        ))}
+      </div>
 
-      <form onSubmit={e => { e.preventDefault(); router.push(qs({ q: q.trim(), page: '' })) }} className="flex gap-2">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search booking ID, name or address"
-          className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-base focus:border-[#FF6300] focus:outline-none" />
-        <button className="rounded-xl bg-[#0F2040] px-5 text-sm font-bold text-white">Search</button>
+      <div className="flex gap-2 overflow-x-auto">
+        {chips.map(c => {
+          const on = scope === c.scope
+          return (
+            <Link key={c.scope} href={qs({ scope: c.scope, page: '', date: '', status: '' })}
+              className={`flex h-9 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold ${on ? 'border-[#0B1426] bg-[#0B1426] text-white' : 'border-slate-300 bg-white text-[#0B1426]'}`}>
+              {c.label}
+            </Link>
+          )
+        })}
+      </div>
+
+      <form onSubmit={e => { e.preventDefault(); router.push(qs({ q: q.trim(), page: '' })) }}
+        className="flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 focus-within:border-[#FF6300]">
+        <Search size={18} className="text-slate-500" aria-hidden="true" />
+        <input value={q} onChange={e => setQ(e.target.value)} aria-label="Search" placeholder="Search booking ID, name or address"
+          className="min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
       </form>
 
-      <div className="flex flex-wrap gap-2">
-        {(scope === 'all' || scope === 'date' || scope === 'pending') && (
-          <select value={status} onChange={e => router.push(qs({ status: e.target.value, page: '' }))}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold">
+      {(scope === 'all' || scope === 'date' || scope === 'pending') && (
+        <div className="flex flex-wrap gap-2">
+          <select value={status} onChange={e => router.push(qs({ status: e.target.value, page: '' }))} aria-label="Status"
+            className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold">
             <option value="">All statuses</option>
-            {statuses.map(s => <option key={s} value={s}>{LABEL[s]}</option>)}
+            {statuses.map(s => <option key={s} value={s}>{s === 'assigned' ? 'To do' : LABEL[s]}</option>)}
           </select>
-        )}
-        {scope === 'date' && (
-          <input type="date" value={date} onChange={e => e.target.value && router.push(qs({ date: e.target.value, page: '' }))}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold" />
-        )}
-      </div>
+          {scope === 'date' && (
+            <input type="date" value={date} aria-label="Date" onChange={e => e.target.value && router.push(qs({ date: e.target.value, page: '' }))}
+              className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold" />
+          )}
+        </div>
+      )}
 
       {error && <ErrorBox message={error} onRetry={load} />}
       {!data && !error && <Spinner />}
       {data && data.jobs.length === 0 && (
-        <div className="rounded-2xl bg-white p-8 text-center text-sm text-gray-600 shadow-sm">No {noun.toLowerCase()}s here.</div>
+        <div className={`${card} p-8 text-center text-sm text-slate-600`}>No {plural.toLowerCase()} here.</div>
       )}
-      {data && (
+      {data && data.jobs.length > 0 && (
         <>
-          <p className="text-xs font-semibold text-gray-500">{data.total} job{data.total === 1 ? '' : 's'} · earliest first</p>
-          <div className="space-y-3">{data.jobs.map(j => <JobCard key={j.id} job={j} showDate={scope !== 'today' && scope !== 'tomorrow' && scope !== 'date'} />)}</div>
+          <p className="text-xs font-semibold text-slate-500">{data.total} {data.total === 1 ? noun.toLowerCase() : plural.toLowerCase()} · earliest first</p>
+          <div className="space-y-2">{data.jobs.map(j => <TaskRow key={j.id} job={j} showDate={scope !== 'today' && scope !== 'tomorrow' && scope !== 'date'} />)}</div>
           {data.pages > 1 && (
             <div className="flex items-center justify-between pt-2">
               <Link aria-disabled={data.page <= 1} href={qs({ page: String(data.page - 1) })}
-                className={`rounded-xl bg-white px-5 py-3 text-sm font-bold shadow-sm ${data.page <= 1 ? 'pointer-events-none opacity-40' : ''}`}>← Prev</Link>
-              <span className="text-sm text-gray-500">Page {data.page} of {data.pages}</span>
+                className={`flex h-11 items-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold ${data.page <= 1 ? 'pointer-events-none opacity-40' : ''}`}>Previous</Link>
+              <span className="text-sm text-slate-500">Page {data.page} of {data.pages}</span>
               <Link aria-disabled={data.page >= data.pages} href={qs({ page: String(data.page + 1) })}
-                className={`rounded-xl bg-white px-5 py-3 text-sm font-bold shadow-sm ${data.page >= data.pages ? 'pointer-events-none opacity-40' : ''}`}>Next →</Link>
+                className={`flex h-11 items-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold ${data.page >= data.pages ? 'pointer-events-none opacity-40' : ''}`}>Next</Link>
             </div>
           )}
         </>

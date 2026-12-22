@@ -1,21 +1,26 @@
 'use client'
-// BAGDROP — Field Team dashboard: what do I need to do today? Real counts, one tap to the list.
-import { useCallback, useEffect, useState } from 'react'
+// BAGDROP — Field team: Today. What do I do next? Real counts, one tap to each list.
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { staffApi } from '@/lib/staff-client'
 import { useStaff } from '@/components/staff/StaffShell'
-import { ErrorBox, Spinner, fmtDate } from '@/components/staff/ui'
+import { ErrorBox, Eyebrow, Spinner, card, fmtDate } from '@/components/staff/ui'
 import JobCard from '@/components/staff/JobCard'
-import type { Summary } from '@/lib/field-ops'
-import type { JobPage } from '@/lib/field-ops'
-import type { StaffJob } from '@/lib/staff-jobs'
+import TaskRow from '@/components/staff/TaskRow'
+import { istNowMinutes, type StaffJob } from '@/lib/staff-jobs'
+import type { Summary, JobPage } from '@/lib/field-ops'
 
 const J = '/team-dashboard/jobs'
 
-export default function DashboardPage() {
+function greeting(): string {
+  const m = istNowMinutes()
+  return m < 12 * 60 ? 'Good morning' : m < 17 * 60 ? 'Good afternoon' : 'Good evening'
+}
+
+export default function TodayPage() {
   const { staff, handleError } = useStaff()
   const [sum, setSum] = useState<Summary | null>(null)
-  const [next, setNext] = useState<StaffJob | null>(null)
+  const [open, setOpen] = useState<StaffJob[]>([])
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
@@ -26,9 +31,9 @@ export default function DashboardPage() {
         staffApi<JobPage>('/api/staff/jobs?type=delivery&scope=today'),
       ])
       setSum(s); setError('')
-      const open = [...p.jobs, ...d.jobs].filter(j => j.due !== 'done' && j.due !== 'issue')
-      open.sort((a, b) => a.time_minutes - b.time_minutes)
-      setNext(open[0] ?? null)
+      const list = [...p.jobs, ...d.jobs].filter(j => j.due !== 'done' && j.due !== 'issue')
+      list.sort((a, b) => a.time_minutes - b.time_minutes)
+      setOpen(list)
     } catch (e) { setError(handleError(e)) }
   }, [handleError])
 
@@ -43,41 +48,65 @@ export default function DashboardPage() {
   if (error && !sum) return <ErrorBox message={error} onRetry={load} />
   if (!sum) return <Spinner />
 
-  const cards: { label: string; value: number; sub?: string; href: string; tone: string }[] = [
-    { label: "Today's Pickups", value: sum.pickup.today_total, sub: `${sum.pickup.today_done} done`, href: `${J}?type=pickup&scope=today`, tone: 'text-[#0F2040]' },
-    { label: "Today's Deliveries", value: sum.delivery.today_total, sub: `${sum.delivery.today_done} done`, href: `${J}?type=delivery&scope=today`, tone: 'text-[#0F2040]' },
-    { label: "Tomorrow's Pickups", value: sum.pickup.tomorrow_total, href: `${J}?type=pickup&scope=tomorrow`, tone: 'text-[#0F2040]' },
-    { label: "Tomorrow's Deliveries", value: sum.delivery.tomorrow_total, href: `${J}?type=delivery&scope=tomorrow`, tone: 'text-[#0F2040]' },
-    { label: 'Pending Pickups', value: sum.pickup.pending, sub: 'today and earlier', href: `${J}?type=pickup&scope=pending`, tone: sum.pickup.pending ? 'text-[#FF6300]' : 'text-[#0F2040]' },
-    { label: 'Pending Deliveries', value: sum.delivery.pending, sub: 'today and earlier', href: `${J}?type=delivery&scope=pending`, tone: sum.delivery.pending ? 'text-[#FF6300]' : 'text-[#0F2040]' },
-    { label: 'Completed Pickups', value: sum.pickup.completed_today, sub: 'today', href: `${J}?type=pickup&scope=date&date=${sum.date}&status=pickup_completed`, tone: 'text-green-700' },
-    { label: 'Completed Deliveries', value: sum.delivery.completed_today, sub: 'today', href: `${J}?type=delivery&scope=date&date=${sum.date}&status=delivery_completed`, tone: 'text-green-700' },
-  ]
+  const todayTotal = sum.pickup.today_total + sum.delivery.today_total
+  const todayDone = sum.pickup.today_done + sum.delivery.today_done
+  const pendingOlder = Math.max(0, sum.pickup.pending + sum.delivery.pending - (todayTotal - todayDone))
+  const [next, ...later] = open
+  const first = staff.full_name.split(' ')[0]
+
+  const tile = (label: string, value: ReactNode, href: string) => (
+    <Link href={href} className={`${card} p-3 active:bg-slate-50`}>
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
+      <p className="mt-1 text-[26px] font-extrabold leading-none tracking-tight">{value}</p>
+    </Link>
+  )
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <p className="text-sm text-gray-500">{fmtDate(sum.date)}</p>
-        <h1 className="text-2xl font-extrabold text-[#0F2040]">Hello, {staff.full_name.split(' ')[0]}</h1>
+        <p className="text-[13px] text-slate-500">{fmtDate(sum.date)}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight">{greeting()}, {first}</h1>
       </div>
 
       {error && <ErrorBox message={error} onRetry={load} />}
 
-      <section>
-        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-500">Next up today</h2>
-        {next
-          ? <JobCard job={next} />
-          : <div className="rounded-2xl bg-white p-5 text-center text-sm text-gray-600 shadow-sm">Nothing waiting for you right now. 🎉</div>}
+      <section className="grid grid-cols-3 gap-2">
+        {tile('Pickups', sum.pickup.today_total, `${J}?type=pickup&scope=today`)}
+        {tile('Deliveries', sum.delivery.today_total, `${J}?type=delivery&scope=today`)}
+        {tile('Done', <><span className="text-green-700">{todayDone}</span><span className="text-sm font-semibold text-slate-500"> / {todayTotal}</span></>, `${J}?type=pickup&scope=completed`)}
       </section>
 
-      <section className="grid grid-cols-2 gap-3">
-        {cards.map(c => (
-          <Link key={c.label} href={c.href} className="rounded-2xl bg-white p-4 shadow-sm active:scale-[0.98]">
-            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">{c.label}</p>
-            <p className={`mt-1 text-4xl font-extrabold ${c.tone}`}>{c.value}</p>
-            {c.sub && <p className="text-xs text-gray-500">{c.sub}</p>}
-          </Link>
-        ))}
+      {pendingOlder > 0 && (
+        <Link href={`${J}?type=${sum.pickup.pending ? 'pickup' : 'delivery'}&scope=pending`}
+          className="flex items-center justify-between rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+          <span>{pendingOlder} from earlier days still open</span><span aria-hidden="true">View</span>
+        </Link>
+      )}
+
+      <section className="space-y-2">
+        <Eyebrow>Next</Eyebrow>
+        {next
+          ? <JobCard job={next} />
+          : <div className={`${card} p-6 text-center text-sm text-slate-600`}>Nothing waiting for you right now.</div>}
+      </section>
+
+      {later.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex items-baseline justify-between">
+            <Eyebrow>Later today</Eyebrow>
+            <Link href={`${J}?type=pickup&scope=today`} className="text-[13px] font-semibold text-[#FF6300]">All moves</Link>
+          </div>
+          {later.map(j => <TaskRow key={`${j.job_type}-${j.id}`} job={j} showType />)}
+        </section>
+      )}
+
+      <section className="grid grid-cols-2 gap-2">
+        <Link href={`${J}?type=pickup&scope=tomorrow`} className={`${card} flex items-center justify-between p-3 text-sm font-semibold`}>
+          <span>Tomorrow&apos;s pickups</span><span className="text-lg font-extrabold">{sum.pickup.tomorrow_total}</span>
+        </Link>
+        <Link href={`${J}?type=delivery&scope=tomorrow`} className={`${card} flex items-center justify-between p-3 text-sm font-semibold`}>
+          <span>Tomorrow&apos;s deliveries</span><span className="text-lg font-extrabold">{sum.delivery.tomorrow_total}</span>
+        </Link>
       </section>
     </div>
   )

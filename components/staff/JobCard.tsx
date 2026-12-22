@@ -1,120 +1,77 @@
 'use client'
-// BAGDROP — one pickup / delivery job as a mobile card.
-// Answers at a glance: what job, where, when, how many bags, status, what next.
-import { useState } from 'react'
+// BAGDROP — the next pickup / delivery as a large card (Today screen).
+// What, where, when, how many bags, and one main button.
 import Link from 'next/link'
-import { staffApi } from '@/lib/staff-client'
-import { mapsUrl, telUrl, nextOptions, LABEL, type StaffJob } from '@/lib/staff-jobs'
+import { Navigation, Phone } from 'lucide-react'
+import { mapsUrl, telUrl, type StaffJob } from '@/lib/staff-jobs'
 import { StatusBadge, DueBadge, fmtDate } from './ui'
 
-function LegBlock({ label, leg, active, tone }: { label: string; leg: StaffJob['pickup']; active: boolean; tone: string }) {
+function Stop({ label, date, time, place, first }: { label: string; date: string | null; time: string | null; place: string; first: boolean }) {
   return (
-    <div className={`rounded-xl border p-3 ${active ? 'border-[#FF6300] bg-orange-50' : 'border-gray-200 bg-gray-50'}`}>
-      <div className="flex items-center justify-between">
-        <span className={`text-xs font-extrabold tracking-wide ${tone}`}>{label}</span>
-        <span className="text-xs font-bold text-gray-700">{leg.date ? fmtDate(leg.date) : 'Date not set'}{leg.time ? ` · ${leg.time}` : ''}</span>
+    <div className="flex gap-3">
+      <div className="flex flex-col items-center pt-1">
+        <span className={`h-2.5 w-2.5 rounded-full ${first ? 'bg-[#FF6300]' : 'border-2 border-[#0B1426]'}`} />
+        {first && <span className="my-1 w-0.5 flex-1 bg-[#EAEAEA]" />}
       </div>
-      <p className="mt-1 text-sm leading-snug text-gray-800">
-        {leg.address ?? <span className="font-semibold text-red-600">Address missing</span>}
-        {leg.city && <span className="font-semibold"> · {leg.city}</span>}
-      </p>
+      <div className={`min-w-0 flex-1 ${first ? 'pb-3' : ''}`}>
+        <p className="text-xs font-semibold text-slate-500">{label}{date ? ` · ${fmtDate(date)}` : ''}{time ? ` · ${time}` : ''}</p>
+        <p className="text-[15px] font-semibold leading-snug">{place}</p>
+      </div>
     </div>
   )
 }
 
-const PROGRESS = [
-  { key: 'picked_up', label: 'Picked Up' },
-  { key: 'in_transit', label: 'In Transit' },
-  { key: 'out_for_delivery', label: 'Out for Delivery' },
-  { key: 'delivered', label: 'Delivered' },
-] as const
-const ORDER = ['confirmed', 'indemnity_bond_sent', 'indemnity_bond_signed', 'invoice_generated', 'invoice_sent', 'pickup_scheduled', 'picked_up', 'in_transit', 'out_for_delivery', 'driver_details_shared', 'delivered', 'trip_created', 'completed']
+const place = (leg: StaffJob['pickup']) => leg.address ? `${leg.address}${leg.city && !leg.address.toLowerCase().includes(leg.city.toLowerCase()) ? `, ${leg.city}` : ''}` : (leg.city ?? 'Address missing')
 
-export default function JobCard({ job, showDate = false }: { job: StaffJob; showDate?: boolean }) {
-  const [bstatus, setBstatus] = useState(job.booking_status)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [err, setErr] = useState('')
-  const reached = ORDER.indexOf(bstatus ?? '')
-  async function setProgress(key: string, label: string) {
-    if (!window.confirm(`Mark this booking as "${label}"?`)) return
-    setBusy(key); setErr('')
-    try {
-      await staffApi(`/api/staff/jobs/${job.id}/progress`, { method: 'POST', json: { status: key } })
-      setBstatus(key)
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not update.') }
-    finally { setBusy(null) }
-  }
+export default function JobCard({ job }: { job: StaffJob; showDate?: boolean }) {
   const maps = mapsUrl(job.address, job.city)
   const tel = telUrl(job.customer_phone)
-  const next = nextOptions(job.job_type, job.job_status).forward[0]
-  const ring = job.due === 'overdue' ? 'border-red-400' : job.due === 'due_soon' ? 'border-amber-400' : job.due === 'issue' ? 'border-purple-300' : 'border-transparent'
   const detail = `/team-dashboard/job/${job.id}?type=${job.job_type}`
+  const isPickup = job.job_type === 'pickup'
 
   return (
-    <article className={`rounded-2xl border-2 bg-white p-4 shadow-sm ${ring} ${job.due === 'done' ? 'opacity-75' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-mono text-lg font-extrabold tracking-wide text-[#0F2040]">{job.tracking_id ?? 'No ID'}</p>
-          <p className="mt-0.5 text-base font-semibold">{job.customer_name || 'Customer'}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-xl font-extrabold text-[#FF6300]">{job.time ?? 'No time'}</p>
-          {(showDate || !job.date) && <p className="text-xs font-semibold text-gray-500">{fmtDate(job.date)}</p>}
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <StatusBadge status={job.job_status} />
-        {job.assignee === 'unassigned' && <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800">UNASSIGNED</span>}
-        {job.assignee === 'other' && <span className="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-bold text-gray-700">SOMEONE ELSE'S</span>}
-        <DueBadge due={job.due} />
-        <span className="rounded-full bg-[#0F2040] px-2.5 py-1 text-xs font-bold text-white">
-          {job.bags ?? '?'} bag{job.bags === 1 ? '' : 's'}
+    <article className="overflow-hidden rounded-2xl border border-[#EAEAEA] bg-white shadow-[0_4px_16px_rgba(8,15,30,0.06)]">
+      <div className="flex items-center justify-between bg-[#0B1426] px-4 py-2.5 text-white">
+        <span className="text-xs font-bold uppercase tracking-[0.1em]">{isPickup ? 'Pickup' : 'Delivery'}</span>
+        <span className="flex items-center gap-2">
+          {job.assignee === 'unassigned' && <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold">Not assigned</span>}
+          <DueBadge due={job.due} />
         </span>
       </div>
-
-      <div className="mt-3 space-y-2">
-        <LegBlock label="PICKUP" leg={job.pickup} active={job.job_type === 'pickup'} tone="text-blue-700" />
-        <LegBlock label="DELIVERY" leg={job.delivery} active={job.job_type === 'delivery'} tone="text-green-700" />
-      </div>
-      {job.instructions && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Note: {job.instructions}</p>}
-
-      {job.flags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {job.flags.map(f => <span key={f} className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">⚠ {f}</span>)}
+      <div className="space-y-3.5 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-[family-name:var(--font-geist-mono)] text-[13px] text-slate-500">{job.tracking_id ?? 'No ID'}</p>
+            <p className="truncate text-lg font-bold">{job.customer_name || 'Customer'}</p>
+            {!(job.assignee === 'unassigned' && job.job_status === 'assigned') && <div className="mt-1"><StatusBadge status={job.job_status} /></div>}
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-2xl font-extrabold tracking-tight text-[#FF6300]">{job.time ?? 'No time'}</p>
+            <p className="text-xs font-semibold text-slate-500">{job.bags ?? '?'} bag{job.bags === 1 ? '' : 's'}</p>
+          </div>
         </div>
-      )}
 
-      {job.quote_total !== null && (
-        <p className="mt-3 text-sm font-bold text-[#0F2040]">Quotation: ₹{Math.round(job.quote_total).toLocaleString('en-IN')}</p>
-      )}
+        <div>
+          <Stop first label={isPickup ? 'Pick up from' : 'Collected from'} date={isPickup ? null : job.pickup.date} time={null} place={place(job.pickup)} />
+          <Stop first={false} label="Deliver to" date={isPickup ? job.delivery.date : null} time={null} place={place(job.delivery)} />
+        </div>
+        {job.instructions && <p className="rounded-xl bg-amber-50 p-2.5 text-[13px] text-amber-900">Note: {job.instructions}</p>}
+        {job.flags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {job.flags.map(f => <span key={f} className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">{f}</span>)}
+          </div>
+        )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs font-bold">
-        {PROGRESS.map(p => {
-          const idx = ORDER.indexOf(p.key)
-          const done = reached >= idx
-          const isNext = !done && reached < idx
-          return (
-            <button key={p.key} type="button" disabled={done || busy !== null || !isNext}
-              onClick={() => setProgress(p.key, p.label)}
-              className={`rounded-xl py-2.5 ${done ? 'bg-green-100 text-green-800' : 'bg-[#0F2040] text-white disabled:opacity-60'}`}>
-              {busy === p.key ? 'Saving…' : done ? `✓ ${p.label}` : p.label}
-            </button>
-          )
-        })}
-      </div>
-      {err && <p role="alert" className="mt-1 text-xs font-medium text-red-600">{err}</p>}
-
-      <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm font-bold">
-        {tel ? <a href={tel} className="rounded-xl bg-green-600 py-3 text-white">Call</a> : <span className="rounded-xl bg-gray-100 py-3 text-gray-400">No phone</span>}
-        {maps ? <a href={maps} target="_blank" rel="noreferrer" className="rounded-xl bg-blue-600 py-3 text-white">Map</a> : <span className="rounded-xl bg-gray-100 py-3 text-gray-400">No address</span>}
-        <Link href={detail} className="rounded-xl bg-[#FF6300] py-3 text-white">
-          {job.due === 'done' || job.due === 'issue' ? 'Details' : next ? 'Update' : 'Details'}
+        <div className="grid grid-cols-2 gap-2 text-[15px] font-semibold">
+          {tel ? <a href={tel} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300"><Phone size={18} aria-hidden="true" />Call</a>
+            : <span className="flex h-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">No phone</span>}
+          {maps ? <a href={maps} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300"><Navigation size={18} aria-hidden="true" />Navigate</a>
+            : <span className="flex h-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">No address</span>}
+        </div>
+        <Link href={detail} className="flex h-[52px] items-center justify-center rounded-xl bg-[#FF6300] text-base font-bold text-white shadow-[0_6px_16px_rgba(255,99,0,0.3)] active:translate-y-px">
+          {job.due === 'done' || job.due === 'issue' ? 'View details' : isPickup ? 'Open pickup' : 'Open delivery'}
         </Link>
       </div>
-      {next && job.due !== 'done' && job.due !== 'issue' && (
-        <p className="mt-2 text-center text-xs text-gray-500">Next: {LABEL[next]}</p>
-      )}
     </article>
   )
 }

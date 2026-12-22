@@ -49,7 +49,7 @@ export default function TeamLoginPage() {
 
         <form onSubmit={submit} className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
           <h1 className="text-2xl font-bold text-[#0F2040]">Sign in</h1>
-          <p className="mt-1 text-sm text-gray-500">Use your own username and password to see your pickup and delivery jobs.</p>
+          <p className="mt-1 text-sm text-gray-500">Use your own username and password to see your pickups and deliveries.</p>
 
           <label className="mt-6 block text-sm font-semibold text-[#111827]">
             Username
