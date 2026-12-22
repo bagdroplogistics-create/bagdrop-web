@@ -873,11 +873,12 @@ async function handleCreateLead(req: NextRequest): Promise<NextResponse> {
   }
 
   await Promise.allSettled([
-    sendInquiryNotification(inquiryData),
+    // Test Mode inquiries never ping info@/aditya@ or the internal ops WhatsApp numbers.
+    lead.is_test ? Promise.resolve() : sendInquiryNotification(inquiryData),
     // Internal ops WhatsApp ping — mirrors the admin email above via the
     // Meta-approved "new_inquiry_notification" template. See
     // lib/new-inquiry-notification.ts.
-    sendNewInquiryWhatsApp(inquiryData),
+    lead.is_test ? Promise.resolve() : sendNewInquiryWhatsApp(inquiryData),
     // Customer acknowledgment (email + WhatsApp) — covers manual creation,
     // the admin mobile app, and any partner/API integration that creates
     // leads through this endpoint. See lib/lead-acknowledgment.ts.

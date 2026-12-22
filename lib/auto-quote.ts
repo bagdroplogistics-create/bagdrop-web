@@ -77,7 +77,8 @@ async function maybeAutoSendKnownRouteQuote(leadId: string): Promise<void> {
       .eq('id', leadId).maybeSingle()
     if (!lead?.booking_id) return
     const bags = Number(lead.bags_count ?? 0)
-    const ok = lead.source === 'website-booking' && !lead.is_test && !lead.quote_needs_review
+    // Website /book leads are stored with source 'website' (mobile app = 'mobile-app', which is never auto-sent).
+    const ok = (lead.source === 'website' || lead.source === 'website-booking') &&!lead.is_test && !lead.quote_needs_review
       && Number(lead.quote_total ?? 0) > 0 && bags >= 1 && bags <= maxBags && (lead.email || lead.phone)
     if (!ok) { console.log(`[AutoQuote] Lead ${leadId} — not eligible for auto-send; left for manual send`); return }
     // Price-table safety: the route must have a real base price, and 3+ bags are only auto-sent when the route has an
