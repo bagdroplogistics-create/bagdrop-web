@@ -27,6 +27,8 @@ export default function QuoteDetail() {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [waBusy, setWaBusy] = useState(false)
+  const [waResult, setWaResult] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(async () => {
     if (!adminKey || !leadId) return
@@ -98,6 +100,34 @@ export default function QuoteDetail() {
       setError(e instanceof Error ? e.message : 'Could not generate the PDF.')
     } finally {
       setDownloading(false)
+    }
+  }
+
+  // Same server route as the website's "Send / Resend Quote on WhatsApp".
+  // The server sends the approved quote template from the business number
+  // (6357115711), with the quote PDF. Nothing is sent from this phone, and
+  // there is no WhatsApp Web fallback.
+  async function handleSendWhatsApp(resend: boolean) {
+    if (!adminKey || !lead?.booking_id || waBusy) return
+    setWaBusy(true); setWaResult(null)
+    try {
+      const res = await updateBooking(
+        adminKey,
+        lead.booking_id,
+        resend ? { status: 'quote_sent', resend_whatsapp: true } : { status: 'quote_sent' },
+      )
+      const wa = res.whatsapp
+      if (wa?.attempted && !wa.success) {
+        setWaResult({ ok: false, text: wa.error ?? 'The WhatsApp quote could not be sent.' })
+      } else if (wa?.notice) {
+        setWaResult({ ok: false, text: wa.notice })
+      } else {
+        setWaResult({ ok: true, text: resend ? 'Quote re-sent on WhatsApp.' : 'Quote sent on WhatsApp.' })
+      }
+    } catch (e) {
+      setWaResult({ ok: false, text: e instanceof Error ? e.message : 'Could not send the WhatsApp quote.' })
+    } finally {
+      setWaBusy(false)
     }
   }
 
@@ -192,6 +222,26 @@ export default function QuoteDetail() {
       <View style={{ marginTop: 8, marginBottom: 24 }}>
         <Button label="Edit Quote" onPress={() => router.push(`/quotes/new?leadId=${lead.id}&edit=true`)} />
         <View style={{ height: 10 }} />
+        {lead.booking_id ? (
+          <>
+            <Button
+              label={waBusy ? 'Sending on WhatsApp…' : 'Send Quote on WhatsApp'}
+              onPress={() => handleSendWhatsApp(false)}
+              loading={waBusy}
+            />
+            <View style={{ height: 10 }} />
+            <Button
+              label="Resend on WhatsApp"
+              variant="outline"
+              onPress={() => handleSendWhatsApp(true)}
+              disabled={waBusy}
+            />
+            {waResult ? (
+              <Text style={[styles.resultText, { color: waResult.ok ? '#15803d' : '#b91c1c' }]}>{waResult.text}</Text>
+            ) : null}
+            <View style={{ height: 10 }} />
+          </>
+        ) : null}
         {lead.booking_id && lead.email ? (
           <>
             <Button
@@ -228,4 +278,5 @@ const styles = StyleSheet.create({
   badge: { borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6 },
   badgeText: { ...type.caption, fontWeight: '700' },
   errorText: { ...type.small, color: colors.error, textAlign: 'center', marginVertical: 8 },
+  resultText: { ...type.small, textAlign: 'center', marginTop: 8 },
 })

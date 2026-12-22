@@ -247,6 +247,7 @@ export interface BookingPatch {
   // mirrors doSendQuote() in app/(admin)/admin/quotes/view/[lead_id]/
   // page.tsx exactly (same PATCH /api/admin/bookings/[id] call).
   send_quote_email?: boolean
+  resend_whatsapp?: boolean
   // "Admin Approve — Pay Later" (VIP bypass). Must be sent this way, NOT
   // as a raw payment_status: 'approved_pending' — the backend
   // (app/api/admin/bookings/[id]/route.ts) only enforces its admin-only
@@ -268,8 +269,10 @@ export interface BookingPatch {
   mark_historical?: boolean
 }
 
+export interface WhatsAppSendResult { attempted: boolean; success: boolean; error?: string; notice?: string }
+
 export function updateBooking(key: string, id: string, patch: BookingPatch) {
-  return adminRequest<{ booking: AdminBooking }>(key, `/api/admin/bookings/${id}`, {
+  return adminRequest<{ booking: AdminBooking; whatsapp?: WhatsAppSendResult }>(key, `/api/admin/bookings/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
   })
