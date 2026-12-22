@@ -7,6 +7,7 @@
     { "source": "/team-dashboard/:path*", "destination": "https://www.bagdrop.co/team-dashboard/:path*" },
     { "source": "/api/staff/:path*", "destination": "https://www.bagdrop.co/api/staff/:path*" },
     { "source": "/_next/:path*", "destination": "https://www.bagdrop.co/_next/:path*" },
+    { "source": "/images/bagdrop-logo-full.png", "destination": "https://www.bagdrop.co/images/bagdrop-logo-full.png" },
     { "source": "/images/logo-icon.png", "destination": "https://www.bagdrop.co/images/logo-icon.png" },
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
   ]

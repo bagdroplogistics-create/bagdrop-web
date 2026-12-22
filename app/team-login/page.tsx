@@ -43,8 +43,7 @@ export default function TeamLoginPage() {
       <div className="mx-auto flex max-w-md flex-col">
         <div className="mt-14 flex flex-col items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo-icon.png" alt="Bagdrop" className="h-28 w-auto" />
-          <p className="mt-3 text-sm font-semibold text-[#0F2040]">Field Team</p>
+          <img src="/images/bagdrop-logo-full.png" alt="Bagdrop" className="h-48 w-auto" />
         </div>
 
         <form onSubmit={submit} className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
@@ -79,7 +78,7 @@ export default function TeamLoginPage() {
           <p className="mt-4 text-center text-xs text-gray-500">Forgot your password? Ask your supervisor to reset it.</p>
         </form>
 
-        <p className="mt-8 text-center text-xs text-gray-500">Bagdrop Field Team · Authorised staff only</p>
+        <p className="mt-8 text-center text-xs text-gray-500">Bagdrop · Authorised personnel only</p>
       </div>
     </main>
   )
