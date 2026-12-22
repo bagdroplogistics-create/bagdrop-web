@@ -27,6 +27,8 @@ export default function JobCard({ job, showDate = false }: { job: StaffJob; show
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusBadge status={job.job_status} />
+        {job.assignee === 'unassigned' && <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800">UNASSIGNED</span>}
+        {job.assignee === 'other' && <span className="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-bold text-gray-700">SOMEONE ELSE'S</span>}
         <DueBadge due={job.due} />
         <span className="rounded-full bg-[#0F2040] px-2.5 py-1 text-xs font-bold text-white">
           {job.bags ?? '?'} bag{job.bags === 1 ? '' : 's'}

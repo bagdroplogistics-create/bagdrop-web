@@ -95,7 +95,9 @@ function DetailInner() {
       {job.due === 'issue' && <div className="rounded-xl bg-purple-50 p-4 text-sm font-semibold text-purple-900">Issue reported. The office has been notified and will reopen or reassign this job.</div>}
       {job.due === 'done' && <div className="rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-900">{cfg.noun} completed. Thank you.</div>}
 
-      {(nextStep || options.exceptions.length > 0) && (
+      {job.assignee === 'other' && <div className="rounded-xl bg-gray-100 p-4 text-sm font-semibold text-gray-700">This job is assigned to another team member. You can view it but not update it.</div>}
+      {job.assignee === 'unassigned' && (nextStep || options.exceptions.length > 0) && <div className="rounded-xl bg-sky-50 p-4 text-sm font-semibold text-sky-900">Nobody is assigned yet. Updating it will assign it to you.</div>}
+      {job.assignee !== 'other' && (nextStep || options.exceptions.length > 0) && (
         <div className="space-y-2 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-sm font-bold uppercase tracking-wide text-gray-500">Update status</h2>
           {nextStep && nextStep !== cfg.done && <button onClick={() => open(nextStep)} className="w-full rounded-xl bg-[#FF6300] py-4 text-lg font-extrabold text-white">{LABEL[nextStep]}</button>}

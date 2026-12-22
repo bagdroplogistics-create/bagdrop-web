@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LABEL, istDate } from '@/lib/staff-jobs'
 
-interface Staff { id: string; full_name: string; email: string; phone: string | null; active: boolean; is_test: boolean; last_login_at: string | null
+interface Staff { id: string; full_name: string; email: string; phone: string | null; active: boolean; is_test: boolean; sees_all: boolean; last_login_at: string | null
   workload: { pickups_open: number; pickups_today: number; pickups_done: number; deliveries_open: number; deliveries_today: number; deliveries_done: number } }
 interface Job { id: string; tracking_id: string | null; customer_name: string; date: string | null; time: string | null; city: string | null; address: string | null; bags: number | null; job_status: string | null; staff_id: string | null; staff_name: string | null; flags: string[] }
 interface Ev { id: string; booking_id: string; tracking_id: string | null; job_type: string; staff_name: string | null; actor: string; to_status: string; remarks: string | null; bags_count: number | null; bags_mismatch: boolean; photo_count: number; created_at: string }
@@ -15,7 +15,7 @@ export default function FieldOpsPage() {
   const [staff, setStaff] = useState<Staff[]>([]); const [jobs, setJobs] = useState<Job[]>([]); const [events, setEvents] = useState<Ev[]>([])
   const [type, setType] = useState<'pickup' | 'delivery'>('pickup'); const [from, setFrom] = useState(istDate(0)); const [to, setTo] = useState(istDate(2))
   const [only, setOnly] = useState(''); const [test, setTest] = useState(false); const [sel, setSel] = useState<Set<string>>(new Set()); const [target, setTarget] = useState('')
-  const [form, setForm] = useState({ full_name: '', email: '', phone: '', is_test: false }); const [note, setNote] = useState('')
+  const [form, setForm] = useState({ full_name: '', email: '', phone: '', is_test: false, sees_all: true }); const [note, setNote] = useState('')
   const H = useCallback(() => ({ 'Content-Type': 'application/json', 'x-admin-key': key }), [key])
 
   useEffect(() => { const k = sessionStorage.getItem('bagdrop_admin_key') ?? ''; if (!k) router.replace('/admin/login'); else setKey(k) }, [router])
@@ -28,7 +28,7 @@ export default function FieldOpsPage() {
   async function addStaff() {
     const r = await fetch('/api/admin/field-ops/staff', { method: 'POST', headers: H(), body: JSON.stringify(form) }); const d = await r.json()
     if (!r.ok) { setNote(d.error); return }
-    setNote(`Created ${d.email}. Temporary password (shown once, share privately): ${d.temp_password}`); setForm({ full_name: '', email: '', phone: '', is_test: false }); loadStaff()
+    setNote(`Created ${d.email}. Temporary password (shown once, share privately): ${d.temp_password}`); setForm({ full_name: '', email: '', phone: '', is_test: false, sees_all: true }); loadStaff()
   }
   async function patch(id: string, body: object) {
     const r = await fetch(`/api/admin/field-ops/staff/${id}`, { method: 'PATCH', headers: H(), body: JSON.stringify(body) }); const d = await r.json()
@@ -53,14 +53,15 @@ export default function FieldOpsPage() {
           <input placeholder="Email (login)" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="rounded border px-2 py-1" />
           <input placeholder="Phone" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="rounded border px-2 py-1" />
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={form.is_test} onChange={e => setForm({ ...form, is_test: e.target.checked })} />Test account</label>
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={form.sees_all} onChange={e => setForm({ ...form, sees_all: e.target.checked })} />Sees ALL jobs</label>
           <button onClick={addStaff} className="rounded bg-orange-600 px-3 py-1 font-semibold text-white">Create</button></div>
         <table className="w-full"><thead><tr><th className={cell}>Name</th><th className={cell}>Pickups open / today / done</th><th className={cell}>Deliveries open / today / done</th><th className={cell}>Last login</th><th className={cell}></th></tr></thead>
           <tbody>{staff.map(s => <tr key={s.id} className={s.active ? '' : 'opacity-50'}>
-            <td className={cell}>{s.full_name}{s.is_test && ' (test)'}<br /><span className="text-xs text-gray-500">{s.email}</span></td>
+            <td className={cell}>{s.full_name}{s.is_test && ' (test)'}{s.sees_all && ' · sees all'}<br /><span className="text-xs text-gray-500">{s.email}</span></td>
             <td className={cell}>{s.workload.pickups_open} / {s.workload.pickups_today} / {s.workload.pickups_done}</td>
             <td className={cell}>{s.workload.deliveries_open} / {s.workload.deliveries_today} / {s.workload.deliveries_done}</td>
             <td className={cell}>{s.last_login_at ? new Date(s.last_login_at).toLocaleString('en-IN') : 'Never'}</td>
-            <td className={cell}><button className="mr-2 underline" onClick={() => patch(s.id, { active: !s.active })}>{s.active ? 'Deactivate' : 'Activate'}</button><button className="underline" onClick={() => patch(s.id, { reset_password: true })}>Reset password</button></td></tr>)}</tbody></table></section>
+            <td className={cell}><button className="mr-2 underline" onClick={() => patch(s.id, { active: !s.active })}>{s.active ? 'Deactivate' : 'Activate'}</button><button className="mr-2 underline" onClick={() => patch(s.id, { sees_all: !s.sees_all })}>{s.sees_all ? 'Own jobs only' : 'See all jobs'}</button><button className="underline" onClick={() => patch(s.id, { reset_password: true })}>Reset password</button></td></tr>)}</tbody></table></section>
 
       <section><h2 className="mb-2 text-lg font-bold">Assign jobs (confirmed bookings only)</h2>
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">

@@ -39,12 +39,12 @@ export default function TeamLoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F4F6FA] px-5 pb-10">
+    <main className="min-h-screen bg-[#FAFAF8] px-5 pb-10">
       <div className="mx-auto flex max-w-md flex-col">
         <div className="mt-14 flex flex-col items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/logo-icon.png" alt="Bagdrop" className="h-28 w-auto" />
-          <p className="mt-3 text-sm font-semibold text-[#0F2040]">Field Team Portal</p>
+          <p className="mt-3 text-sm font-semibold text-[#0F2040]">Field Team</p>
         </div>
 
         <form onSubmit={submit} className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
