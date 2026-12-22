@@ -123,8 +123,8 @@ export function isIsoDate(v: string | null | undefined): v is string {
 export function checkTransition(type: JobType, current: string | null, next: string): string | null {
   const cfg = JOB[type]
   if (current === next) return 'This status is already set. Duplicate update ignored.'
-  if (isDone(type, current)) return 'This task is already completed.'
-  if (isException(current)) return 'This task has a problem reported. Admin must reopen it before it can be updated.'
+  if (isDone(type, current)) return 'This is already completed.'
+  if (isException(current)) return 'A problem is reported here. Admin must reopen it before it can be updated.'
 
   if (isException(next)) {
     if (next === 'rescheduled_issue') return null
@@ -134,7 +134,7 @@ export function checkTransition(type: JobType, current: string | null, next: str
 
   const from = current === null ? 0 : cfg.steps.indexOf(current)
   if (from === -1) return 'Current status is not a field step.'
-  if (cfg.steps.indexOf(next) <= from) return 'A task can only move forward.'
+  if (cfg.steps.indexOf(next) <= from) return 'Status can only move forward.'
   return null
 }
 

@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const staff = a.staff
 
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Task not found', 404)
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Booking not found', 404)
   const body = (await req.json().catch(() => null)) as { status?: string } | null
   const next = body?.status ?? ''
   if (!(STEPS as readonly string[]).includes(next)) return ERR('Unknown status.', 400)
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const row = bk as unknown as { id: string; status: string; is_test: boolean; status_history: unknown; pickup_staff_id: string | null; delivery_staff_id: string | null } | null
   const mine = !!row && (row.pickup_staff_id === staff.id || row.delivery_staff_id === staff.id
     || (staff.sees_all && row.pickup_staff_id == null && row.delivery_staff_id == null))
-  if (!row || !mine || !OPERATIONAL_STATUSES.includes(row.status) || !!row.is_test !== staff.is_test) return ERR('Task not found', 404)
+  if (!row || !mine || !OPERATIONAL_STATUSES.includes(row.status) || !!row.is_test !== staff.is_test) return ERR('Booking not found', 404)
 
   const cur = STATUS_ORDER.indexOf(row.status)
   const nxt = STATUS_ORDER.indexOf(next)

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 import { staffApi, StaffApiError } from '@/lib/staff-client'
-import { CalendarCheck, ListChecks, MapPin, Menu, UserRound, X } from 'lucide-react'
+import { CalendarCheck, MapPin, Menu, Truck, UserRound, X } from 'lucide-react'
 import { Spinner } from './ui'
 
 export interface StaffProfile { full_name: string; phone: string | null; email: string | null; is_test: boolean }
@@ -30,14 +30,14 @@ const MENU: { href: string; label: string }[] = [
   { href: '/team-dashboard/jobs?type=delivery&scope=tomorrow', label: "Tomorrow's Deliveries" },
   { href: '/team-dashboard/locations?type=pickup', label: 'Pickups by city' },
   { href: '/team-dashboard/locations?type=delivery', label: 'Deliveries by city' },
-  { href: '/team-dashboard/jobs?type=pickup&scope=all', label: 'All my tasks' },
-  { href: '/team-dashboard/jobs?type=pickup&scope=completed', label: 'Completed tasks' },
+  { href: '/team-dashboard/jobs?type=pickup&scope=all', label: 'All my moves' },
+  { href: '/team-dashboard/jobs?type=pickup&scope=completed', label: 'Completed moves' },
   { href: '/team-dashboard/profile', label: 'Profile and sign out' },
 ]
 
 const TABS: { href: string; label: string; Icon: typeof Menu; match: (p: string) => boolean }[] = [
   { href: '/team-dashboard', label: 'Today', Icon: CalendarCheck, match: p => p === '/team-dashboard' },
-  { href: '/team-dashboard/jobs?type=pickup&scope=today', label: 'Tasks', Icon: ListChecks, match: p => p.startsWith('/team-dashboard/job') },
+  { href: '/team-dashboard/jobs?type=pickup&scope=today', label: 'Moves', Icon: Truck, match: p => p.startsWith('/team-dashboard/job') },
   { href: '/team-dashboard/locations?type=pickup', label: 'By city', Icon: MapPin, match: p => p.endsWith('/locations') },
   { href: '/team-dashboard/profile', label: 'Profile', Icon: UserRound, match: p => p.endsWith('/profile') },
 ]

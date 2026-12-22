@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const staff = a.staff
 
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Task not found', 404)
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Booking not found', 404)
   const body = (await req.json().catch(() => null)) as Body | null
   if (!body) return ERR('Invalid request', 400)
 
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     .maybeSingle()
   const row = booking as unknown as Record<string, unknown> | null
   if (!row || !(row[cfg.staffCol] === staff.id || (staff.sees_all && row[cfg.staffCol] == null)) || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
-    return ERR('Task not found', 404)
+    return ERR('Booking not found', 404)
   }
 
   // 2. A retry of a request that already went through returns that result.
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return ERR('Update failed. Please try again.', 500)
   }
   if (!updated || updated.length === 0) {
-    return (await replay()) ?? ERR('This task was just updated elsewhere. Reload and try again.', 409)
+    return (await replay()) ?? ERR('This booking was just updated elsewhere. Reload and try again.', 409)
   }
 
   // 6. History row. If it cannot be written, put the status back so the two never disagree.

@@ -94,7 +94,7 @@ export default function TodayPage() {
         <section className="space-y-2">
           <div className="flex items-baseline justify-between">
             <Eyebrow>Later today</Eyebrow>
-            <Link href={`${J}?type=pickup&scope=today`} className="text-[13px] font-semibold text-[#FF6300]">All tasks</Link>
+            <Link href={`${J}?type=pickup&scope=today`} className="text-[13px] font-semibold text-[#FF6300]">All moves</Link>
           </div>
           {later.map(j => <TaskRow key={`${j.job_type}-${j.id}`} job={j} showType />)}
         </section>
