@@ -85,17 +85,9 @@ function DetailInner() {
   const { job, history, options } = d
   const maps = mapsUrl(job.address, job.city); const tel = telUrl(job.customer_phone)
   const nextStep = options.forward[0]
-  const quick = options.forward.filter(s => s !== cfg.done)[0]
 
-  const current = job.job_status ?? 'assigned'
-  const stepIdx = cfg.steps.indexOf(current)
-  const shortLabel: Record<string, string> = {
-    assigned: 'Assigned', accepted: 'Accepted', on_the_way: 'On the way',
-    reached_pickup: 'Reached', reached_delivery: 'Reached',
-    pickup_in_progress: 'Loading', delivery_in_progress: 'Handing over',
-    pickup_completed: 'Picked up', delivery_completed: 'Delivered',
-  }
   const reached = ORDER.indexOf(bstatus ?? '')
+  const nextBag = PROGRESS.find(p => reached < ORDER.indexOf(p.key))
   const canAct = job.assignee !== 'other' && (nextStep || options.exceptions.length > 0)
 
   return (
@@ -116,23 +108,21 @@ function DetailInner() {
       </div>
 
       <div className="space-y-3 px-4">
-        {job.due !== 'issue' && (
-          <section className={`${card} p-3.5`} aria-label="Progress">
-            <ol className="flex gap-0.5">
-              {cfg.steps.map((st, i) => {
-                const done = stepIdx >= 0 && i <= stepIdx
-                const now = !done && i === stepIdx + 1
-                return (
-                  <li key={st} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                    {done ? <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-green-700 text-white"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>
-                      : <span className={`h-[22px] w-[22px] rounded-full border-2 bg-white ${now ? 'border-[3px] border-[#FF6300]' : 'border-slate-300'}`} />}
-                    <span className={`text-center text-[11px] leading-tight ${now ? 'font-bold text-[#FF6300]' : done ? 'font-semibold' : 'text-slate-500'}`}>{shortLabel[st] ?? LABEL[st]}</span>
-                  </li>
-                )
-              })}
-            </ol>
-          </section>
-        )}
+        <section className={`${card} p-3.5`} aria-label="Bag status">
+          <ol className="flex gap-0.5">
+            {PROGRESS.map(p => {
+              const done = reached >= ORDER.indexOf(p.key)
+              const now = !done && p.key === nextBag?.key
+              return (
+                <li key={p.key} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                  {done ? <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-green-700 text-white"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>
+                    : <span className={`h-[22px] w-[22px] rounded-full bg-white ${now ? 'border-[3px] border-[#FF6300]' : 'border-2 border-slate-300'}`} />}
+                  <span className={`text-center text-[11px] leading-tight ${now ? 'font-bold text-[#FF6300]' : done ? 'font-semibold' : 'text-slate-500'}`}>{p.label}</span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
 
         <section className={`${card} space-y-2.5 p-3.5`}>
           <div>
@@ -165,36 +155,34 @@ function DetailInner() {
         {job.assignee === 'other' && <div className="rounded-2xl bg-slate-100 p-4 text-sm font-semibold text-slate-700">This {cfg.noun.toLowerCase()} is assigned to someone else. You can view it but not update it.</div>}
         {job.assignee === 'unassigned' && canAct && <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm font-semibold text-sky-900">Nobody is assigned yet. Updating it will assign it to you.</div>}
 
-        {canAct && (
+        {job.assignee !== 'other' && (
           <section className={`${card} space-y-2 p-3.5`}>
-            <Eyebrow>Next step</Eyebrow>
-            {nextStep && nextStep !== cfg.done && <button onClick={() => open(nextStep)} className="h-[52px] w-full rounded-xl bg-[#FF6300] text-base font-bold text-white shadow-[0_6px_16px_rgba(255,99,0,0.3)] active:translate-y-px">{LABEL[nextStep]}</button>}
-            {options.forward.includes(cfg.done) && <button onClick={() => open(cfg.done)} className={`h-[52px] w-full rounded-xl text-base font-bold ${nextStep === cfg.done ? 'bg-[#FF6300] text-white shadow-[0_6px_16px_rgba(255,99,0,0.3)]' : 'border-2 border-green-700 bg-white text-green-800'}`}>{cfg.noun} completed</button>}
-            {quick === undefined && null}
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <button onClick={() => open(cfg.failed)} className="h-11 rounded-xl border border-red-200 bg-white text-[13px] font-semibold text-red-700">Customer not available</button>
-              <button onClick={() => open('rescheduled_issue')} className="h-11 rounded-xl border border-red-200 bg-white text-[13px] font-semibold text-red-700">Reschedule or problem</button>
-            </div>
+            <Eyebrow>Update bag status</Eyebrow>
+            <p className="text-[13px] text-slate-600">Tap only when it has actually happened. The office sees it straight away.</p>
+            {PROGRESS.map(p => {
+              const done = reached >= ORDER.indexOf(p.key)
+              const isNext = p.key === nextBag?.key
+              return (
+                <button key={p.key} type="button" disabled={done || pbusy !== null} onClick={() => setProgress(p.key, p.label)}
+                  className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-base font-bold ${done ? 'bg-green-100 text-green-800'
+                    : isNext ? 'bg-[#FF6300] text-white shadow-[0_6px_16px_rgba(255,99,0,0.3)] active:translate-y-px'
+                    : 'border border-slate-300 bg-white text-[#0B1426] disabled:opacity-50'}`}>
+                  {done && <Check size={18} aria-hidden="true" />}{pbusy === p.key ? 'Saving…' : done ? `${p.label} done` : p.label}
+                </button>
+              )
+            })}
+            {perr && <p role="alert" className="text-xs font-medium text-red-600">{perr}</p>}
+            {job.quote_total !== null && <p className="text-xs text-slate-500">Quotation: ₹{Math.round(job.quote_total).toLocaleString('en-IN')}</p>}
           </section>
         )}
 
-        {job.assignee !== 'other' && (
+        {canAct && options.exceptions.length > 0 && (
           <section className={`${card} space-y-2 p-3.5`}>
-            <Eyebrow>Booking status</Eyebrow>
-            <div className="grid grid-cols-2 gap-2 text-[13px] font-semibold">
-              {PROGRESS.map(p => {
-                const idx = ORDER.indexOf(p.key)
-                const done = reached >= idx
-                return (
-                  <button key={p.key} type="button" disabled={done || pbusy !== null} onClick={() => setProgress(p.key, p.label)}
-                    className={`flex h-11 items-center justify-center gap-1 rounded-xl ${done ? 'bg-green-100 text-green-800' : 'border border-slate-300 bg-white text-[#0B1426] disabled:opacity-50'}`}>
-                    {done && <Check size={15} aria-hidden="true" />}{pbusy === p.key ? 'Saving…' : p.label}
-                  </button>
-                )
-              })}
+            <Eyebrow>Problem?</Eyebrow>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={() => open(cfg.failed)} className="h-11 rounded-xl border border-red-200 bg-white text-[13px] font-semibold text-red-700">Customer not available</button>
+              <button onClick={() => open('rescheduled_issue')} className="h-11 rounded-xl border border-red-200 bg-white text-[13px] font-semibold text-red-700">Reschedule or problem</button>
             </div>
-            {perr && <p role="alert" className="text-xs font-medium text-red-600">{perr}</p>}
-            {job.quote_total !== null && <p className="text-xs text-slate-500">Quotation: ₹{Math.round(job.quote_total).toLocaleString('en-IN')}</p>}
           </section>
         )}
 

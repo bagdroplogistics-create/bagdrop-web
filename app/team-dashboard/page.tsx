@@ -21,16 +21,23 @@ export default function TodayPage() {
   const { staff, handleError } = useStaff()
   const [sum, setSum] = useState<Summary | null>(null)
   const [open, setOpen] = useState<StaffJob[]>([])
+  const [missed, setMissed] = useState<StaffJob[]>([])
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
     try {
-      const [s, p, d] = await Promise.all([
+      const [s, p, d, pp, pd] = await Promise.all([
         staffApi<Summary>('/api/staff/summary'),
         staffApi<JobPage>('/api/staff/jobs?type=pickup&scope=today'),
         staffApi<JobPage>('/api/staff/jobs?type=delivery&scope=today'),
+        staffApi<JobPage>('/api/staff/jobs?type=pickup&scope=pending'),
+        staffApi<JobPage>('/api/staff/jobs?type=delivery&scope=pending'),
       ])
       setSum(s); setError('')
+      // Missed: still open from an earlier day. Newest first, so yesterday's misses lead.
+      const old = [...pp.jobs, ...pd.jobs].filter(j => j.date && j.date < s.date && j.due !== 'done')
+      old.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.time_minutes - b.time_minutes)
+      setMissed(old)
       const list = [...p.jobs, ...d.jobs].filter(j => j.due !== 'done' && j.due !== 'issue')
       list.sort((a, b) => a.time_minutes - b.time_minutes)
       setOpen(list)
@@ -77,10 +84,14 @@ export default function TodayPage() {
       </section>
 
       {pendingOlder > 0 && (
-        <Link href={`${J}?type=${sum.pickup.pending ? 'pickup' : 'delivery'}&scope=pending`}
-          className="flex items-center justify-between rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
-          <span>{pendingOlder} from earlier days still open</span><span aria-hidden="true">View</span>
-        </Link>
+        <section className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3">
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-extrabold text-red-800">Missed: {pendingOlder} from earlier days</p>
+            <Link href={`${J}?type=${sum.pickup.pending ? 'pickup' : 'delivery'}&scope=pending`} className="text-[13px] font-semibold text-red-800 underline">See all</Link>
+          </div>
+          <p className="text-[13px] text-red-800">Update the bag status on each one, or tell the office.</p>
+          {missed.slice(0, 5).map(j => <TaskRow key={`m-${j.job_type}-${j.id}`} job={j} showType showDate />)}
+        </section>
       )}
 
       <section className="space-y-2">
