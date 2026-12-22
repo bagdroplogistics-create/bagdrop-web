@@ -8,6 +8,7 @@ type Booking = {
   id: string; tracking_id: string; status: string; customer_name: string; service_label: string | null
   from_city: string | null; to_city: string | null; pickup_address: string | null; drop_address: string | null
   pickup_date: string | null; delivery_date: string | null; total_bags: number | null; created_at: string
+  payment_status?: string | null
 }
 type Doc = { status: string; id_type: string | null; rejection_reason: string | null; original_name: string | null; uploaded_at: string }
 type Quote = { quote_number: string | null; status: string; base_price: number; cgst: number; sgst: number; total_amount: number; valid_until: string | null; notes: string | null; expired: boolean }
@@ -233,7 +234,13 @@ export default function MyBookingPage() {
         {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
       </div>
 
-        {rz?.enabled && sel && rank(sel.status) >= rank('accepted') && (
+        {sel?.payment_status === 'paid' && (
+        <div style={{ ...card, background: '#f0fdf4', border: '1px solid #86efac' }}>
+          <b style={{ color: '#15803d' }}>✓ Payment received. Thank you.</b>
+          <p style={{ fontSize: 13, color: '#374151', margin: '4px 0 0' }}>Your booking is confirmed once your signed indemnity bond and ID proof are received and verified.</p>
+        </div>
+      )}
+        {rz?.enabled && sel && sel.payment_status !== 'paid' && rank(sel.status) >= rank('accepted') && (
         <div style={card}>
           <b>Option 2 — Pay online (card / net banking / UPI) via Razorpay</b>
           <p style={{ fontSize: 14, margin: '6px 0' }}>Quotation {inr(rz.quote ?? 0)} + online platform fee ({rz.pct}%) {inr(rz.fee ?? 0)} = <b>{inr(rz.total ?? 0)}</b>. The platform fee applies to online payment only; paying by UPI QR has no extra fee.</p>
@@ -241,7 +248,7 @@ export default function MyBookingPage() {
           <p style={{ fontSize: 12, color: '#6b7280' }}>Your booking is updated automatically once Razorpay confirms the payment.</p>
         </div>
       )}
-      {accepted && quote && (
+      {accepted && quote && sel?.payment_status !== 'paid' && (
       <div style={card}>
           <b>Pay by UPI QR</b>
           <p style={{ fontSize: 14, color: '#374151' }}>Scan with any UPI app and pay exactly <b>{inr(quote.total_amount)}</b>. Check that the name shown is <b>Bagdrop Logistics Solutions Pvt. Ltd.</b> before paying.</p>

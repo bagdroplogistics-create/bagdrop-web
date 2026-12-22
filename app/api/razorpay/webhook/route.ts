@@ -97,7 +97,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'retry' }, { status: 500 })
   }
   await supabaseAdmin.from('bookings').update({ payment_method: 'razorpay', payment_reference: paymentId }).eq('id', bookingId)
-  await recomputeBookingPaymentStatus(bookingId)
+  const ps = await recomputeBookingPaymentStatus(bookingId)
+  // A signature-verified Razorpay payment that settles the full amount moves the workflow step to "Payment Received".
+  // It does NOT confirm the booking (that still needs the signed bond + ID verified) and sends no customer message.
+  try {
+    if (ps?.status === 'paid') {
+      const { data: bk } = await supabaseAdmin.from('bookings').select('status, status_history').eq('id', bookingId).maybeSingle()
+      if (bk && ['accepted', 'payment_pending'].includes(bk.status)) {
+        const history = Array.isArray(bk.status_history) ? bk.status_history : []
+        history.push({ from: bk.status, to: 'payment_received', timestamp: new Date().toISOString(), changed_by: 'razorpay-webhook', note: `Payment received via Razorpay (${paymentId}, ₹${charged})` })
+        await supabaseAdmin.from('bookings').update({ status: 'payment_received', status_history: history }).eq('id', bookingId)
+      }
+    }
+  } catch (e) { console.error('[razorpay webhook] status advance failed (payment itself is recorded):', e) }
   await audit(bookingId, 'razorpay', 'payment verified (webhook)', `${paymentId} ₹${charged}`)
   // Customer receipt is OFF until you approve it (settings key razorpay_send_receipt = 'true').
   if (p?.id && (await getSetting('razorpay_send_receipt', 'false')).toLowerCase() === 'true') await sendPaymentReceiptAcknowledgment(p.id)
