@@ -21,7 +21,7 @@ export default function Profile() {
     <Screen>
       <Text style={styles.title}>Profile</Text>
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card style={{ marginBottom: 16, borderLeftWidth: 4, borderLeftColor: colors.brand }}>
         <View style={styles.row}>
           <View style={styles.avatar}>
             <Ionicons name="person" size={22} color="#fff" />

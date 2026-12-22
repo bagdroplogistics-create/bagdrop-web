@@ -412,10 +412,10 @@ export default function Payments() {
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 10,
+    backgroundColor: colors.midnight, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, gap: 10,
   },
-  title: { ...type.displaySm, color: colors.textPrimary },
-  sub: { ...type.small, color: colors.textMuted, marginTop: 2 },
+  title: { ...type.displaySm, color: colors.textInverse },
+  sub: { ...type.small, color: colors.gold, marginTop: 2 },
   subMonth: { ...type.smallBold, color: colors.brand },
   newBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
