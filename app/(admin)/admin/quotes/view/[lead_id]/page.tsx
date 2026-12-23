@@ -771,6 +771,29 @@ export default function QuoteViewPage() {
       .catch(() => {})
   }, [loadAll])
 
+  // Live status sync (2026-12-23): the auto-send quote moves the booking to Quote Sent in the
+  // background, but a page already open on "Quote Created" stayed stale, so the team re-sent the
+  // quote from the workflow and the customer got it twice. While the booking is still before
+  // Quote Sent, quietly re-check its status every 15s and jump the workflow forward when the
+  // auto-send (or a teammate) has already sent it.
+  const bookingStatusNow = booking?.status
+  useEffect(() => {
+    if (isReturnLeg || !key || !bookingStatusNow) return
+    if (!['quote_created', 'inquiry', 'new_inquiry'].includes(bookingStatusNow)) return
+    const t = setInterval(async () => {
+      if (document.hidden || acting || sendingQuoteWhatsApp) return
+      try {
+        const r = await fetch(`/api/admin/leads/${lead_id}?key=${encodeURIComponent(key)}&include=booking`)
+        const d = await r.json().catch(() => ({}))
+        const fresh = d?.booking as Booking | null | undefined
+        if (fresh && fresh.status && fresh.status !== bookingStatusNow) {
+          setBooking(prev => prev ? { ...prev, ...fresh } : prev)
+        }
+      } catch { /* ignore — next tick retries */ }
+    }, 15000)
+    return () => clearInterval(t)
+  }, [isReturnLeg, key, bookingStatusNow, lead_id, acting, sendingQuoteWhatsApp])
+
   // ── PDF Download ──────────────────────────────────────────────────
 
   async function downloadPDF() {
