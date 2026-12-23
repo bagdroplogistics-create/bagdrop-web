@@ -21,7 +21,7 @@ export default function Profile() {
     <Screen>
       <Text style={styles.title}>Profile</Text>
 
-      <Card style={{ marginBottom: 16, borderLeftWidth: 4, borderLeftColor: colors.brand }}>
+      <Card style={{ marginBottom: 16 }}>
         <View style={styles.row}>
           <View style={styles.avatar}>
             <Ionicons name="person" size={22} color="#fff" />
@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   title: { ...type.displaySm, color: colors.textPrimary, marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center' },
   avatar: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.midnight,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.textPrimary,
     alignItems: 'center', justifyContent: 'center',
   },
   roleText: { ...type.bodyBold, color: colors.textPrimary, textTransform: 'capitalize' },

@@ -61,7 +61,7 @@ export default function Customers() {
         data={customers}
         keyExtractor={c => c.phone}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingTop: 4 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.brand} />}
         ListEmptyComponent={
           !loading ? <Card><Text style={styles.emptyText}>No customers found.</Text></Card> : null
@@ -89,11 +89,12 @@ export default function Customers() {
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 20, paddingVertical: 12, marginBottom: 16, minHeight: 64,
   },
-  title: { ...type.displaySm, color: colors.textPrimary },
-  sub: { ...type.small, color: colors.textMuted, marginTop: 2 },
+  title: { ...type.displaySm, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  sub: { ...type.small, color: colors.textSecondary, marginTop: 2 },
   error: { ...type.small, color: colors.error, textAlign: 'center', marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center' },
   avatar: {
