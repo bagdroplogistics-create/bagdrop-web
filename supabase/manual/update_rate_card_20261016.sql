@@ -42,3 +42,16 @@ update settings set value = '3' where key = 'auto_send_max_bags';   -- if no row
 -- STEP 6: re-check
 select from_city, to_city, one_bag_price, base_price, per_bag_rate from route_pricing
 where from_city ilike any (array['%baroda%','%vadodara%','%ahmedabad%','%nadiad%','%anand%','%mumbai%']) order by from_city, to_city;
+
+-- =====================================================================
+-- STEP 4 (FINAL): Mumbai -> Goa as TWO separate routes (code now keeps "Goa Airport" distinct from "Goa").
+-- 'goa' row = North Goa (Non-Airport). 'goa airport' row = Goa Airport. Run both:
+update route_pricing set one_bag_price = 3900, base_price = 5900, per_bag_rate = 2000
+where from_city ilike '%mumbai%' and to_city ilike 'goa';
+
+insert into route_pricing (from_city, to_city, one_bag_price, base_price, per_bag_rate)
+values ('mumbai', 'goa airport', 4500, 7000, 2500);
+
+-- Ahmedabad <-> Delhi
+insert into route_pricing (from_city, to_city, one_bag_price, base_price, per_bag_rate)
+values ('ahmedabad', 'delhi', 7000, 11000, 4000);

@@ -111,7 +111,24 @@ export function findRouteMatch<T extends { from_city: string; to_city: string }>
   to: string,
 ): T | null {
   return routes.find(r =>
-    (citiesEqual(r.from_city, from) && citiesEqual(r.to_city, to)) ||
-    (citiesEqual(r.from_city, to)   && citiesEqual(r.to_city, from))
+    (routeKeyEqual(r.from_city, from) && routeKeyEqual(r.to_city, to)) ||
+    (routeKeyEqual(r.from_city, to)   && routeKeyEqual(r.to_city, from))
   ) ?? null
+}
+
+// Route-matching key. Same as normalizeCity, except Goa has two rate-card
+// prices (rate card 16-Oct-2026): "North Goa (Non-Airport)" and "Goa Airport".
+// normalizeCity collapses both to 'goa', so for ROUTE MATCHING ONLY we keep an
+// airport drop distinct: any Goa label containing "airport" -> 'goa-airport';
+// "North Goa" / plain "Goa" -> 'goa'. normalizeCity itself is unchanged.
+function routeKey(raw: string | null | undefined): string {
+  const k = normalizeCity(raw)
+  if (k === 'northgoa') return 'goa'
+  if (k === 'goa' && /airport|dabolim|mopa/i.test((raw ?? '').replace(/non[-\s]?airport/gi, ''))) return 'goa-airport'
+  return k
+}
+
+function routeKeyEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  const ka = routeKey(a)
+  return ka !== '' && ka === routeKey(b)
 }
