@@ -90,7 +90,7 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           value={state.date}
           onChange={e => {
             const updates: Partial<typeof state> = { date: e.target.value }
-            // Clear delivery date if it's now earlier than pickup + required gap (2 days, 5 on long routes)
+            // Clear delivery date if it's now earlier than pickup + required gap (2 days, 3 on long routes)
             if (state.deliveryDate && state.deliveryDate < minDeliveryDate(e.target.value, state.fromCity, state.toCity)) {
               updates.deliveryDate = ''
             }
