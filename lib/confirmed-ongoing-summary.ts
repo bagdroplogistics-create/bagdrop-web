@@ -353,8 +353,9 @@ export async function runScheduledSummary(
   }
 
   const { data: settingsRows } = await supabaseAdmin
-    .from('settings').select('key, value').eq('key', 'confirmed_ongoing_summary_whatsapp')
-  const recipients = parseWhatsAppRecipients(settingsRows?.[0]?.value as string | undefined)
+    .from('settings').select('key, value').in('key', ['confirmed_ongoing_summary_whatsapp', 'confirmed_ongoing_summary_template'])
+  const settingVal = (k: string) => (settingsRows ?? []).find(r => r.key === k)?.value as string | undefined
+  const recipients = parseWhatsAppRecipients(settingVal('confirmed_ongoing_summary_whatsapp'))
 
   // 2026-09-25: hardcoded Meta-approved template name, replacing
   // FAST2SMS_CONFIRMED_ONGOING_MESSAGE_ID (a Fast2SMS-only numeric id) —
@@ -366,7 +367,10 @@ export async function runScheduledSummary(
   // Approved Fast2SMS/Meta template name (Message ID 30452). Was 'confirmed_ongoing_summary'
   // — that name does not exist on the account ("Template not found"), so every
   // send failed until this was pointed at the approved _v4 template.
-  const templateId = 'confirmed_ongoing_summary_v4'
+  // Overridable WITHOUT a redeploy: set settings key `confirmed_ongoing_summary_template` to the
+  // exact approved template name as shown in Fast2SMS / Meta (2026-12-23: Fast2SMS answered
+  // "Template not found" for the default below, so the live name must be re-confirmed there).
+  const templateId = (settingVal('confirmed_ongoing_summary_template') ?? '').trim() || 'confirmed_ongoing_summary_v4'
   const fastResults: FanOutResult[] = []
   for (const vars of messages) {
     fastResults.push(await sendToAllRecipients(recipients, templateId, vars))
