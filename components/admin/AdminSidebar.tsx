@@ -49,6 +49,7 @@ const NAV = [
     items: [
       { label: 'Customers',  href: '/admin/customers', icon: UserCheck   },
       { label: 'Operations Center', href: '/admin/reports/operations', icon: ClipboardList },
+      { label: 'Tracking Inspector', href: '/admin/tracking', icon: Route },
       { label: 'Reports',    href: '/admin/reports',   icon: BarChart3 },
       { label: 'Settings',   href: '/admin/settings',  icon: Settings  },
     ],
