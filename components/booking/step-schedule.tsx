@@ -13,7 +13,7 @@ import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
 import { AddressAutocomplete } from './address-autocomplete'
 import type { BookingState, AddonId } from '@/lib/booking-types'
-import { isStep3Valid, minDeliveryDate } from '@/lib/booking-types'
+import { isStep3Valid, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
 
 const ADDON_ICONS: Record<string, React.ElementType> = {
   'shield-check': ShieldCheck,
@@ -45,6 +45,7 @@ function minDate(): string {
 
 export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds = [], showDeliveryTimeline = false }: StepScheduleProps) {
   const valid            = isStep3Valid(state)
+  const gapDays          = minDeliveryGapDays(state.fromCity, state.toCity)
   const isAirportService = ['airport-delivery', 'door-to-airport'].includes(state.serviceId ?? '')
   const visibleAddons     = ADDON_SERVICES.filter(a => !hiddenAddonIds.includes(a.id))
 
@@ -89,8 +90,8 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           value={state.date}
           onChange={e => {
             const updates: Partial<typeof state> = { date: e.target.value }
-            // Clear delivery date if it's now earlier than pickup + 2 days (one-day gap rule)
-            if (state.deliveryDate && state.deliveryDate < minDeliveryDate(e.target.value)) {
+            // Clear delivery date if it's now earlier than pickup + required gap (2 days, 5 on long routes)
+            if (state.deliveryDate && state.deliveryDate < minDeliveryDate(e.target.value, state.fromCity, state.toCity)) {
               updates.deliveryDate = ''
             }
             onChange(updates)
@@ -109,12 +110,12 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
         <input
           id="delivery-date"
           type="date"
-          min={state.date ? minDeliveryDate(state.date) : minDeliveryDate(minDate())}
+          min={state.date ? minDeliveryDate(state.date, state.fromCity, state.toCity) : minDeliveryDate(minDate(), state.fromCity, state.toCity)}
           value={state.deliveryDate}
           onChange={e => onChange({ deliveryDate: e.target.value })}
           className="input-base"
         />
-        <p className="text-xs text-text-muted">When do you need your bags delivered? We'll plan accordingly. Delivery must be at least 2 days after pickup.</p>
+        <p className="text-xs text-text-muted">When do you need your bags delivered? We'll plan accordingly. Delivery must be at least {gapDays} days after pickup{gapDays > 2 ? ' (long-distance route: 3–5 working days)' : ''}.</p>
         <p className="text-xs font-medium text-brand">Note: Our office is closed on Sundays.</p>
         {showDeliveryTimeline && (
           <div className="mt-2 inline-flex items-start gap-2 rounded-xl border border-brand/20 bg-brand-light px-3 py-2">
