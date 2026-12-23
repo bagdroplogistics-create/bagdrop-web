@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/admin-auth'
-import { istDate, isOpen } from '@/lib/staff-jobs'
+import { istDate, isOpen, effectiveJobStatus } from '@/lib/staff-jobs'
 import { tempPassword } from '@/lib/staff-password'
 import { cleanUsername, isValidUsername, usernameToEmail, emailToUsername } from '@/lib/staff-username'
 
@@ -29,21 +29,23 @@ export async function GET(req: NextRequest) {
   const slot = (id: string) => (load[id] ??= { pickups_open: 0, pickups_today: 0, pickups_done: 0, deliveries_open: 0, deliveries_today: 0, deliveries_done: 0 })
 
   const [pk, dl] = await Promise.all([
-    supabaseAdmin.from('bookings').select('pickup_staff_id, pickup_job_status, pickup_date')
+    supabaseAdmin.from('bookings').select('status, pickup_staff_id, pickup_job_status, pickup_date')
       .not('pickup_staff_id', 'is', null).gte('pickup_date', since).limit(3000),
-    supabaseAdmin.from('bookings').select('delivery_staff_id, delivery_job_status, delivery_date')
+    supabaseAdmin.from('bookings').select('status, delivery_staff_id, delivery_job_status, delivery_date')
       .not('delivery_staff_id', 'is', null).gte('delivery_date', since).limit(3000),
   ])
   for (const r of pk.data ?? []) {
     const l = slot(r.pickup_staff_id as string)
-    if (r.pickup_job_status === 'pickup_completed') { if (r.pickup_date === today) l.pickups_done++ }
-    else if (isOpen('pickup', r.pickup_job_status)) l.pickups_open++
+    const st = effectiveJobStatus('pickup', r.status as string | null, r.pickup_job_status as string | null)
+    if (st === 'pickup_completed') { if (r.pickup_date === today) l.pickups_done++ }
+    else if (isOpen('pickup', st)) l.pickups_open++
     if (r.pickup_date === today) l.pickups_today++
   }
   for (const r of dl.data ?? []) {
     const l = slot(r.delivery_staff_id as string)
-    if (r.delivery_job_status === 'delivery_completed') { if (r.delivery_date === today) l.deliveries_done++ }
-    else if (isOpen('delivery', r.delivery_job_status)) l.deliveries_open++
+    const st = effectiveJobStatus('delivery', r.status as string | null, r.delivery_job_status as string | null)
+    if (st === 'delivery_completed') { if (r.delivery_date === today) l.deliveries_done++ }
+    else if (isOpen('delivery', st)) l.deliveries_open++
     if (r.delivery_date === today) l.deliveries_today++
   }
 

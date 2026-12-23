@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 import { staffApi, StaffApiError } from '@/lib/staff-client'
+import { CalendarCheck, MapPin, Menu, Truck, UserRound, X } from 'lucide-react'
 import { Spinner } from './ui'
 
 export interface StaffProfile { full_name: string; phone: string | null; email: string | null; is_test: boolean }
@@ -22,24 +23,29 @@ export function useStaff(): Ctx {
 }
 
 const MENU: { href: string; label: string }[] = [
-  { href: '/team-dashboard', label: 'Dashboard' },
+  { href: '/team-dashboard', label: 'Today' },
   { href: '/team-dashboard/jobs?type=pickup&scope=today', label: "Today's Pickups" },
   { href: '/team-dashboard/jobs?type=delivery&scope=today', label: "Today's Deliveries" },
   { href: '/team-dashboard/jobs?type=pickup&scope=tomorrow', label: "Tomorrow's Pickups" },
   { href: '/team-dashboard/jobs?type=delivery&scope=tomorrow', label: "Tomorrow's Deliveries" },
-  { href: '/team-dashboard/locations?type=pickup', label: 'Location-wise Pickups' },
-  { href: '/team-dashboard/locations?type=delivery', label: 'Location-wise Deliveries' },
-  { href: '/team-dashboard/jobs?type=pickup&scope=all', label: 'All My Assigned Jobs' },
-  { href: '/team-dashboard/jobs?type=pickup&scope=completed', label: 'Completed Jobs' },
-  { href: '/team-dashboard/profile', label: 'Profile / Logout' },
+  { href: '/team-dashboard/locations?type=pickup', label: 'Pickups by city' },
+  { href: '/team-dashboard/locations?type=delivery', label: 'Deliveries by city' },
+  { href: '/team-dashboard/jobs?type=pickup&scope=all', label: 'All my moves' },
+  { href: '/team-dashboard/jobs?type=pickup&scope=completed', label: 'Completed moves' },
+  { href: '/team-dashboard/profile', label: 'Profile and sign out' },
 ]
 
-const TABS: { href: string; label: string; match: (p: string, s: URLSearchParams) => boolean }[] = [
-  { href: '/team-dashboard', label: 'Home', match: p => p === '/team-dashboard' },
-  { href: '/team-dashboard/jobs?type=pickup&scope=today', label: 'Pickups', match: (p, s) => p.endsWith('/jobs') && s.get('type') !== 'delivery' },
-  { href: '/team-dashboard/jobs?type=delivery&scope=today', label: 'Deliveries', match: (p, s) => p.endsWith('/jobs') && s.get('type') === 'delivery' },
-  { href: '/team-dashboard/locations?type=pickup', label: 'Locations', match: p => p.endsWith('/locations') },
+const TABS: { href: string; label: string; Icon: typeof Menu; match: (p: string) => boolean }[] = [
+  { href: '/team-dashboard', label: 'Today', Icon: CalendarCheck, match: p => p === '/team-dashboard' },
+  { href: '/team-dashboard/jobs?type=pickup&scope=today', label: 'Moves', Icon: Truck, match: p => p.startsWith('/team-dashboard/job') },
+  { href: '/team-dashboard/locations?type=pickup', label: 'By city', Icon: MapPin, match: p => p.endsWith('/locations') },
+  { href: '/team-dashboard/profile', label: 'Profile', Icon: UserRound, match: p => p.endsWith('/profile') },
 ]
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? parts[0]?.[1] ?? '')).toUpperCase() || 'B'
+}
 
 export default function StaffShell({ children }: { children: ReactNode }) {
   const router = useRouter()
@@ -81,31 +87,33 @@ export default function StaffShell({ children }: { children: ReactNode }) {
 
   useEffect(() => { setMenuOpen(false) }, [pathname, search])
 
-  if (!staff) return <div className="min-h-screen bg-[#F4F6FA]"><Spinner label="Signing you in…" /></div>
+  if (!staff) return <div className="min-h-screen bg-[#F4F5F7]"><Spinner label="Opening…" /></div>
 
   return (
     <StaffContext.Provider value={{ staff, handleError, signOut }}>
-      <div className="min-h-screen bg-[#F4F6FA] pb-24 text-[#111827]">
-        <header className="sticky top-0 z-30 bg-[#0F2040] text-white shadow">
-          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-            <Link href="/team-dashboard" className="flex items-center gap-2">
+      <div className="min-h-screen bg-[#F4F5F7] pb-24 font-[family-name:var(--font-inter)] text-[#0B1426]">
+        <header className="sticky top-0 z-30 border-b border-[#EAEAEA] bg-white">
+          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-2">
+            <Link href="/team-dashboard" aria-label="Bagdrop, today">
+              {/* The full Bagdrop logo, only scaled. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/images/bagdrop-logo-full.png" alt="Bagdrop" className="h-10 w-auto rounded-md bg-white px-2 py-1" />
+              <img src="/images/bagdrop-logo-full.png" alt="Bagdrop" className="h-12 w-auto" />
             </Link>
-            <div className="flex items-center gap-3">
-              <span className="max-w-[9rem] truncate text-sm text-white/80">{staff.full_name}</span>
-              <button onClick={() => setMenuOpen(o => !o)} aria-label="Menu" className="rounded-lg bg-white/10 px-3 py-2 text-sm font-bold">
-                {menuOpen ? '✕' : '☰'}
+            <div className="flex items-center gap-2">
+              <span title={staff.full_name} className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1426] text-sm font-bold text-white">{initials(staff.full_name)}</span>
+              <button onClick={() => setMenuOpen(o => !o)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#EAEAEA] text-[#0B1426]">
+                {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
               </button>
             </div>
           </div>
-          {staff.is_test && <div className="bg-amber-400 py-1 text-center text-xs font-bold text-black">TEST ACCOUNT — you only see test bookings</div>}
+          {staff.is_test && <div className="bg-amber-400 py-1 text-center text-xs font-bold text-black">TEST ACCOUNT: you only see test bookings</div>}
           {menuOpen && (
-            <nav className="border-t border-white/10 bg-[#0F2040]">
-              <ul className="mx-auto max-w-3xl divide-y divide-white/10">
+            <nav className="border-t border-[#EAEAEA] bg-white">
+              <ul className="mx-auto max-w-3xl divide-y divide-[#EAEAEA]">
                 {MENU.map(m => (
                   <li key={m.href}>
-                    <Link href={m.href} className="block px-5 py-3.5 text-base font-semibold hover:bg-white/10">{m.label}</Link>
+                    <Link href={m.href} className="block px-5 py-3.5 text-base font-semibold text-[#0B1426] active:bg-slate-50">{m.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -113,15 +121,17 @@ export default function StaffShell({ children }: { children: ReactNode }) {
           )}
         </header>
 
-        <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
+        <main className="mx-auto max-w-3xl px-4 py-4">{children}</main>
 
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white">
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#EAEAEA] bg-white pb-[env(safe-area-inset-bottom)]">
           <ul className="mx-auto grid max-w-3xl grid-cols-4">
             {TABS.map(t => {
-              const on = t.match(pathname, search)
+              const on = t.match(pathname)
               return (
                 <li key={t.label}>
-                  <Link href={t.href} className={`block py-3.5 text-center text-sm font-bold ${on ? 'text-[#FF6300]' : 'text-gray-500'}`}>
+                  <Link href={t.href} aria-current={on ? 'page' : undefined}
+                    className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] ${on ? 'font-bold text-[#FF6300]' : 'font-semibold text-slate-500'}`}>
+                    <t.Icon size={22} aria-hidden="true" />
                     {t.label}
                   </Link>
                 </li>

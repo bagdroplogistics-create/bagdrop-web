@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   title: { ...type.displaySm, color: colors.textPrimary, marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center' },
   avatar: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.midnight,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: colors.textPrimary,
     alignItems: 'center', justifyContent: 'center',
   },
   roleText: { ...type.bodyBold, color: colors.textPrimary, textTransform: 'capitalize' },

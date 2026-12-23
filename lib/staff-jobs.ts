@@ -44,13 +44,13 @@ export const JOB = {
     staffCol: 'pickup_staff_id', statusCol: 'pickup_job_status', updatedCol: 'pickup_job_updated_at',
     dateCol: 'pickup_date', timeCol: 'time_slot', addrCol: 'pickup_address', cityCol: 'from_city',
     steps: PICKUP_STEPS as readonly string[], done: 'pickup_completed', failed: 'pickup_failed',
-    noun: 'Pickup',
+    noun: 'Pickup', plural: 'Pickups',
   },
   delivery: {
     staffCol: 'delivery_staff_id', statusCol: 'delivery_job_status', updatedCol: 'delivery_job_updated_at',
     dateCol: 'delivery_date', timeCol: 'delivery_time_slot', addrCol: 'drop_address', cityCol: 'to_city',
     steps: DELIVERY_STEPS as readonly string[], done: 'delivery_completed', failed: 'delivery_failed',
-    noun: 'Delivery',
+    noun: 'Delivery', plural: 'Deliveries',
   },
 } as const
 
@@ -66,6 +66,26 @@ export function isException(status: string | null | undefined): boolean {
 export function isOpen(type: JobType, status: string | null | undefined): boolean {
   return !isDone(type, status) && !isException(status)
 }
+
+// ─── Keeping the field app in step with the admin ───────────────────────────
+// The admin moves the booking's MAIN status (Picked Up, Delivered, ...). Once the
+// booking has reached that point, the field leg is finished whatever its own
+// column says, so old or admin-handled bookings never sit in a staff list as
+// "pending". These lists drive both the SQL filters and the cards.
+/** Main booking statuses at which the PICKUP leg is finished. */
+export const PICKUP_DONE_MAIN: string[] = STATUS_ORDER.slice(STATUS_ORDER.indexOf('picked_up'))
+/** Main booking statuses at which the DELIVERY leg is finished. */
+export const DELIVERY_DONE_MAIN: string[] = STATUS_ORDER.slice(STATUS_ORDER.indexOf('delivered'))
+export function legDoneByBooking(type: JobType, bookingStatus: string | null | undefined): boolean {
+  return !!bookingStatus && (type === 'pickup' ? PICKUP_DONE_MAIN : DELIVERY_DONE_MAIN).includes(bookingStatus)
+}
+/** The leg's status as staff should see it: finished if the booking itself has moved past the leg. */
+export function effectiveJobStatus(type: JobType, bookingStatus: string | null | undefined, jobStatus: string | null | undefined): string | null {
+  if (legDoneByBooking(type, bookingStatus)) return JOB[type].done
+  return jobStatus ?? null
+}
+/** Main booking status a finished leg moves the booking to (forward only). */
+export const MAIN_STATUS_ON_DONE: Record<JobType, string> = { pickup: 'picked_up', delivery: 'delivered' }
 
 // ─── India business time (never the device's clock) ─────────────────────────
 const IST_DATE = new Intl.DateTimeFormat('en-CA', {
@@ -103,8 +123,8 @@ export function isIsoDate(v: string | null | undefined): v is string {
 export function checkTransition(type: JobType, current: string | null, next: string): string | null {
   const cfg = JOB[type]
   if (current === next) return 'This status is already set. Duplicate update ignored.'
-  if (isDone(type, current)) return 'This job is already completed.'
-  if (isException(current)) return 'This job has an issue reported. Admin must reopen it before it can be updated.'
+  if (isDone(type, current)) return 'This is already completed.'
+  if (isException(current)) return 'A problem is reported here. Admin must reopen it before it can be updated.'
 
   if (isException(next)) {
     if (next === 'rescheduled_issue') return null
@@ -114,7 +134,7 @@ export function checkTransition(type: JobType, current: string | null, next: str
 
   const from = current === null ? 0 : cfg.steps.indexOf(current)
   if (from === -1) return 'Current status is not a field step.'
-  if (cfg.steps.indexOf(next) <= from) return 'A job can only move forward.'
+  if (cfg.steps.indexOf(next) <= from) return 'Status can only move forward.'
   return null
 }
 
@@ -188,7 +208,7 @@ export function toStaffJob(
   const time = s(row[cfg.timeCol])
   const address = s(row[cfg.addrCol])
   const city = s(row[cfg.cityCol])
-  const jobStatus = s(row[cfg.statusCol])
+  const jobStatus = effectiveJobStatus(type, s(row.status), s(row[cfg.statusCol]))
   const timeMinutes = timeSlotMinutes(time)
 
   const flags: string[] = []

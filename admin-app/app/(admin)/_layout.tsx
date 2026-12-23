@@ -15,30 +15,30 @@ export default function AdminTabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.neutralMid,
-        tabBarStyle: { borderTopColor: colors.border, height: 58, paddingBottom: 8, paddingTop: 6 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 64, paddingBottom: 10, paddingTop: 8 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
         tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       <Tabs.Screen
         name="dashboard"
-        options={{ title: 'Dashboard', tabBarIcon: ({ color, size }) => <Ionicons name="grid" color={color} size={size} /> }}
+        options={{ title: 'Today', tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="pickups"
-        options={{ title: 'Pickups', tabBarIcon: ({ color, size }) => <Ionicons name="car" color={color} size={size} /> }}
+        options={{ title: 'Moves', tabBarIcon: ({ color, size }) => <Ionicons name="bus-outline" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="inquiries"
-        options={{ title: 'Leads', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color} size={size} /> }}
+        options={{ title: 'Leads', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles-outline" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="payments"
-        options={{ title: 'Payments', tabBarIcon: ({ color, size }) => <Ionicons name="wallet" color={color} size={size} /> }}
+        options={{ title: 'Payments', tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="lrs"
-        options={{ title: 'LR', tabBarIcon: ({ color, size }) => <Ionicons name="document-attach" color={color} size={size} /> }}
+        options={{ title: 'LR', tabBarIcon: ({ color, size }) => <Ionicons name="document-text-outline" color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="bookings"
@@ -54,7 +54,7 @@ export default function AdminTabsLayout() {
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <Ionicons name="person" color={color} size={size} /> }}
+        options={{ href: null, title: 'Profile' }}
       />
     </Tabs>
   )

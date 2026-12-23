@@ -1,34 +1,42 @@
 'use client'
 // BAGDROP — field portal shared UI pieces.
+// Status colours mean one thing each: grey = to do, amber = under way,
+// green = done, red = problem. Orange (#FF6300) is kept for the one main action.
+import type { ReactNode } from 'react'
 import { LABEL, type DueState } from '@/lib/staff-jobs'
 
+const TODO = 'bg-slate-100 text-slate-700'
+const MOVING = 'bg-amber-100 text-amber-900'
+const DONE = 'bg-green-100 text-green-800'
+const PROBLEM = 'bg-red-100 text-red-800'
+
 const STATUS_STYLE: Record<string, string> = {
-  assigned: 'bg-gray-100 text-gray-700',
-  accepted: 'bg-blue-100 text-blue-800',
-  on_the_way: 'bg-indigo-100 text-indigo-800',
-  reached_pickup: 'bg-amber-100 text-amber-800',
-  reached_delivery: 'bg-amber-100 text-amber-800',
-  pickup_in_progress: 'bg-orange-100 text-orange-800',
-  delivery_in_progress: 'bg-orange-100 text-orange-800',
-  pickup_completed: 'bg-green-100 text-green-800',
-  delivery_completed: 'bg-green-100 text-green-800',
-  pickup_failed: 'bg-red-100 text-red-800',
-  delivery_failed: 'bg-red-100 text-red-800',
-  rescheduled_issue: 'bg-purple-100 text-purple-800',
+  assigned: TODO,
+  accepted: MOVING,
+  on_the_way: MOVING,
+  reached_pickup: MOVING,
+  reached_delivery: MOVING,
+  pickup_in_progress: MOVING,
+  delivery_in_progress: MOVING,
+  pickup_completed: DONE,
+  delivery_completed: DONE,
+  pickup_failed: PROBLEM,
+  delivery_failed: PROBLEM,
+  rescheduled_issue: PROBLEM,
 }
 
 export function StatusBadge({ status }: { status: string | null }) {
   const s = status ?? 'assigned'
   return (
-    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${STATUS_STYLE[s] ?? 'bg-gray-100 text-gray-700'}`}>
-      {LABEL[s] ?? s}
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${STATUS_STYLE[s] ?? TODO}`}>
+      {s === 'assigned' ? 'To do' : LABEL[s] ?? s}
     </span>
   )
 }
 
 export function DueBadge({ due }: { due: DueState }) {
-  if (due === 'overdue') return <span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">OVERDUE</span>
-  if (due === 'due_soon') return <span className="rounded-full bg-amber-500 px-2.5 py-1 text-xs font-bold text-white">DUE SOON</span>
+  if (due === 'overdue') return <span className="whitespace-nowrap rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">Late</span>
+  if (due === 'due_soon') return <span className="whitespace-nowrap rounded-full bg-amber-500 px-2.5 py-1 text-xs font-bold text-white">Due soon</span>
   return null
 }
 
@@ -44,8 +52,8 @@ export function fmtDateTime(iso: string): string {
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-16 text-sm text-gray-500">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-gray-300 border-t-[#FF6300]" />
+    <div className="flex items-center justify-center gap-3 py-16 text-sm text-slate-500">
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-[#FF6300]" />
       {label}
     </div>
   )
@@ -53,9 +61,16 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
       <p className="font-semibold">{message}</p>
-      {onRetry && <button onClick={onRetry} className="mt-3 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white">Try again</button>}
+      {onRetry && <button onClick={onRetry} className="mt-3 h-11 rounded-xl bg-red-600 px-4 font-semibold text-white">Try again</button>}
     </div>
   )
 }
+
+/** Section label: small, uppercase, wide-tracked. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-slate-500">{children}</h2>
+}
+
+export const card = 'rounded-2xl border border-[#EAEAEA] bg-white'

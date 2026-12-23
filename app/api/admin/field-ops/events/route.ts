@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/admin-auth'
 import { EVIDENCE_BUCKET } from '@/lib/field-ops'
+import { effectiveJobStatus } from '@/lib/staff-jobs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
   let legs: unknown = undefined
   if (bookingId) {
     const { data: b } = await supabaseAdmin.from('bookings')
-      .select('pickup_staff_id, delivery_staff_id, pickup_job_status, delivery_job_status, total_bags').eq('id', bookingId).maybeSingle()
+      .select('status, pickup_staff_id, delivery_staff_id, pickup_job_status, delivery_job_status, total_bags').eq('id', bookingId).maybeSingle()
     if (b) {
       const ids = [b.pickup_staff_id, b.delivery_staff_id].filter((x): x is string => !!x)
       const nm = new Map<string, string>()
@@ -67,9 +68,9 @@ export async function GET(req: NextRequest) {
         for (const s of data ?? []) nm.set(s.id, s.full_name)
       }
       legs = {
-        booked_bags: b.total_bags,
-        pickup: { staff_id: b.pickup_staff_id, staff_name: b.pickup_staff_id ? nm.get(b.pickup_staff_id) ?? null : null, status: b.pickup_job_status },
-        delivery: { staff_id: b.delivery_staff_id, staff_name: b.delivery_staff_id ? nm.get(b.delivery_staff_id) ?? null : null, status: b.delivery_job_status },
+        booked_bags: b.total_bags, booking_status: b.status,
+        pickup: { staff_id: b.pickup_staff_id, staff_name: b.pickup_staff_id ? nm.get(b.pickup_staff_id) ?? null : null, status: effectiveJobStatus('pickup', b.status, b.pickup_job_status) },
+        delivery: { staff_id: b.delivery_staff_id, staff_name: b.delivery_staff_id ? nm.get(b.delivery_staff_id) ?? null : null, status: effectiveJobStatus('delivery', b.status, b.delivery_job_status) },
       }
     }
   }

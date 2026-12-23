@@ -411,11 +411,12 @@ export default function Payments() {
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8, gap: 10,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 20, paddingVertical: 12, marginBottom: 16, minHeight: 64,
   },
-  title: { ...type.displaySm, color: colors.textPrimary },
-  sub: { ...type.small, color: colors.textMuted, marginTop: 2 },
+  title: { ...type.displaySm, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  sub: { ...type.small, color: colors.textSecondary, marginTop: 2 },
   subMonth: { ...type.smallBold, color: colors.brand },
   newBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20,
     borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  chipActive: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   chipText: { ...type.small, color: colors.textSecondary },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   monthRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 20, marginBottom: 6 },

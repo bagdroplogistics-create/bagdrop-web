@@ -150,8 +150,8 @@ export default function Inquiries() {
     <Screen scroll={false} padded={false}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Leads & Quotes</Text>
-          <Text style={styles.sub}>Every inquiry and its quote. Send a quote to turn it into a booking.</Text>
+          <Text style={styles.title}>Leads</Text>
+          <Text style={styles.sub}>Every inquiry and its quote</Text>
         </View>
         <Pressable style={styles.addBtn} onPress={() => router.push('/quotes/new')}>
           <Ionicons name="add" size={16} color="#fff" />
@@ -161,7 +161,7 @@ export default function Inquiries() {
 
       <View style={{ paddingHorizontal: 20 }}>
         <TextField
-          placeholder="Search name, phone, email, inquiry / booking / quote no., route…"
+          placeholder="Search name, phone, quote or booking no."
           value={search}
           onChangeText={setSearch}
           returnKeyType="search"
@@ -206,7 +206,7 @@ export default function Inquiries() {
         data={shown}
         keyExtractor={l => l.id}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingTop: 4 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.brand} />}
         onEndReached={() => { if (visible < sorted.length) setVisible(v => v + 50) }}
         onEndReachedThreshold={0.4}
@@ -215,109 +215,75 @@ export default function Inquiries() {
           const st = statusBadge(l)
           const src = l.source ? resolveSource(l.source) : null
           return (
-            <Pressable onPress={() => router.push(`/leads/${l.id}`)}>
-              <Card style={{ marginBottom: 10 }}>
-                <View style={styles.row}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.leadNo}>
-                      {l.lead_number}{l.quote_number ? <Text style={styles.quoteNo}>{`  ·  ${l.quote_number as string}`}</Text> : null}
+            <Pressable onPress={() => router.push(`/leads/${l.id}`)} style={({ pressed }) => [styles.leadRow, pressed && { opacity: 0.85 }]}>
+              <View style={styles.rowTop}>
+                <Text style={styles.name} numberOfLines={1}>{formatCustomerName(l.title, l.name) || l.name}</Text>
+                {l.quote_total != null ? (
+                  <Text style={styles.amount}>{inr(l.quote_total)}</Text>
+                ) : l.estimate_status === 'generated' && l.estimate_total != null ? (
+                  <Text style={[styles.amount, { color: '#b45309' }]}>{inr(l.estimate_total)} est.</Text>
+                ) : null}
+              </View>
+              <Text style={styles.meta} numberOfLines={1}>
+                {[l.from_city && l.to_city ? `${l.from_city} → ${l.to_city}` : null,
+                  l.bags_count != null ? `${l.bags_count} bag${l.bags_count === 1 ? '' : 's'}` : null,
+                  l.pickup_date ? dateOnly(l.pickup_date) : null].filter(Boolean).join(' · ') || (l.service_interest ?? l.service_type ?? '—')}
+              </Text>
+              <View style={styles.rowWrap}>
+                <View style={[styles.badge, { backgroundColor: st.bg }]}>
+                  <Text style={[styles.badgeText, { color: st.color }]}>{st.label}</Text>
+                </View>
+                {l.quote_needs_review ? (
+                  <View style={[styles.badge, { backgroundColor: '#fef2f2' }]}>
+                    <Text style={[styles.badgeText, { color: '#b91c1c' }]}>Review price</Text>
+                  </View>
+                ) : null}
+                {l.quote_number ? (() => {
+                  const pm = QUOTE_PAYMENT_META[(l.payment_status as string) ?? 'pending'] ?? QUOTE_PAYMENT_META.pending
+                  return (
+                    <View style={[styles.badge, { backgroundColor: pm.bg }]}>
+                      <Text style={[styles.badgeText, { color: pm.color }]}>{pm.label}</Text>
+                    </View>
+                  )
+                })() : null}
+                {l.estimate_is_unknown_route && l.quote_total == null ? (
+                  <View style={[styles.badge, { backgroundColor: '#fee2e2' }]}>
+                    <Text style={[styles.badgeText, { color: '#b91c1c' }]}>Unknown route</Text>
+                  </View>
+                ) : null}
+                {(l.quote_discount_amt ?? 0) > 0 ? (
+                  <View style={[styles.badge, { backgroundColor: '#fef2f2' }]}>
+                    <Text style={[styles.badgeText, { color: '#b91c1c' }]}>
+                      {l.quote_discount_pct ? `−${l.quote_discount_pct}%` : `−₹${Number(l.quote_discount_amt).toLocaleString('en-IN')}`} discount
                     </Text>
-                    <Text style={styles.name}>{formatCustomerName(l.title, l.name) || l.name}</Text>
-                    <Text style={styles.meta}>{l.phone}</Text>
                   </View>
-                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                    <View style={[styles.badge, { backgroundColor: st.bg }]}>
-                      <Text style={[styles.badgeText, { color: st.color }]}>{st.label}</Text>
-                    </View>
-                    {l.quote_number ? (() => {
-                      const pm = QUOTE_PAYMENT_META[(l.payment_status as string) ?? 'pending'] ?? QUOTE_PAYMENT_META.pending
-                      return (
-                        <View style={[styles.badge, { backgroundColor: pm.bg }]}>
-                          <Text style={[styles.badgeText, { color: pm.color }]}>{pm.label}</Text>
-                        </View>
-                      )
-                    })() : null}
-                    {l.is_test ? (
-                      <View style={[styles.badge, { backgroundColor: '#f3e8ff' }]}>
-                        <Text style={[styles.badgeText, { color: '#7e22ce' }]}>Test Mode</Text>
-                      </View>
-                    ) : null}
+                ) : null}
+                {l.billing_type === 'foc' ? (
+                  <View style={[styles.badge, { backgroundColor: '#fffbeb' }]}>
+                    <Text style={[styles.badgeText, { color: '#b45309' }]}>FOC</Text>
                   </View>
-                </View>
-
-                <View style={styles.infoGrid}>
-                  <Info label="Service" value={l.service_interest ?? l.service_type ?? '—'} />
-                  <Info label="Route" value={l.from_city && l.to_city ? `${l.from_city} → ${l.to_city}` : '—'} />
-                  <Info label="Pickup" value={dateOnly(l.pickup_date)} />
-                  <Info label="Bags" value={l.bags_count != null ? String(l.bags_count) : '—'} />
-                </View>
-
-                <View style={styles.rowWrap}>
-                  {src ? (
-                    <View style={[styles.badge, { backgroundColor: src.bg }]}>
-                      <Text style={[styles.badgeText, { color: src.color }]}>{src.label}</Text>
-                    </View>
-                  ) : null}
-                  {l.partner_name ? <Text style={styles.meta}>{l.partner_name}</Text> : null}
-                  <View style={{ flex: 1 }} />
-                  {l.quote_total != null ? (
-                    <Text style={styles.amount}>{inr(l.quote_total)}</Text>
-                  ) : l.estimate_status === 'generated' && l.estimate_total != null ? (
-                    <View style={styles.rowWrap}>
-                      <View style={[styles.badge, { backgroundColor: '#fef3c7' }]}>
-                        <Text style={[styles.badgeText, { color: '#b45309' }]}>ESTIMATE</Text>
-                      </View>
-                      {l.estimate_is_unknown_route ? (
-                        <View style={[styles.badge, { backgroundColor: '#fee2e2' }]}>
-                          <Text style={[styles.badgeText, { color: '#b91c1c' }]}>UNKNOWN ROUTE</Text>
-                        </View>
-                      ) : null}
-                      <Text style={[styles.amount, { color: '#b45309' }]}>{inr(l.estimate_total)}</Text>
-                    </View>
-                  ) : null}
-                </View>
-
-                <View style={styles.rowWrap}>
-                  {l.booking_id ? (
-                    <Pressable style={[styles.linkBtn, { backgroundColor: '#f0fdf4', borderColor: '#dcfce7' }]}
-                      onPress={() => router.push(`/bookings/${l.booking_id}`)}>
-                      <Text style={[styles.linkText, { color: '#15803d' }]}>View Booking</Text>
-                    </Pressable>
-                  ) : null}
-                  {l.quote_number || l.zoho_estimate_number ? (
-                    <Pressable style={[styles.linkBtn, { backgroundColor: '#eff6ff', borderColor: '#dbeafe' }]}
-                      onPress={() => router.push(`/quotes/${l.id}`)}>
-                      <Text style={[styles.linkText, { color: '#1d4ed8' }]}>Open Quote</Text>
-                    </Pressable>
-                  ) : !showDeleted ? (
-                    <Pressable style={[styles.linkBtn, { backgroundColor: colors.brandLight, borderColor: '#fed7aa' }]}
-                      onPress={() => router.push(`/quotes/new?leadId=${l.id}`)}>
-                      <Text style={[styles.linkText, { color: colors.brandDark }]}>Create Quote</Text>
-                    </Pressable>
-                  ) : null}
-                  {l.quote_needs_review ? (
-                    <View style={[styles.badge, { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca' }]}>
-                      <Text style={[styles.badgeText, { color: '#dc2626' }]}>Review Price</Text>
-                    </View>
-                  ) : null}
-                  {(l.quote_discount_amt ?? 0) > 0 ? (
-                    <View style={[styles.badge, { backgroundColor: '#fef2f2' }]}>
-                      <Text style={[styles.badgeText, { color: '#dc2626' }]}>
-                        {l.quote_discount_pct ? `−${l.quote_discount_pct}%` : `−₹${Number(l.quote_discount_amt).toLocaleString('en-IN')}`} discount
-                      </Text>
-                    </View>
-                  ) : null}
-                  {l.billing_type === 'foc' ? (
-                    <View style={[styles.badge, { backgroundColor: '#fffbeb' }]}>
-                      <Text style={[styles.badgeText, { color: '#b45309' }]}>FOC</Text>
-                    </View>
-                  ) : null}
-                  <View style={{ flex: 1 }} />
-                  <Text style={styles.meta}>
-                    {l.quote_number && l.quote_date ? `Quoted ${dateOnly(l.quote_date as string)}` : dateOnly(l.created_at)}
-                  </Text>
-                </View>
-              </Card>
+                ) : null}
+                {l.is_test ? (
+                  <View style={[styles.badge, { backgroundColor: '#f3e8ff' }]}>
+                    <Text style={[styles.badgeText, { color: '#7e22ce' }]}>Test Mode</Text>
+                  </View>
+                ) : null}
+              </View>
+              <View style={styles.rowBottom}>
+                <Text style={styles.small} numberOfLines={1}>
+                  {[l.lead_number, src?.label, l.partner_name,
+                    l.quote_number && l.quote_date ? `Quoted ${dateOnly(l.quote_date as string)}` : dateOnly(l.created_at)].filter(Boolean).join(' · ')}
+                </Text>
+                {l.quote_number || l.zoho_estimate_number ? (
+                  <Pressable hitSlop={8} onPress={() => router.push(`/quotes/${l.id}`)}>
+                    <Text style={styles.rowLink}>Quote ›</Text>
+                  </Pressable>
+                ) : !showDeleted ? (
+                  <Pressable hitSlop={8} onPress={() => router.push(`/quotes/new?leadId=${l.id}`)}>
+                    <Text style={styles.rowLink}>Create quote ›</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </Pressable>
           )
         }}
@@ -326,22 +292,14 @@ export default function Inquiries() {
   )
 }
 
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.info}>
-      <Text style={styles.infoLabel}>{label.toUpperCase()}</Text>
-      <Text style={styles.infoValue} numberOfLines={2}>{value}</Text>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 10,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 20, paddingVertical: 12, marginBottom: 16, minHeight: 64,
   },
-  title: { ...type.displaySm, color: colors.textPrimary },
-  sub: { ...type.small, color: colors.textMuted, marginTop: 2 },
+  title: { ...type.displaySm, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  sub: { ...type.small, color: colors.textSecondary, marginTop: 2 },
   addBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingHorizontal: 12,
     borderRadius: radius.md, backgroundColor: colors.brand,
@@ -359,19 +317,27 @@ const styles = StyleSheet.create({
   chipRow: { paddingHorizontal: 20, gap: 8, paddingVertical: 6, alignItems: 'center' },
   chip: {
     alignSelf: 'flex-start', paddingVertical: 7, paddingHorizontal: 14, borderRadius: 20,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  chipActive: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   chipText: { ...type.small, color: colors.textSecondary },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   count: { ...type.caption, color: colors.textMuted, paddingHorizontal: 20, marginTop: 4 },
   error: { ...type.small, color: colors.error, textAlign: 'center', marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start' },
-  rowWrap: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  rowWrap: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   leadNo: { ...type.caption, color: colors.brandDark, fontWeight: '700' },
   quoteNo: { ...type.caption, color: '#1d4ed8', fontWeight: '700' },
-  name: { ...type.bodyBold, color: colors.textPrimary, marginTop: 2 },
-  meta: { ...type.caption, color: colors.textMuted, marginTop: 2 },
+  name: { ...type.bodyBold, color: colors.textPrimary, flex: 1 },
+  leadRow: {
+    backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border,
+    paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8, gap: 4,
+  },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 6 },
+  small: { ...type.caption, color: colors.textMuted, flex: 1 },
+  rowLink: { ...type.smallBold, color: colors.brandDark },
+  meta: { ...type.small, color: colors.textSecondary },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   badgeText: { ...type.caption, fontWeight: '700' },
   infoGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, rowGap: 8 },

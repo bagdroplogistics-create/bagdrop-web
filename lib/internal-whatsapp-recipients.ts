@@ -76,14 +76,19 @@ export async function sendToAllRecipients(
   variables: string[],
   mediaUrl?: string
 ): Promise<FanOutResult> {
-  const perRecipient: RecipientSendResult[] = []
   const header = mediaUrl ? { type: 'image' as const, url: mediaUrl } : undefined
-  for (const phone of recipients) {
-    // 2026-10-05: shared dispatcher (Fast2SMS primary, Meta fallback) — see
-    // sendWhatsAppTemplate() in lib/notifications.ts.
-    const result = await sendWhatsAppTemplate(phone, templateId, variables, header)
-    perRecipient.push({ phone, success: result.success, error: result.error, requestId: result.requestId })
-  }
+  // 2026-12-23: recipients are now sent IN PARALLEL (was sequential). The Confirmed & Ongoing
+  // report sends one message per booking x 3 numbers; sequentially (with a Meta->Fast2SMS
+  // fallback of up to 10s each) a long list ran past the cron route's 60s limit and the
+  // 27-Nov evening run died mid-way. Only 3 recipients, so no rate-limit concern.
+  // 2026-10-05: shared dispatcher (Fast2SMS primary, Meta fallback) — see
+  // sendWhatsAppTemplate() in lib/notifications.ts.
+  const perRecipient: RecipientSendResult[] = await Promise.all(
+    recipients.map(async (phone): Promise<RecipientSendResult> => {
+      const result = await sendWhatsAppTemplate(phone, templateId, variables, header)
+      return { phone, success: result.success, error: result.error, requestId: result.requestId }
+    })
+  )
   const successCount = perRecipient.filter(r => r.success).length
   const failCount = perRecipient.length - successCount
   const summary = perRecipient

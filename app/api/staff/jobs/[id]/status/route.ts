@@ -15,7 +15,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireStaff } from '@/lib/staff-auth'
 import { audit } from '@/lib/booking-documents'
-import { JOB, LABEL, OPERATIONAL_STATUSES, checkTransition, isException, needsRemarks, type JobType } from '@/lib/staff-jobs'
+import { JOB, LABEL, OPERATIONAL_STATUSES, MAIN_STATUS_ON_DONE, checkTransition, isException, legDoneByBooking, needsRemarks, type JobType } from '@/lib/staff-jobs'
+import { STATUS_ORDER } from '@/lib/booking-status'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const staff = a.staff
 
   const { id } = await params
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Job not found', 404)
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return ERR('Booking not found', 404)
   const body = (await req.json().catch(() => null)) as Body | null
   if (!body) return ERR('Invalid request', 400)
 
@@ -54,12 +55,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // 1. Load the job. Same 404 for "missing" and "not yours".
   const { data: booking } = await supabaseAdmin
     .from('bookings')
-    .select(`id, tracking_id, status, total_bags, is_test, ${cfg.staffCol}, ${cfg.statusCol}`)
+    .select(`id, tracking_id, status, status_history, total_bags, is_test, ${cfg.staffCol}, ${cfg.statusCol}`)
     .eq('id', id)
     .maybeSingle()
   const row = booking as unknown as Record<string, unknown> | null
   if (!row || !(row[cfg.staffCol] === staff.id || (staff.sees_all && row[cfg.staffCol] == null)) || !OPERATIONAL_STATUSES.includes(String(row.status)) || !!row.is_test !== staff.is_test) {
-    return ERR('Job not found', 404)
+    return ERR('Booking not found', 404)
   }
 
   // 2. A retry of a request that already went through returns that result.
@@ -73,6 +74,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   // 3. Is this move allowed?
   const current = (row[cfg.statusCol] as string | null) ?? null
+  // The admin may already have moved the booking past this leg on the website.
+  if (legDoneByBooking(type, String(row.status))) return ERR(`This ${type} is already marked done in the admin.`, 409)
   const problem = checkTransition(type, current, next)
   if (problem) return ERR(problem, 409)
 
@@ -99,7 +102,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return ERR('Update failed. Please try again.', 500)
   }
   if (!updated || updated.length === 0) {
-    return (await replay()) ?? ERR('This job was just updated elsewhere. Reload and try again.', 409)
+    return (await replay()) ?? ERR('This booking was just updated elsewhere. Reload and try again.', 409)
   }
 
   // 6. History row. If it cannot be written, put the status back so the two never disagree.
@@ -112,6 +115,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     console.error('[staff/status] history insert failed:', evErr.message)
     await supabaseAdmin.from('bookings').update({ [cfg.statusCol]: current }).eq('id', id).eq(cfg.statusCol, next)
     return (await replay()) ?? ERR('Could not save the update. Please try again.', 500)
+  }
+
+  // 6b. Keep the admin's booking status in step: a finished pickup moves the booking to
+  // Picked Up, a finished delivery to Delivered. Forward only, compare-and-swap, and no
+  // message to the customer (the admin decides about customer notices).
+  const target = MAIN_STATUS_ON_DONE[type]
+  const mainFrom = String(row.status)
+  if (next === cfg.done && STATUS_ORDER.indexOf(mainFrom) < STATUS_ORDER.indexOf(target)) {
+    const hist = Array.isArray(row.status_history) ? row.status_history : []
+    const { data: moved, error: mErr } = await supabaseAdmin.from('bookings').update({
+      status: target,
+      status_history: [...hist, { status: target, timestamp: nowIso, note: `Updated by field staff: ${staff.full_name}` }],
+    }).eq('id', id).eq('status', mainFrom).select('id')
+    if (mErr) console.error('[staff/status] booking status sync failed:', mErr.message)
+    else if (moved && moved.length) await audit(id, `staff:${staff.full_name}`, `Booking → ${target === 'picked_up' ? 'Picked Up' : 'Delivered'} (from field app)`, 'Customer not notified automatically', mainFrom, target)
   }
 
   // 7. Mirror into the booking's audit trail so it shows next to every other action.

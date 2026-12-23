@@ -7,7 +7,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { formatCustomerName } from '@/lib/constants'
 import { normalizeCity } from '@/lib/city-normalize'
 import {
-  JOB, OPERATIONAL_STATUSES, istDate, isIsoDate, sortJobs, toStaffJob, isOpen,
+  JOB, OPERATIONAL_STATUSES, PICKUP_DONE_MAIN, DELIVERY_DONE_MAIN, istDate, isIsoDate, sortJobs, toStaffJob, isOpen,
   type JobType, type StaffJob, type RawJobRow,
 } from '@/lib/staff-jobs'
 import type { StaffUser } from '@/lib/staff-auth'
@@ -19,6 +19,13 @@ export const SCOPES: Scope[] = ['today', 'tomorrow', 'pending', 'completed', 'al
 
 const OPEN_PICKUP = ['assigned', 'accepted', 'on_the_way', 'reached_pickup', 'pickup_in_progress']
 const OPEN_DELIVERY = ['assigned', 'accepted', 'on_the_way', 'reached_delivery', 'delivery_in_progress']
+
+// A leg also counts as finished once the admin has moved the booking past it
+// (e.g. marked it Picked Up / Delivered on the website), so the field app and
+// the admin dashboard always agree. See lib/staff-jobs.ts effectiveJobStatus().
+const doneMain = (type: JobType) => `(${(type === 'pickup' ? PICKUP_DONE_MAIN : DELIVERY_DONE_MAIN).join(',')})`
+const notDoneByAdmin = (q: Q, type: JobType): Q => q.not('status', 'in', doneMain(type))
+export const legFinishedFilter = (type: JobType) => `${JOB[type].statusCol}.eq.${JOB[type].done},status.in.${doneMain(type)}`
 
 function selectCols(type: JobType, withOptional: boolean): string {
   const c = JOB[type]
@@ -63,14 +70,14 @@ function applyScope(q: Q, type: JobType, scope: Scope, date: string | null): Q {
     case 'tomorrow': q = q.eq(c.dateCol, istDate(1)); break
     case 'date':     q = q.eq(c.dateCol, date ?? today); break
     case 'pending':
-      q = q.lte(c.dateCol, today).or(`${c.statusCol}.is.null,${c.statusCol}.in.(${open.join(',')})`)
+      q = notDoneByAdmin(q.lte(c.dateCol, today).or(`${c.statusCol}.is.null,${c.statusCol}.in.(${open.join(',')})`), type)
       break
     case 'completed':
-      q = q.eq(c.statusCol, c.done).gte(c.dateCol, istDate(-14))
+      q = q.or(legFinishedFilter(type)).gte(c.dateCol, istDate(-14))
       break
     case 'all':
       // Everything still on the person's plate, plus issues; finished work lives under Completed.
-      q = q.or(`${c.statusCol}.is.null,${c.statusCol}.neq.${c.done}`)
+      q = notDoneByAdmin(q.or(`${c.statusCol}.is.null,${c.statusCol}.neq.${c.done}`), type)
       break
   }
   return q
@@ -157,10 +164,9 @@ async function count(staff: StaffUser, type: JobType, scope: Scope, extra?: (q: 
 }
 
 async function legSummary(staff: StaffUser, type: JobType): Promise<LegSummary> {
-  const c = JOB[type]
   const [today_total, today_done, tomorrow_total, pending] = await Promise.all([
     count(staff, type, 'today'),
-    count(staff, type, 'today', q => q.eq(c.statusCol, c.done)),
+    count(staff, type, 'today', q => q.or(legFinishedFilter(type))),
     count(staff, type, 'tomorrow'),
     count(staff, type, 'pending'),
   ])

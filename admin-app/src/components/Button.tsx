@@ -37,7 +37,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingVertical: 14,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
 const variantStyles: Record<string, ViewStyle> = {
   primary: { backgroundColor: colors.brand },
   secondary: { backgroundColor: colors.midnight },
-  outline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.border },
+  outline: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong },
   ghost: { backgroundColor: 'transparent' },
 }
 

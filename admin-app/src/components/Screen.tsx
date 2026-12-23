@@ -28,7 +28,7 @@ export function Screen({ children, scroll = true, style, padded = true }: Props)
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
+  safe: { flex: 1, backgroundColor: colors.ground },
   flex: { flex: 1 },
   padded: { padding: 20 },
 })

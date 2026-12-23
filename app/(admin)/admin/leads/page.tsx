@@ -16,6 +16,8 @@ import { parseStoredPhone, toE164 } from '@/lib/phone-format'
 import { TITLE_OPTIONS, DEFAULT_TITLE, formatCustomerName } from '@/lib/constants'
 import { SOURCE_LABELS, sourceFilterOptions, sourceCreateOptions } from '@/lib/lead-source'
 import FollowUpPanel from '@/components/admin/FollowUpPanel'
+import FieldTeamCell from '@/components/admin/FieldTeamCell'
+import { OPERATIONAL_STATUSES } from '@/lib/staff-jobs'
 
 // ── Types ────────────────────────────────────────────────────────
 interface Lead {
@@ -2140,10 +2142,17 @@ function LeadsPageInner() {
                       <td className="px-3 py-2.5">
                         <div className="flex flex-col gap-1">
                           {l.booking_id ? (
+                            <>
                             <Link href={`/admin?highlight=${l.booking_id}`}
                               className="inline-flex items-center gap-1 rounded-lg border border-green-100 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 hover:border-green-300 transition-colors">
                               <ExternalLink className="h-3 w-3" /> View Booking
                             </Link>
+                            {/* Field team: assign pickup / delivery staff and see their progress.
+                                Same data as the staff phone app, confirmed bookings only. */}
+                            {!showDeleted && OPERATIONAL_STATUSES.includes(l.effective_status ?? l.status) && (
+                              <FieldTeamCell adminKey={adminKey} bookingId={l.booking_id} isTest={!!l.is_test} />
+                            )}
+                            </>
                           ) : (
                             <button
                               onClick={async () => {

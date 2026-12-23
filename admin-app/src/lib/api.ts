@@ -186,6 +186,10 @@ export interface OpsBookingRow {
 export interface OpsData {
   upcoming_bookings: OpsBookingRow[]
   widgets: { todays_pickups: number; todays_deliveries: number; delivered_today: number; upcoming_pickups_7d: number }
+  // Already returned by /api/admin/reports/operations (the website's Needs
+  // Attention list); the phone app's Today screen reads them too.
+  overdue?: (OpsBookingRow & { overdue_reasons: { code: string; label: string }[] })[]
+  alerts?: { severity: 'high' | 'medium'; message: string; count: number }[]
 }
 export function fetchOperations(key: string, range: OpsRange, from?: string, to?: string) {
   return adminRequest<OpsData>(key, `/api/admin/reports/operations?${rangeQs(range, from, to, 'from', 'to')}`)
@@ -247,6 +251,7 @@ export interface BookingPatch {
   // mirrors doSendQuote() in app/(admin)/admin/quotes/view/[lead_id]/
   // page.tsx exactly (same PATCH /api/admin/bookings/[id] call).
   send_quote_email?: boolean
+  resend_whatsapp?: boolean
   // "Admin Approve — Pay Later" (VIP bypass). Must be sent this way, NOT
   // as a raw payment_status: 'approved_pending' — the backend
   // (app/api/admin/bookings/[id]/route.ts) only enforces its admin-only
@@ -268,8 +273,10 @@ export interface BookingPatch {
   mark_historical?: boolean
 }
 
+export interface WhatsAppSendResult { attempted: boolean; success: boolean; error?: string; notice?: string }
+
 export function updateBooking(key: string, id: string, patch: BookingPatch) {
-  return adminRequest<{ booking: AdminBooking }>(key, `/api/admin/bookings/${id}`, {
+  return adminRequest<{ booking: AdminBooking; whatsapp?: WhatsAppSendResult }>(key, `/api/admin/bookings/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
   })
