@@ -1165,7 +1165,7 @@ export default function QuoteViewPage() {
   // Send Quote via WhatsApp Web. The tab opens inside the click (pop-up safe);
   // the PDF is generated, the message built, then the tab is pointed at the
   // pre-filled chat. skipStatusChange = re-send from the Quote Sent step.
-  async function doSendQuoteWhatsApp(skipStatusChange = false) {
+  async function doSendQuoteWhatsApp(skipStatusChange = false, force = false) {
     if (!lead || !booking || !key || sendingQuoteWhatsApp) return
     setSendingQuoteWhatsApp(true)
     setActionError(null)
@@ -1177,9 +1177,15 @@ export default function QuoteViewPage() {
       // resend_whatsapp (no status change, ignores the "already notified" flag).
       const r = await fetch(`/api/admin/bookings/${booking.id}?key=${encodeURIComponent(key)}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(skipStatusChange ? { resend_whatsapp: true, status: 'quote_sent' } : { status: 'quote_sent' }),
+        body: JSON.stringify(skipStatusChange ? { resend_whatsapp: true, status: 'quote_sent', ...(force ? { force_resend: true } : {}) } : { status: 'quote_sent' }),
       })
       const d = await r.json().catch(() => ({}))
+      if (r.status === 409 && d.duplicate_recent) {
+        quoteTab?.close()
+        setSendingQuoteWhatsApp(false)
+        if (window.confirm(`${d.error}\n\nSend it again anyway?`)) { await doSendQuoteWhatsApp(true, true) }
+        return
+      }
       if (!r.ok) { quoteTab?.close(); setActionError(d.error ?? 'Action failed'); return }
       setBooking(prev => prev ? { ...prev, ...(d.booking ?? {}) } : prev)
       if (quoteTab && (!d.whatsapp?.attempted || d.whatsapp.success)) quoteTab.close()

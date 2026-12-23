@@ -311,6 +311,21 @@ export async function PATCH(
     const { data: bk } = await supabaseAdmin.from('bookings').select('*').eq('id', id).single()
     if (!bk) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     const st = (typeof status === 'string' && status) ? status : bk.status
+    // Duplicate-send guard (2026-12-23): every WhatsApp costs money (Fast2SMS). The auto-send
+    // already delivered the quote moments ago and the team then pressed "Send / Resend" on the
+    // booking workflow, so the customer got it twice. If this status was reached/sent in the
+    // last 15 minutes, refuse unless the caller explicitly confirms with force_resend.
+    if (st === 'quote_sent' && body.force_resend !== true && bk.status === 'quote_sent') {
+      const hist = Array.isArray(bk.status_history) ? bk.status_history as Array<{ to?: string; timestamp?: string }> : []
+      const last = [...hist].reverse().find(h => h?.to === 'quote_sent' && h.timestamp)
+      const ageMin = last?.timestamp ? (Date.now() - new Date(last.timestamp).getTime()) / 60000 : Infinity
+      if (ageMin >= 0 && ageMin < 15) {
+        return NextResponse.json({
+          error: `This quote was already sent ${Math.max(1, Math.round(ageMin))} minute(s) ago. Sending again will message the customer a second time.`,
+          duplicate_recent: true, sent_minutes_ago: Math.round(ageMin),
+        }, { status: 409 })
+      }
+    }
     const result = await sendLifecycleWhatsApp(st, bk)
     return NextResponse.json({ booking: bk, whatsapp: result })
   }
