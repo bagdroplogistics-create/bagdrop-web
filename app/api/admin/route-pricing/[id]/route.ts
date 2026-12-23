@@ -16,6 +16,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (body.to_city      != null) updates.to_city      = String(body.to_city).toLowerCase().trim()
   if (body.base_price   != null) updates.base_price   = Number(body.base_price)
   if (body.per_bag_rate != null) updates.per_bag_rate = Number(body.per_bag_rate)
+  if ('one_bag_price' in body)    updates.one_bag_price = body.one_bag_price === null || body.one_bag_price === '' ? null : Number(body.one_bag_price)
   if (body.is_active    != null) updates.is_active    = Boolean(body.is_active)
 
   if (Object.keys(updates).length === 0)

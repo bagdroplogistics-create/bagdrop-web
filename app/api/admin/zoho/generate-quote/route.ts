@@ -370,7 +370,7 @@ export async function POST(req: NextRequest) {
     // See findRouteMatch() in lib/city-normalize.ts.
     const { data: routes } = await supabaseAdmin
       .from('route_pricing')
-      .select('from_city, to_city, base_price, per_bag_rate')
+      .select('*')   // '*' so the optional one_bag_price column is read when present
       .eq('is_active', true)
 
     const route = findRouteMatch(routes ?? [], fromCity, toCity)
@@ -392,6 +392,9 @@ export async function POST(req: NextRequest) {
       .filter(a => a.length === 2 && a[0] && a[1]).map(a => ({ from_city: a[0], to_city: a[1] }))
     if (perBagList.length && findRouteMatch(perBagList, fromCity, toCity) && Number(route.base_price) > 0) {
       lineItems = buildCustomItems(fromCity, toCity, bags, Number(route.base_price))
+    } else if (bags === 1 && Number((route as { one_bag_price?: number | null }).one_bag_price) > 0) {
+      // Rate-card routes with a separate 1-bag price (Gujarat↔Delhi, Mumbai→Goa).
+      lineItems = buildCustomItems(fromCity, toCity, 1, Number((route as { one_bag_price?: number | null }).one_bag_price))
     } else {
       lineItems = buildRouteItems(fromCity, toCity, bags, route.base_price, route.per_bag_rate)
     }

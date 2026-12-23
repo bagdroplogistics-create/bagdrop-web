@@ -88,7 +88,7 @@ interface Lead {
 
 interface RoutePrice {
   found: boolean; subtotal?: number; cgst?: number; sgst?: number
-  total?: number; base_price?: number; per_bag_rate?: number
+  total?: number; base_price?: number; per_bag_rate?: number; one_bag_price?: number | null
 }
 
 // Matches app/api/admin/customers/search/route.ts's response shape.
@@ -515,7 +515,11 @@ function QuotePageInner() {
   }, [addReturnOnly, lead?.id])
 
   function populateReturnItemsFromRoute(p: RoutePrice, from: string, to: string, bags: number) {
-    const items: LineItemRow[] = [{
+    const oneBagItems: LineItemRow[] | null = bags === 1 && (p.one_bag_price ?? 0) > 0 ? [{
+      id: uid(), name: `Transportation of Bags (1 Bag) — ${from} → ${to}`, description: '',
+      qty: 1, rate: p.one_bag_price!, taxId: TAX_GST5, amount: p.one_bag_price!,
+    }] : null
+    const items: LineItemRow[] = oneBagItems ?? [{
       id: uid(), name: `Transportation of Bags (Upto 2 Bags) — ${from} → ${to}`,
       // Description sub-line removed per founder request (2026-08-19) —
       // "Airport-to-Doorstep..." text no longer appears anywhere this
@@ -932,7 +936,11 @@ function QuotePageInner() {
   }, [fromCity, toCity, bagsCount, adminKey]) // eslint-disable-line
 
   function populateItemsFromRoute(p: RoutePrice, from: string, to: string, bags: number) {
-    const items: LineItemRow[] = [{
+    const oneBagItems: LineItemRow[] | null = bags === 1 && (p.one_bag_price ?? 0) > 0 ? [{
+      id: uid(), name: `Transportation of Bags (1 Bag) — ${from} → ${to}`, description: '',
+      qty: 1, rate: p.one_bag_price!, taxId: TAX_GST5, amount: p.one_bag_price!,
+    }] : null
+    const items: LineItemRow[] = oneBagItems ?? [{
       id: uid(), name: `Transportation of Bags (Upto 2 Bags) — ${from} → ${to}`,
       // Description sub-line removed per founder request (2026-08-19) —
       // "Airport-to-Doorstep..." text no longer appears anywhere this

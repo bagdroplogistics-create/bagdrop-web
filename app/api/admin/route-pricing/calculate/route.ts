@@ -41,9 +41,13 @@ export async function GET(req: NextRequest) {
   const perBagRate = Number(data.per_bag_rate)
 
   // Pricing formula: base for ≤2 bags; base + (bags-2)×per_bag_rate for >2
-  const subtotal = bagCount <= 2
-    ? basePrice
-    : basePrice + (bagCount - 2) * perBagRate
+  // Routes with a separate 1-bag price (rate card): 1 bag uses it; 2 bags = base_price; extra bags = per_bag_rate.
+  const oneBag = Number((data as { one_bag_price?: number | null }).one_bag_price)
+  const subtotal = bagCount === 1 && oneBag > 0
+    ? oneBag
+    : bagCount <= 2
+      ? basePrice
+      : basePrice + (bagCount - 2) * perBagRate
 
   const cgst  = parseFloat((subtotal * 0.025).toFixed(2))
   const sgst  = parseFloat((subtotal * 0.025).toFixed(2))
@@ -56,6 +60,7 @@ export async function GET(req: NextRequest) {
     to_city:      data.to_city,
     bags:         bagCount,
     base_price:   basePrice,
+    one_bag_price: oneBag > 0 ? oneBag : null,
     per_bag_rate: perBagRate,
     subtotal,
     cgst,

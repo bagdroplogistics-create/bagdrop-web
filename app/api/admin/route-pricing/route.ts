@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
       to_city:      String(to_city).toLowerCase().trim(),
       base_price:   Number(base_price),
       per_bag_rate: Number(per_bag_rate),
+      ...(body.one_bag_price != null && body.one_bag_price !== '' ? { one_bag_price: Number(body.one_bag_price) } : {}),
       is_active:    body.is_active !== false,
     })
     .select()
