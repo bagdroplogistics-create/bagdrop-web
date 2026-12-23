@@ -119,7 +119,7 @@ export default function Lrs() {
         data={lrs}
         keyExtractor={l => l.id}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 20, paddingTop: 4 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => load(1)} tintColor={colors.brand} />}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
@@ -185,15 +185,19 @@ export default function Lrs() {
 
 const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', backgroundColor: colors.midnight, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
-  title: { ...type.displaySm, color: colors.textInverse },
-  sub: { ...type.small, color: colors.gold, marginTop: 2 },
+  header: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 20, paddingVertical: 12, marginBottom: 16, minHeight: 64,
+  },
+  title: { ...type.displaySm, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  sub: { ...type.small, color: colors.textSecondary, marginTop: 2 },
   newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brand, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 9 },
   newBtnText: { ...type.smallBold, color: '#fff' },
   filterList: { flexGrow: 0, flexShrink: 0 },
   filterListContent: { paddingHorizontal: 20, gap: 8, paddingBottom: 12, alignItems: 'center' },
   chip: { alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
+  chipActive: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   chipText: { ...type.small, color: colors.textSecondary },
   chipTextActive: { color: '#fff', fontWeight: '700' },
   error: { ...type.small, color: colors.error, textAlign: 'center', marginTop: 4, paddingHorizontal: 20 },

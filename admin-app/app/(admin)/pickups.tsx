@@ -7,10 +7,10 @@ import { Card } from '@/components/Card'
 import { TextField } from '@/components/TextField'
 import { DateField } from '@/components/DateField'
 import { Button } from '@/components/Button'
-import { colors, radius } from '@/theme/colors'
+import { colors, radius, shadow } from '@/theme/colors'
 import { type } from '@/theme/typography'
 import { useAdminAuth } from '@/context/AdminAuthContext'
-import { fetchPickups, pickupsPdfUrl, updateBooking, PickupItem } from '@/lib/api'
+import { fetchPickups, pickupsPdfUrl, updateBooking, fetchAdminBookings, PickupItem, AdminBooking } from '@/lib/api'
 import { getAdminPdf, pdfResultMessage } from '@/shared/pdfShare'
 import { statusLabel } from '@/shared/statuses'
 
@@ -23,6 +23,16 @@ import { statusLabel } from '@/shared/statuses'
 // and the executive is the booking's driver name and phone.
 
 type Mode = 'today' | 'tomorrow' | 'week' | 'date'
+type Kind = 'pickups' | 'deliveries'
+
+// Deliveries (admin app new look, Dec 2026): read only, from the same
+// GET /api/admin/bookings list the Bookings screen uses, live statuses
+// only, then kept to bookings whose delivery date falls in the chosen days.
+// No status buttons here: delivery status still changes on the booking page.
+const DELIVERY_STATUSES = [
+  'payment_received', 'payment_approved', 'confirmed', 'indemnity_bond_sent', 'indemnity_bond_signed',
+  'pickup_scheduled', 'picked_up', 'in_transit', 'out_for_delivery', 'driver_details_shared', 'delivered',
+]
 
 function istToday() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -83,6 +93,9 @@ export default function Pickups() {
   const [savingId, setSavingId] = useState<string | null>(null)
   const [rowNote, setRowNote] = useState<{ id: string; ok: boolean; text: string } | null>(null)
   const [execEdit, setExecEdit] = useState<{ id: string; name: string; phone: string } | null>(null)
+  const [kind, setKind] = useState<Kind>('pickups')
+  const [deliveries, setDeliveries] = useState<AdminBooking[]>([])
+  const [delLoading, setDelLoading] = useState(false)
 
   const today = istToday()
   const range = useMemo(() => {
@@ -107,9 +120,26 @@ export default function Pickups() {
     }
   }, [adminKey, range.from, range.to])
 
+  const loadDeliveries = useCallback(async () => {
+    if (!adminKey) return
+    setDelLoading(true); setError('')
+    try {
+      const res = await fetchAdminBookings(adminKey, { statuses: DELIVERY_STATUSES, limit: 200 })
+      const list = (res.bookings ?? [])
+        .filter(b => !!b.delivery_date && String(b.delivery_date).slice(0, 10) >= range.from && String(b.delivery_date).slice(0, 10) <= range.to)
+        .sort((a, b) => String(a.delivery_date).localeCompare(String(b.delivery_date)))
+      setDeliveries(list)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load deliveries.')
+    } finally {
+      setDelLoading(false)
+    }
+  }, [adminKey, range.from, range.to])
+
   // Reload whenever the tab comes into view, so bookings confirmed since
   // show up without a manual refresh.
-  useFocusEffect(useCallback(() => { load() }, [load]))
+  useFocusEffect(useCallback(() => { load(); loadDeliveries() }, [load, loadDeliveries]))
+  const delivered = deliveries.filter(b => b.status === 'delivered').length
 
   const bags = items.reduce((n, p) => n + (p.bags ?? 0), 0)
   const done = items.filter(p => p.picked_up).length
@@ -167,12 +197,25 @@ export default function Pickups() {
   const header = (
     <View>
       <View style={styles.header}>
-        <Text style={styles.title}>Pickups</Text>
-        <Text style={styles.sub}>Confirmed bookings, earliest first</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Moves</Text>
+          <Text style={styles.sub}>Pickups and deliveries, earliest first</Text>
+        </View>
+        <Pressable style={styles.refresh} onPress={() => { load(); loadDeliveries() }} disabled={loading || delLoading} hitSlop={6} accessibilityLabel="Refresh">
+          {loading || delLoading ? <ActivityIndicator size="small" color={colors.textSecondary} /> : <Ionicons name="refresh" size={18} color={colors.textSecondary} />}
+        </Pressable>
+      </View>
+
+      <View style={styles.segment}>
+        {([['pickups', `Pickups · ${items.length}`], ['deliveries', `Deliveries · ${deliveries.length}`]] as [Kind, string][]).map(([k, label]) => (
+          <Pressable key={k} style={[styles.segBtn, kind === k && styles.segBtnOn]} onPress={() => setKind(k)}>
+            <Text style={[styles.segText, kind === k && styles.segTextOn]}>{label}</Text>
+          </Pressable>
+        ))}
       </View>
 
       <View style={styles.chips}>
-        {([['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'Next 7 days'], ['date', 'Pick a date']] as [Mode, string][]).map(([k, label]) => (
+        {([['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', '7 days'], ['date', 'Date']] as [Mode, string][]).map(([k, label]) => (
           <Pressable key={k} style={[styles.chip, mode === k && styles.chipOn]} onPress={() => setMode(k)}>
             <Text style={[styles.chipText, mode === k && styles.chipTextOn]}>{label}</Text>
           </Pressable>
@@ -184,31 +227,113 @@ export default function Pickups() {
         </View>
       ) : null}
 
-      <View style={styles.summary}>
-        <Text style={styles.summaryDay}>{title}</Text>
-        <Text style={styles.summaryText}>
-          {loading && !items.length ? 'Loading…' : `${items.length} pickup${items.length === 1 ? '' : 's'} · ${bags} bag${bags === 1 ? '' : 's'} · ${done} picked up`}
-        </Text>
-        {bondsOpen || noExec ? (
-          <Text style={styles.summaryWarn}>
-            {[bondsOpen ? `${bondsOpen} bond${bondsOpen === 1 ? '' : 's'} not signed` : '', noExec ? `${noExec} without an executive` : ''].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
-      </View>
+      {kind === 'pickups' ? (
+        <>
+          <View style={styles.summary}>
+            <Text style={styles.summaryDay}>{title}</Text>
+            <Text style={styles.summaryText}>
+              {loading && !items.length ? 'Loading…' : `${items.length} pickup${items.length === 1 ? '' : 's'} · ${bags} bag${bags === 1 ? '' : 's'} · ${done} picked up`}
+            </Text>
+            {bondsOpen || noExec ? (
+              <View style={styles.flags}>
+                {bondsOpen ? <View style={[styles.flag, { backgroundColor: '#fee2e2' }]}><Text style={[styles.flagText, { color: '#b91c1c' }]}>{bondsOpen} bond{bondsOpen === 1 ? '' : 's'} not signed</Text></View> : null}
+                {noExec ? <View style={[styles.flag, { backgroundColor: '#fef3c7' }]}><Text style={[styles.flagText, { color: '#92400e' }]}>{noExec} without an executive</Text></View> : null}
+              </View>
+            ) : null}
+          </View>
 
-      <View style={styles.topActions}>
-        <Button label="WhatsApp list" onPress={shareWhatsApp} disabled={loading || !items.length} style={{ flex: 1 }} />
-        {singleDay ? (
-          <Button label="Share PDF" variant="outline" onPress={sharePdf} loading={pdfBusy} disabled={loading || pdfBusy} style={{ flex: 1 }} />
-        ) : null}
-        <Pressable style={styles.refresh} onPress={load} disabled={loading} hitSlop={6}>
-          {loading ? <ActivityIndicator size="small" color={colors.textSecondary} /> : <Ionicons name="refresh" size={18} color={colors.textSecondary} />}
-        </Pressable>
-      </View>
+          <View style={styles.topActions}>
+            <Button label="WhatsApp list" variant="outline" onPress={shareWhatsApp} disabled={loading || !items.length} style={{ flex: 1 }} />
+            {singleDay ? (
+              <Button label="Share PDF" variant="outline" onPress={sharePdf} loading={pdfBusy} disabled={loading || pdfBusy} style={{ flex: 1 }} />
+            ) : null}
+          </View>
+        </>
+      ) : (
+        <View style={styles.summary}>
+          <Text style={styles.summaryDay}>{title}</Text>
+          <Text style={styles.summaryText}>
+            {delLoading && !deliveries.length ? 'Loading…' : `${deliveries.length} deliver${deliveries.length === 1 ? 'y' : 'ies'} · ${delivered} delivered`}
+          </Text>
+        </View>
+      )}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {msg ? <Text style={styles.successText}>{msg}</Text> : null}
     </View>
   )
+
+  if (kind === 'deliveries') {
+    return (
+      <Screen scroll={false} padded={false}>
+        <FlatList
+          data={deliveries}
+          keyExtractor={b => b.id}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          ListHeaderComponent={header}
+          refreshControl={<RefreshControl refreshing={delLoading && deliveries.length > 0} onRefresh={loadDeliveries} tintColor={colors.brand} />}
+          ListEmptyComponent={
+            delLoading ? <ActivityIndicator style={{ marginTop: 24 }} color={colors.brand} />
+              : <Card style={{ marginHorizontal: 20, marginTop: 12 }}><Text style={styles.emptyText}>No deliveries {singleDay ? 'on this day' : 'in these days'}.</Text></Card>
+          }
+          renderItem={({ item: b, index }) => {
+            const day = String(b.delivery_date).slice(0, 10)
+            const showDay = !singleDay && (index === 0 || String(deliveries[index - 1].delivery_date).slice(0, 10) !== day)
+            const done = b.status === 'delivered'
+            const driver = (b.driver_name as string | null | undefined) || null
+            const dropTo = [b.to_city, b.drop_address].filter(Boolean).join(', ')
+            return (
+              <View style={{ paddingHorizontal: 20 }}>
+                {showDay ? <Text style={styles.dayHead}>{dayLabel(day, today)}</Text> : null}
+                <Card style={done ? { ...styles.card, ...styles.cardDone } : styles.card}>
+                  <View style={styles.topRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.name} numberOfLines={1}>{b.customer_name || '—'}</Text>
+                      <Text style={styles.meta} numberOfLines={1}>
+                        {b.tracking_id}{b.total_bags != null ? ` · ${b.total_bags} bag${b.total_bags === 1 ? '' : 's'}` : ''}{b.service_label ? ` · ${b.service_label}` : ''}
+                      </Text>
+                    </View>
+                    <View style={[styles.flag, { backgroundColor: done ? '#dcfce7' : colors.cream }]}>
+                      <Text style={[styles.flagText, { color: done ? '#15803d' : colors.textSecondary }]}>{statusLabel(b.status)}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.line}>
+                    <Ionicons name="location-outline" size={15} color={colors.brand} />
+                    <Text style={styles.lineText}>From {b.from_city || '—'}</Text>
+                  </View>
+                  <View style={styles.line}>
+                    <Ionicons name="flag-outline" size={15} color={colors.textPrimary} />
+                    <Text style={styles.lineText}>{dropTo || 'No drop address'}</Text>
+                  </View>
+                  <View style={styles.execRow}>
+                    <Ionicons name="person-outline" size={15} color={driver ? colors.textSecondary : '#b45309'} />
+                    <Text style={[styles.execText, !driver && { color: '#b45309', fontWeight: '700' }]}>
+                      {driver ? `Executive: ${driver}` : 'No executive yet'}
+                    </Text>
+                  </View>
+                  <View style={styles.btnRow}>
+                    {b.customer_phone ? (
+                      <Pressable style={styles.smallBtn} onPress={() => openLink(telUrl(b.customer_phone!))}>
+                        <Ionicons name="call-outline" size={16} color={colors.textPrimary} /><Text style={styles.smallBtnText}>Call</Text>
+                      </Pressable>
+                    ) : null}
+                    {dropTo ? (
+                      <Pressable style={styles.smallBtn} onPress={() => openLink(mapUrl(b.drop_address || b.to_city || ''))}>
+                        <Ionicons name="navigate-outline" size={16} color={colors.textPrimary} /><Text style={styles.smallBtnText}>Map</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable style={styles.smallBtn} onPress={() => router.push(`/bookings/${b.id}`)}>
+                      <Ionicons name="open-outline" size={16} color={colors.textPrimary} /><Text style={styles.smallBtnText}>Booking</Text>
+                    </Pressable>
+                  </View>
+                </Card>
+              </View>
+            )
+          }}
+        />
+      </Screen>
+    )
+  }
 
   return (
     <Screen scroll={false} padded={false}>
@@ -299,23 +424,21 @@ export default function Pickups() {
                 <View style={styles.btnRow}>
                   {p.phone ? (
                     <Pressable style={styles.smallBtn} onPress={() => openLink(telUrl(p.phone!))}>
-                      <Ionicons name="call-outline" size={15} color={colors.brand} /><Text style={styles.smallBtnText}>Call</Text>
+                      <Ionicons name="call-outline" size={16} color={colors.textPrimary} /><Text style={styles.smallBtnText}>Call</Text>
                     </Pressable>
                   ) : null}
                   {p.pickup_address || p.from_city ? (
                     <Pressable style={styles.smallBtn} onPress={() => openLink(mapUrl(p.pickup_address || p.from_city || ''))}>
-                      <Ionicons name="navigate-outline" size={15} color={colors.brand} /><Text style={styles.smallBtnText}>Map</Text>
+                      <Ionicons name="navigate-outline" size={16} color={colors.textPrimary} /><Text style={styles.smallBtnText}>Map</Text>
                     </Pressable>
                   ) : null}
                   <Pressable style={styles.smallBtn} onPress={() => router.push(`/bookings/${p.id}`)}>
-                    <Ionicons name="open-outline" size={15} color={colors.brand} /><Text style={styles.smallBtnText}>Booking</Text>
+                    <Ionicons name="open-outline" size={16} color={colors.textPrimary} /><Text style={styles.smallBtnText}>Booking</Text>
                   </Pressable>
-                  {!p.picked_up ? (
-                    <Pressable style={[styles.smallBtn, styles.pickBtn]} onPress={() => setConfirmId(confirming ? null : p.id)}>
-                      <Ionicons name="checkmark-circle-outline" size={15} color="#fff" /><Text style={[styles.smallBtnText, { color: '#fff' }]}>Picked up</Text>
-                    </Pressable>
-                  ) : null}
                 </View>
+                {!p.picked_up && !confirming ? (
+                  <Button label="Mark picked up" onPress={() => setConfirmId(p.id)} style={{ marginTop: 10 }} />
+                ) : null}
 
                 {confirming ? (
                   <View style={styles.confirmBox}>
@@ -339,27 +462,36 @@ export default function Pickups() {
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.midnight, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
-  title: { ...type.displaySm, color: colors.textInverse },
-  sub: { ...type.small, color: colors.gold, marginTop: 2 },
+  header: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border,
+    paddingHorizontal: 20, paddingVertical: 12, marginBottom: 16, minHeight: 64,
+  },
+  title: { ...type.displaySm, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  sub: { ...type.small, color: colors.textSecondary, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, marginBottom: 10 },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.navy, backgroundColor: colors.surface },
-  chipOn: { backgroundColor: colors.brand, borderColor: colors.brand },
+  segment: { flexDirection: 'row', marginHorizontal: 20, marginBottom: 12, padding: 4, gap: 4, borderRadius: radius.lg, backgroundColor: '#E9EAEE' },
+  segBtn: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segBtnOn: { backgroundColor: colors.surface, ...shadow.card },
+  segText: { ...type.smallBold, color: colors.textSecondary },
+  segTextOn: { color: colors.textPrimary },
+  chip: { height: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  chipOn: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   chipText: { ...type.small, color: colors.textSecondary },
   chipTextOn: { color: '#fff', fontWeight: '700' },
-  summary: { marginHorizontal: 20, padding: 14, borderRadius: radius.lg, backgroundColor: colors.navy, marginTop: 4 },
-  summaryDay: { ...type.bodyBold, color: colors.textInverse },
-  summaryText: { ...type.small, color: '#E2E8F0', marginTop: 2 },
+  summary: { marginHorizontal: 20, padding: 14, borderRadius: radius.xl, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginTop: 2 },
+  summaryDay: { ...type.bodyBold, color: colors.textPrimary },
+  summaryText: { ...type.small, color: colors.textSecondary, marginTop: 2 },
   summaryWarn: { ...type.smallBold, color: '#b91c1c', marginTop: 4 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingHorizontal: 20 },
-  refresh: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  refresh: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   dayHead: { ...type.smallBold, color: colors.textSecondary, marginTop: 14, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.4 },
-  card: { marginTop: 10, borderLeftWidth: 4, borderLeftColor: colors.brand },
+  card: { marginTop: 10 },
   cardDone: { opacity: 0.75 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  timeBox: { minWidth: 62, maxWidth: 84, paddingVertical: 6, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.navy, alignItems: 'center' },
-  timeText: { ...type.smallBold, color: '#fff', textAlign: 'center' },
+  timeBox: { minWidth: 62, maxWidth: 84, paddingVertical: 6, paddingHorizontal: 6, borderRadius: radius.md, backgroundColor: colors.brandLight, alignItems: 'center' },
+  timeText: { ...type.smallBold, color: colors.brandDark, textAlign: 'center' },
   name: { ...type.bodyBold, color: colors.textPrimary },
   meta: { ...type.caption, color: colors.textMuted, marginTop: 2 },
   badge: { borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 4 },
@@ -373,13 +505,13 @@ const styles = StyleSheet.create({
   execText: { ...type.small, color: colors.textSecondary, flex: 1 },
   execEdit: { ...type.smallBold, color: colors.brand },
   execBox: { marginTop: 10 },
-  btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  btnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   smallBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 7, paddingHorizontal: 11,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.brand,
+    flex: 1, minWidth: 90, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface,
   },
   pickBtn: { backgroundColor: '#16a34a', borderColor: '#16a34a' },
-  smallBtnText: { ...type.smallBold, color: colors.brand },
+  smallBtnText: { ...type.smallBold, color: colors.textPrimary },
   confirmBox: { marginTop: 10, padding: 12, borderRadius: radius.md, backgroundColor: colors.warningBg },
   confirmText: { ...type.small, color: colors.textPrimary },
   rowOk: { ...type.small, color: colors.success, marginTop: 8 },

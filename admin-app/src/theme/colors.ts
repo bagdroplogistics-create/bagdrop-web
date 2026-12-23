@@ -18,6 +18,8 @@ export const colors = {
   neutralLight: '#A8A8A8',
 
   cream: '#FAFAF8',
+  // App background behind white cards (admin app new look, Dec 2026).
+  ground: '#F4F5F7',
   surface: '#FFFFFF',
 
   textPrimary: '#0B1426',
@@ -48,11 +50,11 @@ export const radius = {
 export const shadow = {
   card: {
     shadowColor: '#080F1E',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-    boxShadow: '0px 2px 8px rgba(8,15,30,0.08)',
+    elevation: 2,
+    boxShadow: '0px 2px 10px rgba(8,15,30,0.05)',
   },
   brand: {
     shadowColor: '#FF6300',
