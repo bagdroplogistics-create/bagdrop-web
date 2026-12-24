@@ -1217,7 +1217,7 @@ export default function QuoteViewPage() {
       // instantly close because the server reported "sent"/"not attempted" and the hand-over never ran.
       const digits0 = waDigits(booking.customer_phone)
       const isIntl0 = !!digits0 && !digits0.startsWith('91')
-      const autoDelivered = !!d.whatsapp?.success && d.whatsapp?.provider !== 'meta'
+      const autoDelivered = !!d.whatsapp?.attempted && !!d.whatsapp?.success && d.whatsapp?.provider !== 'meta'
       const handOver = isIntl0 ? !autoDelivered : (!!d.whatsapp?.attempted && !d.whatsapp?.success)
       if (quoteTab && !handOver) quoteTab.close()
       if (handOver) {

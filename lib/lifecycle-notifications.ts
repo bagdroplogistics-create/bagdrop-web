@@ -181,6 +181,19 @@ export async function sendLifecycleWhatsApp(status: string, booking: BookingLike
       return { attempted: false, success: true }
     }
 
+    // 2026-12-24 (founder): NO automatic WhatsApp for international (non-+91) numbers — the Meta path
+    // reports "accepted" but often fails delivery later (e.g. 131026). The admin sends those from the
+    // WhatsApp Web draft the quote page opens instead. Same Indian/international rule as sendWhatsAppTemplate().
+    {
+      const ph = String(booking.customer_phone).trim()
+      const dg = ph.replace(/\D/g, '')
+      const isInternational = ph.startsWith('+') ? !dg.startsWith('91') : (dg.length > 10 && !dg.startsWith('91'))
+      if (isInternational) {
+        console.log(`[LifecycleWhatsApp] Booking ${booking.tracking_id} — skipped (${status}): international number, manual WhatsApp Web hand-over`)
+        return { attempted: false, success: true, notice: 'International number: automatic WhatsApp is not used — send it from the WhatsApp Web draft.' }
+      }
+    }
+
     const name        = (formatCustomerName(booking.title, booking.customer_name) || booking.customer_name?.trim()) || 'Customer'
     const route       = [booking.from_city, booking.to_city].filter(Boolean).join(' → ')
 
