@@ -125,9 +125,13 @@ export function buildQuoteHtml(d: QuotePrintData): string {
       <td class="num">${rupees(it.amount)}</td>
     </tr>`).join('')
 
-  const termsList = d.terms && d.terms.trim()
+  const termsList = [...(d.terms && d.terms.trim()
     ? d.terms.split('\n').map(t => t.trim()).filter(Boolean)
-    : DEFAULT_TERMS_LIST
+    : DEFAULT_TERMS_LIST)]
+  // 2026-12-24 (founder): airline non-delivery clause on every quote (not duplicated if already saved).
+  if (!termsList.some(t => /airline fails to deliver/i.test(t))) {
+    termsList.push("If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided.")
+  }
   // Cancellation line: swap the old wording for the new one on already-saved quotes, and bold
   // "Mumbai to Vadodara" and "7 days before the pickup date" (founder request 2026-11-21).
   const legacyCancel = /All Destinations:\s*Cancellations must be made at least 7 days before the scheduled pick-?up time to receive a full refund\.?/gi

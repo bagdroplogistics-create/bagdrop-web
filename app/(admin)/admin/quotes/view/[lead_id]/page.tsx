@@ -1211,10 +1211,18 @@ export default function QuoteViewPage() {
       }
       if (!r.ok) { quoteTab?.close(); setActionError(d.error ?? 'Action failed'); return }
       setBooking(prev => prev ? { ...prev, ...(d.booking ?? {}) } : prev)
-      if (quoteTab && (!d.whatsapp?.attempted || d.whatsapp.success)) quoteTab.close()
-      if (d.whatsapp?.attempted && !d.whatsapp.success) {
-        const digits = waDigits(booking.customer_phone)
-        const isIntl = !!digits && !digits.startsWith('91')
+      // International customers: the automatic WhatsApp is unreliable (Meta can "accept" a message that never
+      // reaches them, or the send is skipped as already-notified). So hand over to WhatsApp Web with the quote
+      // pre-filled unless it was truly delivered through Fast2SMS. 2026-12-24: the tab used to open and
+      // instantly close because the server reported "sent"/"not attempted" and the hand-over never ran.
+      const digits0 = waDigits(booking.customer_phone)
+      const isIntl0 = !!digits0 && !digits0.startsWith('91')
+      const autoDelivered = !!d.whatsapp?.success && d.whatsapp?.provider !== 'meta'
+      const handOver = isIntl0 ? !autoDelivered : (!!d.whatsapp?.attempted && !d.whatsapp?.success)
+      if (quoteTab && !handOver) quoteTab.close()
+      if (handOver) {
+        const digits = digits0
+        const isIntl = isIntl0
         if (isIntl) {
           // International customer: the automatic WhatsApp can't be sent from the business number, so
           // hand over to WhatsApp Web with the quote message + PDF link pre-filled (admin presses Send).
@@ -1241,7 +1249,7 @@ export default function QuoteViewPage() {
             `💰 Total Amount: ₹${total}`,
             '',
             ...(pdfUrl ? ['📄 Download your quote PDF:', pdfUrl, ''] : []),
-            '🚚 Delivery Timeline: minimum 3–5 working days from the date we receive your bags.',
+            '🚚 Delivery Timeline: minimum 2–5 working days from the date we receive your bags.',
             '',
             'To confirm, simply reply to this message or call/WhatsApp us anytime.',
             '',
@@ -2628,7 +2636,7 @@ export default function QuoteViewPage() {
             <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', color: '#374151', marginBottom: '8px' }}>Terms &amp; Conditions</div>
             {lead.quote_terms ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 20px', fontSize: '10.5px', color: '#4b5563', lineHeight: '1.5' }}>
-                {lead.quote_terms.split('\n').filter(Boolean).map((line, i) => {
+                {[...lead.quote_terms.split('\n').filter(Boolean), ...(/airline fails to deliver/i.test(lead.quote_terms) ? [] : ["If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided."])].map((line, i) => {
                   // Saved terms text is already numbered ("1. Booking Confirmation : ...") —
                   // strip the leading "1." / "1)" so it doesn't double up with the badge below.
                   const text = normalizeCancelTerm(line.replace(/^\s*\d+[.)]\s*/, ''))
@@ -2650,6 +2658,7 @@ export default function QuoteViewPage() {
                   `Cancellation Policy — ${CANCEL_TERM_TEXT}`,
                   'Bagdrop is not liable for loss/damage during transit. Carry essential documents personally.',
                   'Rates subject to change without prior notice and subject to availability at time of booking.',
+                  "If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided.",
                 ].map((t, i) => (
                   <div key={i} style={{ display: 'flex', gap: '5px', ...(isCancelTerm(t) ? { background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px', padding: '4px 8px', color: '#9a3412' } : {}) }}>
                     <span style={{ color: '#f97316', fontWeight: 700, flexShrink: 0 }}>{i + 1}.</span>

@@ -233,6 +233,9 @@ function toWords(n: number): string {
   return result.trim() + ' Rupees Only'
 }
 
+const AIRLINE_NON_DELIVERY_TERM =
+  "If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided."
+
 const TC_ITEMS = [
   'All bookings confirmed on receipt of full payment. A CN number will be issued.',
   'Only services mentioned above are included. Company reserves the right to cancel.',
@@ -709,14 +712,19 @@ export default function QuotePDF(p: QuotePDFProps) {
         <View style={tcSectionStyle}>
           <Text style={s.tcTitle}>Terms &amp; Conditions</Text>
           <View style={s.tcGrid}>
-            {(p.terms
-              // Saved terms text often already comes pre-numbered ("1.
-              // Booking Confirmation : ...", "2. Total Amount Payable: ...")
-              // — strip any leading "1." / "1)" so it doesn't double up with
-              // the tcNum badge rendered below.
-              ? p.terms.split('\n').filter(Boolean).map((t, i) => ({ num: i + 1, text: normalizeCancelTerm(t.replace(/^\s*\d+[.)]\s*/, '')) }))
-              : TC_ITEMS.map((t, i) => ({ num: i + 1, text: t }))
-            ).map(tc => {
+            {(() => {
+              const items = (p.terms
+                // Saved terms text often already comes pre-numbered ("1.
+                // Booking Confirmation : ...", "2. Total Amount Payable: ...")
+                // — strip any leading "1." / "1)" so it doesn't double up with
+                // the tcNum badge rendered below.
+                ? p.terms.split('\n').filter(Boolean).map(t => normalizeCancelTerm(t.replace(/^\s*\d+[.)]\s*/, '')))
+                : [...TC_ITEMS])
+              // 2026-12-24 (founder): airline non-delivery clause on EVERY quote, including ones whose saved
+              // terms text predates it. Not added twice if the saved terms already contain it.
+              if (!items.some(t => /airline fails to deliver/i.test(t))) items.push(AIRLINE_NON_DELIVERY_TERM)
+              return items.map((text, i) => ({ num: i + 1, text }))
+            })().map(tc => {
               // Cancellation Policy is highlighted so the customer reads it (founder request 2026-11-14);
               // only "Mumbai to Vadodara" and "7 days before the pickup date" are bold (2026-11-21).
               const isCancel = isCancelTerm(tc.text)
