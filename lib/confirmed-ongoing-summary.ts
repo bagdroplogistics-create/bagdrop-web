@@ -475,6 +475,7 @@ export function determineDueReportType(now: Date = new Date()): ReportType | nul
   const inWindow = (startH: number, startM: number, endH: number, endM: number) =>
     istMinutes >= startH * 60 + startM && istMinutes <= endH * 60 + endM
   if (inWindow(8, 55, 9, 25)) return 'morning'
-  if (inWindow(17, 55, 18, 25)) return 'evening'
+  // 6 PM evening report disabled: one consolidated report per day (9 AM).
+  // Manual/admin test runs can still pass reportType 'evening'.
   return null
 }
