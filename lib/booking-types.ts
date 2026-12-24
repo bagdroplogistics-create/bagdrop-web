@@ -178,7 +178,7 @@ const SHORT_CORRIDOR_CITIES = new Set<string>([
   'ahmedabad', 'baroda', 'anand', 'dahod', 'nadiad', 'surat', 'gujarat',
   'mumbai', 'navi-mumbai', 'pune',
 ])
-export const LONG_ROUTE_GAP_DAYS = 3
+export const LONG_ROUTE_GAP_DAYS = 2
 
 export function isLongRoute(from: string | null | undefined, to: string | null | undefined): boolean {
   if (!from || !to) return false
