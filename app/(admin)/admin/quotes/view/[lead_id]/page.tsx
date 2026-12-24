@@ -3197,7 +3197,7 @@ export default function QuoteViewPage() {
                               {bond.submitted_at ? `Submitted ${fmtDateTime(bond.submitted_at)}` : 'Not yet submitted'}
                             </span>
                             <span className="text-slate-500">
-                              · OTP {bond.otp_verified ? `verified ${fmtDateTime(bond.otp_verified_at)}` : 'not verified'}
+                              · OTP {bond.otp_verified ? `verified ${fmtDateTime(bond.otp_verified_at)}` : 'step not required'}
                             </span>
                           </div>
 

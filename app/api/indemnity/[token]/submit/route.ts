@@ -60,7 +60,11 @@ export async function POST(
 
   const { bond, booking } = result
 
-  if (!bond.otp_verified) {
+  // OTP step switched OFF 2026-12-24 (founder) — customers could not receive the SMS code. The secure
+  // link token (resolved above, with expiry) is the access control. Set true to require OTP again
+  // (also flip REQUIRE_OTP in app/indemnity/[token]/page.tsx).
+  const REQUIRE_OTP = false
+  if (REQUIRE_OTP && !bond.otp_verified) {
     return NextResponse.json({ error: 'Please verify your identity with the OTP before submitting.' }, { status: 403 })
   }
 

@@ -28,6 +28,12 @@ interface BondData {
   }
 }
 
+// 2026-12-24 (founder): the OTP "verify it's really you" step is switched OFF — customers could not
+// receive the SMS code and were blocked. The secure link itself (unguessable token, expiry) is the access
+// control; signature + ID number + ID document upload are still required. Set to true to bring the OTP back
+// (also flip REQUIRE_OTP in app/api/indemnity/[token]/submit/route.ts).
+const REQUIRE_OTP = false
+
 const inputCls = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200'
 const labelCls = 'mb-1 block text-xs font-semibold text-gray-500'
 
@@ -157,7 +163,7 @@ export default function IndemnityBondPage() {
   const [data, setData]         = useState<BondData | null>(null)
 
   // OTP state
-  const [otpVerified, setOtpVerified] = useState(false)
+  const [otpVerified, setOtpVerified] = useState(!REQUIRE_OTP)
   const [otpChannel,  setOtpChannel]  = useState<'email' | 'phone' | null>(null)
   const [otpSent,     setOtpSent]     = useState(false)
   const [otpCode,     setOtpCode]     = useState('')
@@ -192,7 +198,7 @@ export default function IndemnityBondPage() {
       })
       .then(d => {
         setData(d)
-        setOtpVerified(d.bond.otp_verified)
+        if (REQUIRE_OTP) setOtpVerified(d.bond.otp_verified)
         setAadhaarNumber(d.bond.aadhaar_number ?? '')
         setPassportNumber(d.bond.passport_number ?? '')
         setLicenceNumber(d.bond.licence_number ?? '')
@@ -435,9 +441,11 @@ export default function IndemnityBondPage() {
         </div>
       ) : (
         <div className="p-6 space-y-6">
-          <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-100 px-4 py-2.5 text-xs font-semibold text-green-700">
-            <CheckCircle2 className="h-4 w-4 shrink-0" /> Identity verified
-          </div>
+          {REQUIRE_OTP && (
+            <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-100 px-4 py-2.5 text-xs font-semibold text-green-700">
+              <CheckCircle2 className="h-4 w-4 shrink-0" /> Identity verified
+            </div>
+          )}
 
           <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 text-sm text-gray-600 leading-relaxed">
             I, <strong>{formatCustomerName(data.booking.title, data.booking.customer_name) || data.booking.customer_name}</strong>, hereby confirm that I hold the identity document(s) below,
