@@ -287,6 +287,50 @@ function buildConsolidatedMessages(bookings: BookingSummaryRow[]): string[][] {
   return out
 }
 
+// ── Daily report v2 (2026-12-24) — approved Fast2SMS template `bagdrop_daily_report_v2` ──────────
+// 24 variables: {{1}} "date, time (Part i/n)", {{2}} confirmed, {{3}} ongoing, {{4}} total,
+// {{5}}..{{24}} = 20 booking slots, one booking per slot (the template body puts "Booking N:" and the
+// blank lines between slots). Unused slots are sent as "-" (empty variables are rejected). More than
+// 20 bookings → extra messages ("Part 2/2"), never dropped.
+const V2_TEMPLATE = 'bagdrop_daily_report_v2'
+const V2_SLOTS = 20
+
+function v2BookingLine(b: BookingSummaryRow): string {
+  const name     = formatCustomerName(b.title, b.customer_name) || b.customer_name || '—'
+  const route    = [b.from_city, b.to_city].filter(Boolean).join(' to ') || '—'
+  const pickup   = b.pickup_date ? `${fmtDate(b.pickup_date)}${b.time_slot ? ', ' + b.time_slot : ''}` : '—'
+  const delivery = b.delivery_date ? fmtDate(b.delivery_date) : '—'
+  const bags     = b.total_bags != null ? `${b.total_bags} bag${b.total_bags === 1 ? '' : 's'}` : '—'
+  return [name, b.customer_phone || '—', route, pickup, delivery, bags, fmtStatusLabel(b.status), fmtPaymentLabel(b.payment_status)]
+    .join(' | ')
+    .replace(/\s+/g, ' ')      // WhatsApp variables: no newlines/tabs/4+ spaces
+    .slice(0, 700)
+}
+
+function buildV2Messages(bookings: BookingSummaryRow[], dateLabel: string, timeLabel: string, confirmed: number, ongoing: number): string[][] {
+  const seen = new Set<string>()
+  const unique = bookings.filter(b => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+  const total = unique.length
+  const parts = Math.max(1, Math.ceil(total / V2_SLOTS))
+  const out: string[][] = []
+  for (let p = 0; p < parts; p++) {
+    const slice = unique.slice(p * V2_SLOTS, (p + 1) * V2_SLOTS)
+    const slots = slice.map(v2BookingLine)
+    if (total === 0) slots.push('No confirmed or ongoing bookings right now')
+    while (slots.length < V2_SLOTS) slots.push('-')
+    out.push([`${dateLabel}, ${timeLabel} (Part ${p + 1}/${parts})`, String(confirmed), String(ongoing), String(total), ...slots])
+  }
+  return out
+}
+
+function previewV2Text(vars: string[]): string {
+  const [head, confirmed, ongoing, total, ...slots] = vars
+  const lines = [`Bagdrop Daily Report - ${head}`, '', `Confirmed: ${confirmed} | Ongoing: ${ongoing} | Total: ${total}`, '']
+  slots.forEach((s, i) => { lines.push(`Booking ${i + 1}: ${s}`, '') })
+  lines.push('Please review all bookings above and take any necessary action.')
+  return lines.join('\n')
+}
+
 /** Placeholder booking half used for the single zero-bookings heartbeat message — see file-header comment. */
 const ZERO_BOOKING_PLACEHOLDER: string[] = ['0', '0', '—', '—', '—', '—', '—', '—', '—', '—']
 
@@ -371,13 +415,22 @@ export async function runScheduledSummary(
   const confirmedCount = bookings.filter(b => b.status === CONFIRMED_STATUS).length
   const ongoingCount   = bookings.length - confirmedCount
 
+  const { data: settingsRows } = await supabaseAdmin
+    .from('settings').select('key, value').in('key', ['confirmed_ongoing_summary_whatsapp', 'confirmed_ongoing_summary_template'])
+  const settingVal = (k: string) => (settingsRows ?? []).find(r => r.key === k)?.value as string | undefined
+  // Default is the approved v2 daily template. Setting `confirmed_ongoing_summary_template` can point
+  // back to the old 15-variable template (e.g. 'confirmed_ongoing_summary_v4') without a redeploy.
+  const templateId = (settingVal('confirmed_ongoing_summary_template') ?? '').trim() || V2_TEMPLATE
+  const useV2 = templateId === V2_TEMPLATE
+
   const summaryVars = buildSummaryVariables(confirmedCount, ongoingCount, bookings.length, reportType, now)
-  // CONSOLIDATED: one message (or the fewest that fit WhatsApp's per-variable limit) with every booking listed.
-  const bookingHalves = bookings.length > 0
+  // Legacy (v4) message set: one message (or the fewest that fit the per-variable limit) with every booking listed.
+  const buildLegacy = (): string[][] => (bookings.length > 0
     ? buildConsolidatedMessages(bookings)
-    : [ZERO_BOOKING_PLACEHOLDER]
-  const messages = bookingHalves.map(bookingVars => [...summaryVars, ...bookingVars])
-  const chunks = messages.map(previewMergedText)
+    : [ZERO_BOOKING_PLACEHOLDER]).map(bookingVars => [...summaryVars, ...bookingVars])
+  const buildNew = (): string[][] => buildV2Messages(bookings, summaryVars[0], summaryVars[1], confirmedCount, ongoingCount)
+  const messages = useV2 ? buildNew() : buildLegacy()
+  const chunks = messages.map(useV2 ? previewV2Text : previewMergedText)
   const messageParts = messages.length
 
   if (opts.dryRun) {
@@ -407,9 +460,6 @@ export async function runScheduledSummary(
     }
   }
 
-  const { data: settingsRows } = await supabaseAdmin
-    .from('settings').select('key, value').in('key', ['confirmed_ongoing_summary_whatsapp', 'confirmed_ongoing_summary_template'])
-  const settingVal = (k: string) => (settingsRows ?? []).find(r => r.key === k)?.value as string | undefined
   const recipients = parseWhatsAppRecipients(settingVal('confirmed_ongoing_summary_whatsapp'))
 
   // 2026-09-25: hardcoded Meta-approved template name, replacing
@@ -425,13 +475,21 @@ export async function runScheduledSummary(
   // Overridable WITHOUT a redeploy: set settings key `confirmed_ongoing_summary_template` to the
   // exact approved template name as shown in Fast2SMS / Meta (2026-12-23: Fast2SMS answered
   // "Template not found" for the default below, so the live name must be re-confirmed there).
-  const templateId = (settingVal('confirmed_ongoing_summary_template') ?? '').trim() || 'confirmed_ongoing_summary_v4'
   const fastResults: FanOutResult[] = []
   for (const vars of messages) {
     fastResults.push(await sendToAllRecipients(recipients, templateId, vars))
   }
+  // Safety net: if the v2 template failed for EVERY message (e.g. template problem), fall back to the
+  // old approved v4 template so the daily report is never missed. Only runs when nothing was delivered.
+  if (useV2 && fastResults.length > 0 && fastResults.every(r => !r.anySuccess)) {
+    for (const vars of buildLegacy()) {
+      fastResults.push(await sendToAllRecipients(recipients, 'confirmed_ongoing_summary_v4', vars))
+    }
+  }
 
-  const success = fastResults.length > 0 && fastResults.every(r => r.anySuccess)
+  // If the v4 fallback ran, judge success by it alone (the failed v2 attempts stay in fast2sms_response for diagnosis).
+  const judged = fastResults.slice(useV2 && fastResults.length > messages.length ? messages.length : 0)
+  const success = judged.length > 0 && judged.every(r => r.anySuccess)
 
   await supabaseAdmin
     .from('scheduled_report_runs')
