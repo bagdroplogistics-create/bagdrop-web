@@ -233,6 +233,60 @@ function buildBookingVariables(idx: number, total: number, b: BookingSummaryRow)
   ]
 }
 
+// ── Consolidated report (2026-12-24, founder request) ─────────────────────
+// Instead of ONE WhatsApp message per booking (16 bookings = 16 messages), ALL bookings go into a
+// single message using the SAME approved template (confirmed_ongoing_summary_v4, 15 variables —
+// the template is NOT changed). Variables {{8}}..{{15}} each hold a numbered, "•"-separated list
+// with one entry per guest, in the same order in every variable, so "2)" in Customer Name lines up
+// with "2)" in Contact, Route, Pickup, etc. {{6}} becomes a range ("1-16") and {{7}} the total.
+// WhatsApp rejects a variable over ~1,024 characters, so if the list is too long it is split into
+// as few messages as possible ("1-9 out of 16", then "10-16 out of 16") — never dropping a booking.
+const MAX_VAR_CHARS = 900
+const LIST_SEP = ' • '
+
+function consolidatedFields(idx: number, b: BookingSummaryRow): string[] {
+  const name     = formatCustomerName(b.title, b.customer_name) || b.customer_name || '—'
+  const route    = [b.from_city, b.to_city].filter(Boolean).join(' -> ') || '—'
+  const pickup   = b.pickup_date ? `${fmtDate(b.pickup_date)}${b.time_slot ? ' ' + b.time_slot : ''}` : '—'
+  const delivery = b.delivery_date ? fmtDate(b.delivery_date) : '—'
+  return [
+    `${idx}) ${name}${b.tracking_id ? ` (${b.tracking_id})` : ''}`,   // {{8}}  Customer Name (+ booking ID)
+    `${idx}) ${b.customer_phone || '—'}`,                               // {{9}}  Contact
+    `${idx}) ${route}`,                                                 // {{10}} Route
+    `${idx}) ${pickup}`,                                                // {{11}} Pickup
+    `${idx}) ${delivery}`,                                              // {{12}} Delivery
+    `${idx}) ${b.total_bags != null ? String(b.total_bags) : '—'}`,   // {{13}} Bags
+    `${idx}) ${fmtStatusLabel(b.status)}`,                              // {{14}} Status
+    `${idx}) ${fmtPaymentLabel(b.payment_status)}`,                     // {{15}} Payment
+  ]
+}
+
+/** Greedily packs bookings (one entry per unique booking id) into the fewest messages that fit WhatsApp's per-variable limit. */
+function buildConsolidatedMessages(bookings: BookingSummaryRow[]): string[][] {
+  const seen = new Set<string>()
+  const unique = bookings.filter(b => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+  const total = unique.length
+  const out: string[][] = []
+  let cur: string[][] = []        // per-variable arrays of entries for the current chunk
+  let first = 1
+  const flush = (last: number) => {
+    if (!cur.length) return
+    const range = first === last ? String(first) : `${first}-${last}`
+    out.push([range, String(total), ...cur.map(list => list.join(LIST_SEP))])
+    cur = []
+  }
+  unique.forEach((b, i) => {
+    const n = i + 1
+    const fields = consolidatedFields(n, b)
+    const fits = cur.length > 0 && fields.every((f, k) => cur[k].join(LIST_SEP).length + LIST_SEP.length + f.length <= MAX_VAR_CHARS)
+    if (cur.length > 0 && !fits) { flush(n - 1); first = n }
+    if (!cur.length) cur = fields.map(() => [])
+    fields.forEach((f, k) => cur[k].push(f))
+  })
+  flush(total)
+  return out
+}
+
 /** Placeholder booking half used for the single zero-bookings heartbeat message — see file-header comment. */
 const ZERO_BOOKING_PLACEHOLDER: string[] = ['0', '0', '—', '—', '—', '—', '—', '—', '—', '—']
 
@@ -318,8 +372,9 @@ export async function runScheduledSummary(
   const ongoingCount   = bookings.length - confirmedCount
 
   const summaryVars = buildSummaryVariables(confirmedCount, ongoingCount, bookings.length, reportType, now)
+  // CONSOLIDATED: one message (or the fewest that fit WhatsApp's per-variable limit) with every booking listed.
   const bookingHalves = bookings.length > 0
-    ? bookings.map((b, i) => buildBookingVariables(i + 1, bookings.length, b))
+    ? buildConsolidatedMessages(bookings)
     : [ZERO_BOOKING_PLACEHOLDER]
   const messages = bookingHalves.map(bookingVars => [...summaryVars, ...bookingVars])
   const chunks = messages.map(previewMergedText)
