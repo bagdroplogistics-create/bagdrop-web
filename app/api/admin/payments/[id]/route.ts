@@ -6,6 +6,7 @@ import { sendLifecycleWhatsApp, isForwardMove } from '@/lib/lifecycle-notificati
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { sendPaymentReceiptAcknowledgment } from '@/lib/payment-receipt-notification'
 import { sendBondOnConfirmed } from '@/lib/indemnity-send'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 // Booking statuses from which an approved payment verification should
 // auto-advance the workflow to 'confirmed'. Matches the gate the Payment
@@ -83,6 +84,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params
   const body   = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })
+
+  const dateProblem = firstDateYearProblem({ 'Payment date': body.payment_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   // 'amount' — Founder-reported 2026-09-08: a payment-proof upload that's
   // correctly clamped to ₹0 (see app/api/admin/bookings/[id]/payment-proof/

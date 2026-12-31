@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, Users2 } from 'lucide-react'
+import { dateInputBounds } from '@/lib/date-guard'
 
 const EVENT_TYPES = ['Wedding', 'Corporate Event', 'Family Group', 'Student Group', 'Large Group Travel', 'Other']
 
@@ -124,7 +125,7 @@ export default function NewGroupBookingPage() {
             </div>
             <div>
               <label className={labelCls}>Wedding / Event Date</label>
-              <input type="date" className={inputCls} value={form.event_date} onChange={set('event_date')} />
+              <input type="date" {...dateInputBounds()} className={inputCls} value={form.event_date} onChange={set('event_date')} />
             </div>
 
             <div className="col-span-2 border-t border-gray-100 pt-4">
@@ -168,11 +169,11 @@ export default function NewGroupBookingPage() {
             </div>
             <div>
               <label className={labelCls}>Pickup Window — From</label>
-              <input type="date" className={inputCls} value={form.pickup_window_start} onChange={set('pickup_window_start')} />
+              <input type="date" {...dateInputBounds()} className={inputCls} value={form.pickup_window_start} onChange={set('pickup_window_start')} />
             </div>
             <div>
               <label className={labelCls}>Pickup Window — To</label>
-              <input type="date" className={inputCls} value={form.pickup_window_end} onChange={set('pickup_window_end')} />
+              <input type="date" {...dateInputBounds()} className={inputCls} value={form.pickup_window_end} onChange={set('pickup_window_end')} />
             </div>
             <div>
               <label className={labelCls}>Estimated Total Bags</label>

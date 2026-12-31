@@ -54,6 +54,7 @@ import { findRouteMatch }            from '@/lib/city-normalize'
 import { getSetting }                from '@/lib/booking-session'
 import { nextTrackingId, nextQuoteNumber } from '@/lib/number-series'
 import { recomputeBookingPaymentStatus }   from '@/lib/payment-status'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 const GST_PCT = 5   // 5% total GST (2.5% CGST + 2.5% SGST)
 
@@ -236,6 +237,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'lead_id is required' }, { status: 400 })
   }
 
+  const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_datetime, 'Delivery date': body.delivery_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
+
   const {
     lead_id,
     is_return_quote:      forceReturnQuote,
@@ -323,6 +327,15 @@ export async function POST(req: NextRequest) {
   // lead (see app/(admin)/admin/quotes/new/page.tsx) — this is the single
   // source of truth for Return Trip creation.
   const isReturnQuote = forceReturnQuote === true
+
+  // The quote goes to the customer with these dates, so the pair is judged even
+  // when it was already on the lead.
+  const pairProblem = isReturnQuote
+    ? deliveryDateProblem(
+        { pickup: pickupDtOverride ?? lead.return_pickup_date, delivery: deliveryDateOverride ?? lead.return_delivery_date },
+        { pickupLabel: 'return pickup date', deliveryLabel: 'Return delivery date' })
+    : deliveryDateProblem({ pickup: pickupDtOverride ?? lead.pickup_date, delivery: deliveryDateOverride ?? lead.delivery_date })
+  if (pairProblem) return NextResponse.json({ error: pairProblem }, { status: 400 })
 
   // ── Return-quote guards ─────────────────────────────────────────────
   // Both conditions matter: without the first, a return quote could be

@@ -15,6 +15,7 @@ import type { AdminRole } from '@/lib/admin-auth'
 import { formatCustomerName } from '@/lib/constants'
 import { INVOICE_COMPANY, INVOICE_BANK } from '@/lib/company-info'
 import { amountInWords } from '@/lib/number-to-words'
+import { dateInputBounds, monthInputBounds } from '@/lib/date-guard'
 
 interface Payment {
   id:                string
@@ -264,7 +265,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
                   </select>
                 </label>
                 <label className="text-xs font-semibold text-gray-600">Payment date
-                  <input type="date" value={date} onChange={e => setDate(e.target.value)} className={inp + ' mt-1'} />
+                  <input type="date" {...dateInputBounds()} value={date} onChange={e => setDate(e.target.value)} className={inp + ' mt-1'} />
                 </label>
               </div>
               <label className="block text-xs font-semibold text-gray-600">Reference #
@@ -305,7 +306,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
             </p>
             {p.booking_id ? (
               <label className="mt-2 block font-semibold">Report under month
-                <input type="month" value={reportMonth} onChange={e => setReportMonth(e.target.value)} className={inp + ' mt-1 max-w-[200px]'} />
+                <input type="month" {...monthInputBounds()} value={reportMonth} onChange={e => setReportMonth(e.target.value)} className={inp + ' mt-1 max-w-[200px]'} />
               </label>
             ) : (
               <p className="mt-1 text-amber-700">Not linked to a booking. Change the payment date above to move it to another month.</p>
@@ -634,7 +635,7 @@ function RecordPaymentModal({ adminKey, initial, onSaved, onClose }: { adminKey:
 
             <div>
               <label className={reqLbl}>Payment Date</label>
-              <input type="date" value={form.payment_date} onChange={set('payment_date')} className={inp} />
+              <input type="date" {...dateInputBounds()} value={form.payment_date} onChange={set('payment_date')} className={inp} />
             </div>
             <div>
               <label className={lbl}>Payment#</label>
@@ -1489,12 +1490,17 @@ export default function PaymentsPage() {
   async function saveEditDate(id: string) {
     if (!editingDateValue) return
     setSavingDate(true)
-    await fetch(`/api/admin/payments/${id}`, {
+    const res = await fetch(`/api/admin/payments/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
       body: JSON.stringify({ payment_date: editingDateValue }),
-    })
+    }).catch(() => null)
     setSavingDate(false)
+    if (!res?.ok) {
+      const j = await res?.json().catch(() => null)
+      alert(j?.error ?? 'Could not save the payment date. Please try again.')
+      return
+    }
     setEditingDateId(null)
     fetchPayments()
   }
@@ -1800,7 +1806,7 @@ export default function PaymentsPage() {
                       <td className="px-4 py-3 text-xs text-gray-500">
                         {editingDateId === p.id ? (
                           <div className="flex items-center gap-1">
-                            <input type="date" value={editingDateValue} onChange={e => setEditingDateValue(e.target.value)}
+                            <input type="date" {...dateInputBounds()} value={editingDateValue} onChange={e => setEditingDateValue(e.target.value)}
                               className="rounded border border-gray-200 px-1.5 py-0.5 text-xs" autoFocus />
                             <button onClick={() => saveEditDate(p.id)} disabled={savingDate}
                               className="rounded bg-green-50 p-1 text-green-600 hover:bg-green-100 disabled:opacity-40" title="Save date">

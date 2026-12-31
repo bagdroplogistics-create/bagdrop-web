@@ -6,6 +6,7 @@ import type { BagTypeId, CityId, TitleId } from './constants'
 import { DEFAULT_TITLE } from './constants'
 import { isValidPhoneForCountry } from './phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from './phone-countries'
+import { deliveryDateProblem } from './date-guard'
 
 // International phone support: country is now tracked as an ISO 3166-1
 // alpha-2 code (e.g. 'IN', 'US', 'CA', 'GB') instead of a raw dial-code
@@ -199,7 +200,10 @@ export function minDeliveryDate(pickup: string, from?: string | null, to?: strin
 }
 
 export function isStep3Valid(s: BookingState): boolean {
-  const deliveryOk = !s.deliveryDate || !s.date || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)
+  const deliveryOk = !s.deliveryDate || !s.date || (
+    s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity) &&
+    !deliveryDateProblem({ pickup: s.date, delivery: s.deliveryDate })
+  )
   return !!(s.date && s.timeSlotId && s.pickupAddress && s.dropAddress && deliveryOk)
 }
 

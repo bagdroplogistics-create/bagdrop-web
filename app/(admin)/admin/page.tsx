@@ -23,6 +23,7 @@ import { resolveSource } from '@/lib/lead-source'
 // unsafe to bundle into a 'use client' file). Aliased because this file
 // already declares its own local ACTIVE_BOOKING_STATUSES const below.
 import { ACTIVE_BOOKING_STATUSES as SHARED_ACTIVE_BOOKING_STATUSES, UNCONFIRMED_BOOKING_STATUSES } from '@/lib/booking-status'
+import { dateInputBounds, monthInputBounds } from '@/lib/date-guard'
 
 interface Booking {
   id: string
@@ -592,7 +593,7 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
               Only set this if that's the wrong month for Current/Last Month Completed Bookings.
             </p>
             <div className="flex items-center gap-2">
-              <input type="month" value={monthOverride} onChange={e => setMonthOverride(e.target.value)}
+              <input type="month" {...monthInputBounds()} value={monthOverride} onChange={e => setMonthOverride(e.target.value)}
                 className="rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400" />
               <button onClick={() => saveMonthOverride()} disabled={savingMonth}
                 className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50 transition-colors">
@@ -650,7 +651,7 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
             </div>
             <div className="space-y-1">
               <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500">Pickup Date</label>
-              <input type="date" value={form.pickup_date} disabled={isLocked}
+              <input type="date" {...dateInputBounds()} value={form.pickup_date} disabled={isLocked}
                 onChange={e => set('pickup_date', e.target.value)}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400 disabled:bg-gray-50 disabled:text-gray-500" />
             </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdminAuth } from '@/lib/admin-auth'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 export const runtime = 'nodejs'
 
@@ -178,6 +179,9 @@ export async function POST(req: NextRequest) {
     if (!body.customer_name?.trim() || !body.customer_phone?.trim()) {
       return NextResponse.json({ error: 'Customer name and phone are required for a manual trip sheet' }, { status: 400 })
     }
+    const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date })
+      ?? deliveryDateProblem({ pickup: body.pickup_date, delivery: body.delivery_date })
+    if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
     quoteAmount = Number(body.quote_amount) || 0
   }
 

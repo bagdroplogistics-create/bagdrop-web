@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DeliveryDateNote } from '@/components/DeliveryDateNote'
+import { dateInputBounds, deliveryInputBounds } from '@/lib/date-guard'
 import Link from 'next/link'
 import {
   ArrowLeft, Search, Loader2, Truck, User, Phone, MapPin,
@@ -198,13 +200,14 @@ function fmtRs(n: number | null | undefined) {
 const inp = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-200'
 const lbl = 'mb-1 block text-xs font-semibold text-gray-500'
 
-function FInput({ label, value, onChange, type = 'text', placeholder = '', readOnly = false }: {
+function FInput({ label, value, onChange, type = 'text', placeholder = '', readOnly = false, bounds }: {
   label: string; value: string; onChange?: (v: string) => void; type?: string; placeholder?: string; readOnly?: boolean
+  bounds?: { min: string; max: string }
 }) {
   return (
     <div>
       <label className={lbl}>{label}</label>
-      <input type={type} value={value} readOnly={readOnly} placeholder={placeholder}
+      <input type={type} {...bounds} value={value} readOnly={readOnly} placeholder={placeholder}
         onChange={e => onChange?.(e.target.value)}
         className={inp + (readOnly ? ' bg-gray-50 text-gray-500 cursor-default' : '')} />
     </div>
@@ -1084,8 +1087,9 @@ export default function NewTripSheetPage() {
                         <div className="space-y-3">
                           <FInput label="From"           value={manualFromCity}      onChange={setManualFromCity}      placeholder="Origin city" />
                           <FInput label="To"             value={manualToCity}        onChange={setManualToCity}        placeholder="Destination city" />
-                          <FInput label="Pickup Date"    value={manualPickupDate}    onChange={setManualPickupDate}    type="date" />
-                          <FInput label="Delivery Date"  value={manualDeliveryDate}  onChange={setManualDeliveryDate}  type="date" />
+                          <FInput label="Pickup Date"    value={manualPickupDate}    onChange={setManualPickupDate}    type="date" bounds={dateInputBounds()} />
+                          <FInput label="Delivery Date"  value={manualDeliveryDate}  onChange={setManualDeliveryDate}  type="date" bounds={deliveryInputBounds(manualPickupDate)} />
+                          <DeliveryDateNote pickup={manualPickupDate} delivery={manualDeliveryDate} />
                           <FInput label="Pickup Address" value={manualPickupAddress} onChange={setManualPickupAddress} placeholder="Optional" />
                           <FInput label="Drop Address"   value={manualDropAddress}   onChange={setManualDropAddress}   placeholder="Optional" />
                           <FInput label="Quote Amount (₹)" value={manualAmount}      onChange={setManualAmount}        type="number" placeholder="0" />

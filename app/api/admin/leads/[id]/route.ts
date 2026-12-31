@@ -6,6 +6,7 @@ import { TITLE_OPTIONS } from '@/lib/constants'
 import { STATUS_ORDER } from '@/lib/lifecycle-notifications'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { generateEstimateForLead } from '@/lib/estimate-quote'
+import { changedDeliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 // Statuses at/after 'accepted' in STATUS_ORDER — i.e. the customer has
 // acted on the quote (accepted, paid, or further along). 'cancelled' and
@@ -60,6 +61,33 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })
+
+  const dateProblem = firstDateYearProblem({
+    'Travel date': body.travel_date, 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date,
+    'Return pickup date': body.return_pickup_date, 'Return delivery date': body.return_delivery_date,
+  })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
+
+  // Edit forms send both dates on every save, so only a changed pair is judged.
+  let savedDeliveryDate: string | null = null
+  if (['pickup_date', 'delivery_date', 'return_pickup_date', 'return_delivery_date'].some(k => k in body)) {
+    const { data: saved } = await supabaseAdmin
+      .from('leads').select('pickup_date, delivery_date, return_pickup_date, return_delivery_date')
+      .eq('id', id).maybeSingle()
+    if (saved) {
+      savedDeliveryDate = saved.delivery_date
+      const next = { ...saved, ...body }
+      const pairProblem = changedDeliveryDateProblem(
+        { pickup: next.pickup_date,  delivery: next.delivery_date },
+        { pickup: saved.pickup_date, delivery: saved.delivery_date },
+      ) ?? changedDeliveryDateProblem(
+        { pickup: next.return_pickup_date,  delivery: next.return_delivery_date },
+        { pickup: saved.return_pickup_date, delivery: saved.return_delivery_date },
+        { pickupLabel: 'return pickup date', deliveryLabel: 'Return delivery date' },
+      )
+      if (pairProblem) return NextResponse.json({ error: pairProblem }, { status: 400 })
+    }
+  }
 
   const allowed = [
     'title',
@@ -270,6 +298,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if ('from_city' in updates)     bookingUpdates.from_city      = lead.from_city
     if ('to_city' in updates)       bookingUpdates.to_city        = lead.to_city
     if ('pickup_date' in updates)    bookingUpdates.pickup_date    = lead.pickup_date
+    // Without this, moving both dates on the inquiry moved only the booking's
+    // pickup and left its old delivery date behind. A delivery date that was
+    // blank before and still is leaves the booking's own one alone.
+    if ('delivery_date' in updates && (lead.delivery_date || savedDeliveryDate)) {
+      bookingUpdates.delivery_date = lead.delivery_date
+    }
     if ('pickup_time' in updates)    bookingUpdates.time_slot      = lead.pickup_time
     if ('pickup_address' in updates) bookingUpdates.pickup_address = lead.pickup_address
     if ('drop_address' in updates)   bookingUpdates.drop_address   = lead.drop_address

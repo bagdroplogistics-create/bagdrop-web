@@ -7,6 +7,7 @@ import { sendLeadAcknowledgment } from '@/lib/lead-acknowledgment'
 import { TITLE_OPTIONS, DEFAULT_TITLE, type TitleId, formatCustomerName } from '@/lib/constants'
 import { nextTrackingId, nextQuoteNumber } from '@/lib/number-series'
 import { ACTIVE_BOOKING_STATUSES } from '@/lib/lifecycle-notifications'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 export async function GET(req: NextRequest) {
   if (!requireAdminAuth(req)) {
@@ -83,6 +84,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     )
   }
+
+  const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const basePrice   = Number(body.base_price)  || 0
   const cgst        = parseFloat((basePrice * 0.025).toFixed(2))

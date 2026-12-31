@@ -18,6 +18,7 @@ import { SOURCE_LABELS, sourceFilterOptions, sourceCreateOptions } from '@/lib/l
 import FollowUpPanel from '@/components/admin/FollowUpPanel'
 import FieldTeamCell from '@/components/admin/FieldTeamCell'
 import { OPERATIONAL_STATUSES } from '@/lib/staff-jobs'
+import { dateInputBounds, deliveryDateProblem, deliveryInputBounds } from '@/lib/date-guard'
 
 // ── Types ────────────────────────────────────────────────────────
 interface Lead {
@@ -269,18 +270,20 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-function Field({ label, value, onChange, placeholder, type = 'text', required }: {
+function Field({ label, value, onChange, placeholder, type = 'text', required, bounds, error }: {
   label: string; value: string
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   placeholder?: string; type?: string; required?: boolean
+  bounds?: { min: string; max: string }; error?: string | null
 }) {
   return (
     <div>
       <label className="mb-1.5 block text-xs font-semibold text-gray-600">
         {label}{required && <span className="ml-0.5 text-orange-500">*</span>}
       </label>
-      <input type={type} value={value} onChange={onChange} placeholder={placeholder} required={required}
+      <input type={type} {...(type === 'date' ? bounds ?? dateInputBounds() : {})} value={value} onChange={onChange} placeholder={placeholder} required={required}
         className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400" />
+      {error && <p role="alert" className="mt-1 text-xs text-red-500">{error}</p>}
     </div>
   )
 }
@@ -674,7 +677,8 @@ function LeadModal({
               <Field label="Travel Date (Optional)" value={form.travel_date} onChange={set('travel_date')} type="date" />
             )}
             <Field label="Pickup Date"   value={form.pickup_date}   onChange={set('pickup_date')}   type="date" />
-            <Field label="Delivery Date" value={form.delivery_date} onChange={set('delivery_date')} type="date" />
+            <Field label="Delivery Date" value={form.delivery_date} onChange={set('delivery_date')} type="date"
+              bounds={deliveryInputBounds(form.pickup_date)} error={deliveryDateProblem({ pickup: form.pickup_date, delivery: form.delivery_date })} />
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-gray-600">Pickup Time Slot</label>
               <select value={form.pickup_time} onChange={set('pickup_time')} className={sel}>

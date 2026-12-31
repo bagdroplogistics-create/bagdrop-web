@@ -16,6 +16,8 @@ import { searchItems, BAGDROP_ITEMS, type BagdropItem } from '@/lib/bagdrop-item
 import { PhoneInput } from '@/components/ui/phone-input'
 import { parseStoredPhone, toE164 } from '@/lib/phone-format'
 import { SOURCE_LABELS } from '@/lib/lead-source'
+import { dateInputBounds, deliveryDateProblem, deliveryInputBounds } from '@/lib/date-guard'
+import { DeliveryDateNote } from '@/components/DeliveryDateNote'
 import {
   TITLE_OPTIONS, DEFAULT_TITLE, formatCustomerName,
   CUSTOMER_TYPES, DEFAULT_CUSTOMER_TYPE, type CustomerType,
@@ -172,6 +174,7 @@ const TAX_GST5     = '2568730000000033236'
 // Insurance / pass-through rows: no GST. Sent to the server as no_gst:true.
 const TAX_NONE     = 'NO_GST'
 const SAC_CODE     = '996511'
+const RETURN_DATE_LABELS = { pickupLabel: 'return pickup date', deliveryLabel: 'Return delivery date' }
 const SALESPERSONS = ['Vijay Thacker']
 
 const SOURCES = [
@@ -311,7 +314,7 @@ function DateTimeSelect({ label, dateValue, timeValue, onDateChange, onTimeChang
       <label className={lbl}>{label}{required && <span className="ml-0.5 text-red-400">*</span>}</label>
       {/* grid 1fr+auto keeps date input from collapsing in production */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px' }}>
-        <input type="date" value={dateValue} onChange={e => onDateChange(e.target.value)}
+        <input type="date" {...dateInputBounds()} value={dateValue} onChange={e => onDateChange(e.target.value)}
           readOnly={readOnly} className={readOnly ? inpRO : inp} />
         <select value={timeValue} onChange={e => onTimeChange(e.target.value)}
           disabled={readOnly}
@@ -1204,6 +1207,8 @@ function QuotePageInner() {
         setErr('Add at least one Return Journey item with a name and rate before generating.')
         return
       }
+      const returnDateProblem = deliveryDateProblem({ pickup: returnPickupDate, delivery: returnDeliveryDate }, RETURN_DATE_LABELS)
+      if (returnDateProblem) { setErr(returnDateProblem); return }
       setGenerating(true)
       const returnPickupDT = combineDateTime(returnPickupDate, returnPickupTime)
       const returnPayload: Record<string, unknown> = {
@@ -1258,6 +1263,10 @@ function QuotePageInner() {
     // the matching comment in saveLeadChanges() above. Optional for every
     // customer now.
     if (!pickupAddr.trim()) { setErr('Pickup address is required.'); return }
+    // Checked before anything is saved, so a bad return leg can't leave a half-made quote behind.
+    const pairProblem = deliveryDateProblem({ pickup: pickupDate, delivery: deliveryDate })
+      ?? (tripType === 'return' ? deliveryDateProblem({ pickup: returnPickupDate, delivery: returnDeliveryDate }, RETURN_DATE_LABELS) : null)
+    if (pairProblem) { setErr(pairProblem); return }
     const validItems = lineItems.filter(r => r.name.trim() && r.rate > 0)
     if (validItems.length === 0) { setErr('Add at least one item with a name and rate.'); return }
 
@@ -2014,7 +2023,8 @@ function QuotePageInner() {
               <DateTimeSelect label="Pick up Date &amp; Time" dateValue={pickupDate} timeValue={pickupTime} onDateChange={setPickupDate} onTimeChange={setPickupTime} />
               <div>
                 <label className={lbl}>Delivery Date</label>
-                <input type="date" value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} className={inp} />
+                <input type="date" {...deliveryInputBounds(pickupDate)} value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} className={inp} />
+                <DeliveryDateNote pickup={pickupDate} delivery={deliveryDate} />
               </div>
             </div>
             {/* Row 3: INTL Flight Date+Time (full left) / Flight Number + PNR (right) */}
@@ -2331,7 +2341,7 @@ function QuotePageInner() {
                 </div>
                 <div>
                   <label className={lbl}>Return Pickup Date</label>
-                  <input type="date" value={returnPickupDate} onChange={e => setReturnPickupDate(e.target.value)} className={inp} />
+                  <input type="date" {...dateInputBounds()} value={returnPickupDate} onChange={e => setReturnPickupDate(e.target.value)} className={inp} />
                 </div>
                 <div>
                   <label className={lbl}>Return Pickup Time</label>
@@ -2342,7 +2352,8 @@ function QuotePageInner() {
                 </div>
                 <div>
                   <label className={lbl}>Return Delivery Date</label>
-                  <input type="date" value={returnDeliveryDate} onChange={e => setReturnDeliveryDate(e.target.value)} className={inp} />
+                  <input type="date" {...deliveryInputBounds(returnPickupDate)} value={returnDeliveryDate} onChange={e => setReturnDeliveryDate(e.target.value)} className={inp} />
+                  <DeliveryDateNote pickup={returnPickupDate} delivery={returnDeliveryDate} />
                 </div>
                 <div>
                   <label className={lbl}>Return Delivery Time</label>

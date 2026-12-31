@@ -8,6 +8,7 @@ import { TextField } from '@/components/TextField'
 import { SelectField } from '@/components/SelectField'
 import { PhoneInput } from '@/components/PhoneInput'
 import { DateField } from '@/components/DateField'
+import { deliveryBounds, deliveryDateProblem } from '@/shared/date-guard'
 import { Button } from '@/components/Button'
 import { BackHeader } from '@/components/BackHeader'
 import { colors, radius } from '@/theme/colors'
@@ -303,6 +304,8 @@ export default function NewQuote() {
     if (!effectiveName) { setError('Customer name is required.'); return }
     if (!effectivePhone) { setError('Customer phone is required.'); return }
     if (!pickupAddr.trim()) { setError('Pickup address is required.'); return }
+    const dateProblem = deliveryDateProblem(pickupDate, deliveryDate)
+    if (dateProblem) { setError(dateProblem); return }
     const validRows = rows.filter(r => r.name.trim() && Number(r.rate) > 0)
     if (validRows.length === 0) { setError('Add at least one item with a name and rate.'); return }
     // Return Trip quote creation lives only in the web admin panel (Leads →
@@ -600,7 +603,7 @@ export default function NewQuote() {
           <SelectField label="Pickup Time" placeholder="Select time" value={pickupTime || null} options={TIME_OPTIONS} onChange={setPickupTime} />
         </View>
       </View>
-      <DateField label="Delivery Date" value={deliveryDate} onChange={setDeliveryDate} />
+      <DateField label="Delivery Date" value={deliveryDate} onChange={setDeliveryDate} {...deliveryBounds(pickupDate)} error={deliveryDateProblem(pickupDate, deliveryDate)} />
       <View style={styles.rowFields}>
         <View style={{ flex: 1, marginRight: 8 }}><TextField label="Flight Number" value={flightNumber} onChangeText={setFlightNumber} autoCapitalize="characters" /></View>
         <View style={{ flex: 1, marginLeft: 8 }}><TextField label="PNR" value={pnr} onChangeText={setPnr} autoCapitalize="characters" /></View>

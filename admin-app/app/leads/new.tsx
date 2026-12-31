@@ -7,6 +7,7 @@ import { TextField } from '@/components/TextField'
 import { SelectField } from '@/components/SelectField'
 import { PhoneInput } from '@/components/PhoneInput'
 import { DateField } from '@/components/DateField'
+import { deliveryBounds, deliveryDateProblem } from '@/shared/date-guard'
 import { Button } from '@/components/Button'
 import { BackHeader } from '@/components/BackHeader'
 import { colors } from '@/theme/colors'
@@ -85,6 +86,8 @@ export default function NewLead() {
 
   async function handleCreate(forceDuplicate = false) {
     if (!adminKey || !valid) return
+    const dateProblem = deliveryDateProblem(pickupDate, deliveryDate)
+    if (dateProblem) { setError(dateProblem); return }
     setError('')
     setSaving(true)
     try {
@@ -196,7 +199,7 @@ export default function NewLead() {
           <SelectField label="Pickup Time" placeholder="Select time" value={pickupTime || null} options={TIME_OPTIONS} onChange={setPickupTime} />
         </View>
       </View>
-      <DateField label="Delivery Date" value={deliveryDate} onChange={setDeliveryDate} />
+      <DateField label="Delivery Date" value={deliveryDate} onChange={setDeliveryDate} {...deliveryBounds(pickupDate)} error={deliveryDateProblem(pickupDate, deliveryDate)} />
 
       <View style={styles.rowFields}>
         <View style={{ flex: 1, marginRight: 8 }}><TextField label="Flight Number" value={flightNumber} onChangeText={setFlightNumber} autoCapitalize="characters" /></View>

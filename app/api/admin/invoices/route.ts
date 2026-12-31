@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/admin-auth'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 import { DEFAULT_TITLE, formatCustomerName } from '@/lib/constants'
 import { resolveGstTreatment, SAC_TRANSPORT } from '@/lib/zoho-books'
 import { assignNextInvoiceNumber } from '@/lib/invoice-numbering'
@@ -210,6 +211,9 @@ async function createManualInvoice(body: Record<string, unknown>) {
   const customerName = (body.customer_name as string ?? '').trim()
   if (!customerName) return NextResponse.json({ error: 'Customer name is required' }, { status: 400 })
   if (!body.pickup_date) return NextResponse.json({ error: 'Pickup date is required' }, { status: 400 })
+  const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date })
+    ?? deliveryDateProblem({ pickup: body.pickup_date, delivery: body.delivery_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const rawItems = Array.isArray(body.line_items) ? (body.line_items as ManualLineItemInput[]) : []
   const validItems = rawItems.filter(i => (i.name ?? '').toString().trim() && Number(i.rate) > 0)

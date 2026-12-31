@@ -17,6 +17,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { changedDeliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 function phoneFromSyntheticEmail(authEmail: string): string | null {
   const m = authEmail.match(/^phone_(\d+)@auth\.bagdrop\.in$/i)
@@ -66,7 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { data: existing, error: fetchErr } = await supabaseAdmin
     .from('bookings')
-    .select('id, status, customer_phone, customer_email')
+    .select('id, status, customer_phone, customer_email, pickup_date, delivery_date')
     .eq('id', id)
     .maybeSingle()
 
@@ -99,6 +100,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       updates[field] = NULLABLE_WHEN_EMPTY.has(field) && value === '' ? null : value
     }
   }
+
+  const dateProblem = firstDateYearProblem({ 'Pickup date': updates.pickup_date, 'Delivery date': updates.delivery_date })
+    ?? changedDeliveryDateProblem(
+      {
+        pickup:   'pickup_date'   in updates ? updates.pickup_date   : existing.pickup_date,
+        delivery: 'delivery_date' in updates ? updates.delivery_date : existing.delivery_date,
+      },
+      { pickup: existing.pickup_date, delivery: existing.delivery_date },
+    )
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   // Bag count / composition — sent as { bags: [{ type, quantity }, ...] }.
   // total_bags and bag_details are derived server-side, mirroring the same

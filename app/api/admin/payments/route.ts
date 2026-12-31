@@ -7,6 +7,7 @@ import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { resolveCustomerTitle, DEFAULT_TITLE } from '@/lib/constants'
 import { nextPaymentId } from '@/lib/number-series'
 import { sendPaymentReceiptAcknowledgment } from '@/lib/payment-receipt-notification'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 // Confirmed-or-later bookings that have no matching row in `payments` at all
 // show up here as "no payment logged" — same slice used by
@@ -415,6 +416,8 @@ export async function POST(req: NextRequest) {
   // Date" field) shows the admin-entered date with no further changes —
   // created_at otherwise defaults to "now" as before when omitted.
   const paymentDate = (body.payment_date ?? '').toString().trim() || null
+  const dateProblem = firstDateYearProblem({ 'Payment date': paymentDate })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   // ── Convert-not-duplicate guard (2026-08-26 fix) ────────────────────────
   // A customer's payment-proof screenshot can be uploaded and approved

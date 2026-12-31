@@ -10,6 +10,9 @@ interface Props {
   value: string // 'YYYY-MM-DD' or ''
   onChange: (value: string) => void
   disabled?: boolean
+  min?: string // 'YYYY-MM-DD'; earlier days can't be picked
+  max?: string // 'YYYY-MM-DD'; later days can't be picked
+  error?: string | null
 }
 
 const MONTH_NAMES = [
@@ -34,15 +37,18 @@ function formatDisplay(value: string): string {
   return `${String(parsed.d).padStart(2, '0')} ${MONTH_NAMES[parsed.m].slice(0, 3)} ${parsed.y}`
 }
 
-export function DateField({ label, placeholder = 'Select date', value, onChange, disabled }: Props) {
+export function DateField({ label, placeholder = 'Select date', value, onChange, disabled, min, max, error }: Props) {
   const [open, setOpen] = useState(false)
   const parsed = parseDate(value)
   const today = new Date()
   const [viewY, setViewY] = useState(parsed?.y ?? today.getFullYear())
   const [viewM, setViewM] = useState(parsed?.m ?? today.getMonth())
 
+  const outOfRange = (iso: string) => (!!min && iso < min) || (!!max && iso > max)
+  const todayIso = formatDate(today.getFullYear(), today.getMonth(), today.getDate())
+
   function openPicker() {
-    const p = parseDate(value)
+    const p = parseDate(value) ?? parseDate(min ?? '')
     setViewY(p?.y ?? today.getFullYear())
     setViewM(p?.m ?? today.getMonth())
     setOpen(true)
@@ -74,6 +80,7 @@ export function DateField({ label, placeholder = 'Select date', value, onChange,
           {value ? formatDisplay(value) : placeholder}
         </Text>
       </Pressable>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
@@ -99,13 +106,15 @@ export function DateField({ label, placeholder = 'Select date', value, onChange,
               {cells.map((day, idx) => {
                 if (day === null) return <View key={idx} style={styles.cell} />
                 const isSelected = parsed?.y === viewY && parsed?.m === viewM && parsed?.d === day
+                const off = outOfRange(formatDate(viewY, viewM, day))
                 return (
                   <Pressable
                     key={idx}
+                    disabled={off}
                     style={[styles.cell, isSelected && styles.cellSelected]}
                     onPress={() => { onChange(formatDate(viewY, viewM, day)); setOpen(false) }}
                   >
-                    <Text style={[styles.cellText, isSelected && styles.cellTextSelected]}>{day}</Text>
+                    <Text style={[styles.cellText, off && styles.cellTextOff, isSelected && styles.cellTextSelected]}>{day}</Text>
                   </Pressable>
                 )
               })}
@@ -115,13 +124,11 @@ export function DateField({ label, placeholder = 'Select date', value, onChange,
               <Pressable onPress={() => { onChange(''); setOpen(false) }}>
                 <Text style={styles.footerBtn}>Clear</Text>
               </Pressable>
-              <Pressable onPress={() => {
-                const t = new Date()
-                onChange(formatDate(t.getFullYear(), t.getMonth(), t.getDate()))
-                setOpen(false)
-              }}>
-                <Text style={[styles.footerBtn, { color: colors.brand }]}>Today</Text>
-              </Pressable>
+              {outOfRange(todayIso) ? null : (
+                <Pressable onPress={() => { onChange(todayIso); setOpen(false) }}>
+                  <Text style={[styles.footerBtn, { color: colors.brand }]}>Today</Text>
+                </Pressable>
+              )}
             </View>
           </Pressable>
         </Pressable>
@@ -139,6 +146,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 13, backgroundColor: colors.surface,
   },
   disabled: { opacity: 0.5 },
+  error: { ...type.small, color: colors.error, marginTop: 6 },
   value: { ...type.body, color: colors.textPrimary },
   placeholder: { color: colors.neutralLight },
   backdrop: { flex: 1, backgroundColor: 'rgba(8,15,30,0.4)', justifyContent: 'flex-end' },
@@ -152,6 +160,7 @@ const styles = StyleSheet.create({
   cell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   cellSelected: { backgroundColor: colors.brand, borderRadius: 999 },
   cellText: { ...type.body, color: colors.textPrimary },
+  cellTextOff: { color: colors.neutralLight, opacity: 0.6 },
   cellTextSelected: { color: '#fff', fontWeight: '700' },
   footerRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 4 },
   footerBtn: { ...type.smallBold, color: colors.textMuted },
