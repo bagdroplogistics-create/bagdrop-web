@@ -18,7 +18,7 @@ Message IDs.
 
 ---
 
-## 1. Quote Sent — `quote_sent_v3` (Approved; supersedes quote_sent / quote_sent_v2)
+## 1. Quote Sent — `quote_sent_v4` (supersedes quote_sent / quote_sent_v2 / quote_sent_v3)
 
 **Header:** Document (quote PDF)
 **Variables:** {{1}} customer name · {{2}} quote number · {{3}} route (from → to) · {{4}} pickup date · {{5}} bag count · {{6}} total amount
@@ -35,20 +35,14 @@ Pickup Date: {{4}}
 Bags: {{5}}
 Total Amount: {{6}}
 
-Delivery Timeline: Delivery to all locations takes a minimum of 3-5 working days, counted from the date we receive your bags.
+Delivery Timeline: Delivery to all locations takes a minimum of 2-5 working days, counted from the date we receive your bags.
 
 Please review and confirm. For any questions, call us at +91 63571 15711 or +91 63573 35733.
 
 Thank you for choosing Bagdrop.
 ```
 
-**Needs a new version (`quote_sent_v4`), 2026-12-31:** delivery time is now 2–5 working days. An
-approved template can't be edited from code, so until a v4 is approved and its Message ID is set, the
-automatic WhatsApp quote still says 3-5. Same body and variables as above, with this line changed:
-
-```
-Delivery Timeline: Delivery to all locations takes a minimum of 2-5 working days, counted from the date we receive your bags.
-```
+v4 only changes the delivery time from v3: 3-5 is now 2-5 working days (2026-12-31).
 
 ---
 
