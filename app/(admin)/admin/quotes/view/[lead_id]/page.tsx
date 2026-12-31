@@ -20,6 +20,9 @@ import { QUOTE_TERMS, AIRLINE_NON_DELIVERY_TERM, DELIVERY_DAYS, DELIVERY_TIMELIN
 import { fmtTimeLabel } from '@/lib/time-options'
 import { shouldShowDriverDetailsStep } from '@/lib/service-type'
 import { countsTowardTotalPaid } from '@/lib/payment-ledger'
+import { allScreenshots, collectProofFiles, type ProofFile } from '@/lib/payment-proof-files'
+import { fitForUpload } from '@/lib/payment-screenshot-files'
+import { SavedScreenshots, ScreenshotPicker } from '@/components/admin/PaymentScreenshots'
 import PaymentFollowUpPanel from '@/components/admin/PaymentFollowUpPanel'
 import ReviewPanel from '@/components/admin/ReviewPanel'
 import BookingDocumentsPanel from '@/components/admin/BookingDocumentsPanel'
@@ -570,6 +573,10 @@ export default function QuoteViewPage() {
   // "use the outstandingAmount default" — see the input's value binding.
   const [proofAmount, setProofAmount]       = useState('')
   const [uploadingProof, setUploadingProof] = useState(false)
+  // Screenshots already saved on this booking's payments, and the payment that
+  // "Add more screenshots" adds to (used when the upload below was not made on this page).
+  const [savedProofs, setSavedProofs]           = useState<ProofFile[]>([])
+  const [latestPaymentId, setLatestPaymentId]   = useState<string | null>(null)
   const [proofMsg, setProofMsg]             = useState<string | null>(null)
   const [proofErr, setProofErr]             = useState<string | null>(null)
   const [verifyingProof, setVerifyingProof] = useState<'approve' | 'reject' | null>(null)
@@ -631,11 +638,13 @@ export default function QuoteViewPage() {
   // (like payment_verification_status) to happen to change too.
   const [paymentRefreshTick, setPaymentRefreshTick] = useState(0)
   useEffect(() => {
-    if (!booking?.id || !key) { setPaidTotal(0); setConvertibleUploadPayment(null); return }
+    if (!booking?.id || !key) { setPaidTotal(0); setConvertibleUploadPayment(null); setSavedProofs([]); setLatestPaymentId(null); return }
     fetch(`/api/admin/payments?booking_id=${booking.id}&key=${encodeURIComponent(key)}`)
       .then(r => r.json())
       .then(d => {
-        const payments = (d.payments ?? []) as { id: string; amount: number; payment_status: string; payment_method?: string | null }[]
+        const payments = (d.payments ?? []) as { id: string; amount: number; payment_status: string; payment_method?: string | null; proof_url?: string | null; attachments?: { url: string; filename: string; type: string }[] | null }[]
+        setSavedProofs(allScreenshots({ attachments: payments.flatMap(p => p.attachments ?? []), proof_files: collectProofFiles(payments) }))
+        setLatestPaymentId(payments[0]?.id ?? null)
         // countsTowardTotalPaid excludes payment_method === 'upload' rows —
         // a payment-proof screenshot is a verification record, never a
         // ledger entry, even once approved (see lib/payment-ledger.ts).
@@ -1152,6 +1161,14 @@ export default function QuoteViewPage() {
     return statuses.includes(booking?.status ?? '')
   }
 
+  // "Payment screenshots" card: once a proof has been uploaded, or any time from Confirmed
+  // on, as long as there is a payment to add to. Before that the proof card has the upload.
+  const addProofsTo = booking?.payment_verification_payment_id ?? latestPaymentId
+  const showAddProofs = !!addProofsTo && (
+    atOrPast('confirmed') ||
+    (atStatus('payment_received', 'payment_approved') && ['pending_verification', 'verified'].includes(booking?.payment_verification_status ?? ''))
+  )
+
   // Stepper-only "done" check for the two Invoice circles, which now sit
   // at the end of the visual step list (after Completed) but are no longer
   // real statuses a new booking's status ever equals — invoice generation
@@ -1634,10 +1651,11 @@ export default function QuoteViewPage() {
     setUploadingProof(true); setProofErr(null); setProofMsg(null)
     try {
       const form = new FormData()
+      const ready = await fitForUpload(proofFiles)
       // One 'file' entry per selected file (2026-09-14 fix) — the API now
       // reads every entry via form.getAll('file') instead of just the
       // first, and stores all of them against this one payment submission.
-      proofFiles.forEach(f => form.append('file', f))
+      ready.forEach(f => form.append('file', f))
       form.append('amount', String(finalAmount))
       const r = await fetch(`/api/admin/bookings/${booking.id}/payment-proof?key=${encodeURIComponent(key)}`, {
         method: 'POST',
@@ -1653,10 +1671,36 @@ export default function QuoteViewPage() {
       } : prev)
       setProofFiles([])
       setProofAmount('')
+      setPaymentRefreshTick(t => t + 1)
       const fileCountMsg = proofFiles.length > 1 ? ` (${proofFiles.length} files)` : ''
       setProofMsg(`✅ Payment proof uploaded${fileCountMsg}. Account Department notified — payment stays Pending Verification until they approve it.`)
-    } catch {
-      setProofErr('Network error — please try again')
+    } catch (e) {
+      setProofErr(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Network error — please try again')
+    } finally {
+      setUploadingProof(false)
+    }
+  }
+
+  // Adds screenshots to a payment that is already on file, e.g. when the customer's
+  // second half arrives later. Files only: no amount, status or message changes.
+  async function doAddMoreProofs() {
+    if (!booking?.id || !key || !addProofsTo || proofFiles.length === 0) return
+    setUploadingProof(true); setProofErr(null); setProofMsg(null)
+    try {
+      const form = new FormData()
+      const ready = await fitForUpload(proofFiles)
+      ready.forEach(f => form.append('file', f))
+      form.append('add_to_payment', addProofsTo)
+      const r = await fetch(`/api/admin/bookings/${booking.id}/payment-proof`, {
+        method: 'POST', headers: { 'x-admin-key': key }, body: form,
+      })
+      const d = await r.json().catch(() => ({}))
+      const added = Number(d.added ?? 0)
+      if (added > 0) { setProofFiles(fs => fs.slice(added)); setPaymentRefreshTick(t => t + 1) }
+      if (!r.ok) { setProofErr(d.error ?? 'Upload failed'); return }
+      setProofMsg(`✅ ${added} screenshot${added === 1 ? '' : 's'} added.`)
+    } catch (e) {
+      setProofErr(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Network error — please try again')
     } finally {
       setUploadingProof(false)
     }
@@ -3040,17 +3084,8 @@ export default function QuoteViewPage() {
                         {booking.payment_verification_status === 'rejected' && (
                           <p className="text-xs font-semibold text-red-600">Previous proof was rejected — upload a new one below.</p>
                         )}
-                        <p className="text-xs text-teal-700">Upload the customer&apos;s payment screenshot(s) or PDF receipt — select multiple files if the customer sent more than one. This notifies Accounts to check and approve it — it does not mark the payment approved on its own.</p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
-                            onChange={e => setProofFiles(Array.from(e.target.files ?? []))}
-                            className="text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-teal-700" />
-                        </div>
-                        {proofFiles.length > 0 && (
-                          <p className="text-xs text-teal-700">
-                            {proofFiles.length} file{proofFiles.length > 1 ? 's' : ''} selected: {proofFiles.map(f => f.name).join(', ')}
-                          </p>
-                        )}
+                        <p className="text-xs text-teal-700">Upload the customer&apos;s payment screenshots or PDF receipts. If they paid in two parts, choose both files together or one after the other. This notifies Accounts to check and approve it — it does not mark the payment approved on its own.</p>
+                        <ScreenshotPicker files={proofFiles} onChange={setProofFiles} disabled={uploadingProof} />
                         <div className="flex flex-wrap items-center gap-2">
                           <label className="text-xs font-semibold text-teal-800">
                             Amount received (₹)
@@ -3065,11 +3100,31 @@ export default function QuoteViewPage() {
                         <button onClick={doUploadPaymentProof} disabled={proofFiles.length === 0 || uploadingProof}
                           className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40">
                           {uploadingProof ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-                          {uploadingProof ? 'Uploading...' : 'Upload Proof'}
+                          {uploadingProof ? 'Uploading...' : proofFiles.length > 1 ? `Upload ${proofFiles.length} Proofs` : 'Upload Proof'}
                         </button>
                       </div>
                     )}
 
+                    {!showAddProofs && proofMsg && <p className="text-xs font-semibold text-green-700">{proofMsg}</p>}
+                    {!showAddProofs && proofErr && <p className="text-xs font-semibold text-red-600">{proofErr}</p>}
+                  </div>
+                )}
+
+                {/* ── Payment screenshots on file ── stays available after the first upload and
+                     for the rest of the booking, so a second half can be added later. ── */}
+                {showAddProofs && (
+                  <div className="rounded-xl border border-teal-100 bg-teal-50 p-4 space-y-3">
+                    <p className="text-xs font-bold uppercase tracking-widest text-teal-600">📎 Payment screenshots{savedProofs.length > 0 ? ` (${savedProofs.length})` : ''}</p>
+                    <SavedScreenshots files={savedProofs} />
+                    <p className="text-xs text-teal-700">Second payment received later? Add its screenshot here. The earlier ones stay. This doesn&apos;t change the amount or message anyone.</p>
+                    <ScreenshotPicker files={proofFiles} onChange={setProofFiles} disabled={uploadingProof} />
+                    {proofFiles.length > 0 && (
+                      <button onClick={doAddMoreProofs} disabled={uploadingProof}
+                        className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40">
+                        {uploadingProof ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+                        {uploadingProof ? 'Uploading...' : `Add ${proofFiles.length} screenshot${proofFiles.length > 1 ? 's' : ''}`}
+                      </button>
+                    )}
                     {proofMsg && <p className="text-xs font-semibold text-green-700">{proofMsg}</p>}
                     {proofErr && <p className="text-xs font-semibold text-red-600">{proofErr}</p>}
                   </div>

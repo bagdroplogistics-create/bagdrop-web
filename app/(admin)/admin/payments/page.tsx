@@ -1,6 +1,8 @@
 'use client'
 
-import type { ProofFile } from '@/lib/payment-proof-files'
+import { allScreenshots, type ProofFile } from '@/lib/payment-proof-files'
+import { fitForUpload, MAX_SCREENSHOTS } from '@/lib/payment-screenshot-files'
+import { SavedScreenshots, ScreenshotPicker } from '@/components/admin/PaymentScreenshots'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -140,7 +142,36 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
   const [reportMonth, setReportMonth] = useState(origMonth)
   const [saving, setSaving]       = useState(false)
   const [err, setErr]             = useState('')
+  // Payment screenshots: `files` are picked but not saved yet; `attached` counts the
+  // payment's own saved files (the ones the per-payment limit applies to).
+  const [files, setFiles]         = useState<File[]>([])
+  const [attached, setAttached]   = useState(p.attachments?.length ?? 0)
+  const saved = allScreenshots(p)
+  // Files saved before a later step failed must still show in the list after closing.
+  const close = () => (attached > (p.attachments?.length ?? 0) ? onSaved() : onClose())
   const inp = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none'
+
+  // One request per file. Each saved file leaves the picked list straight away, so
+  // pressing Save again after an error never uploads it twice.
+  async function uploadFiles(): Promise<boolean> {
+    for (const f of files) {
+      try {
+        const [ready] = await fitForUpload([f])
+        const fd = new FormData()
+        fd.append('file', ready)
+        const res = await fetch(`/api/admin/payments/${p.id}/attachments`, {
+          method: 'POST', headers: { 'x-admin-key': adminKey }, body: fd,
+        })
+        if (!res.ok) { const j = await res.json().catch(() => ({})); setErr(j.error ?? `Could not upload ${f.name}. Press Save changes to try again.`); return false }
+      } catch (e) {
+        setErr(e instanceof Error && !(e instanceof TypeError) ? e.message : `Could not upload ${f.name}. Check the connection and save again.`)
+        return false
+      }
+      setFiles(fs => fs.filter(x => x !== f))
+      setAttached(n => n + 1)
+    }
+    return true
+  }
 
   async function save() {
     setErr('')
@@ -159,8 +190,12 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
       if (notes.trim() !== (p.notes ?? '')) body.notes = notes.trim()
     }
     const monthChanged = !!p.booking_id && /^\d{4}-\d{2}$/.test(reportMonth) && reportMonth !== origMonth
-    if (Object.keys(body).length === 0 && !monthChanged) { onClose(); return }
+    if (Object.keys(body).length === 0 && !monthChanged && files.length === 0) { close(); return }
     setSaving(true)
+    if (files.length > 0) {
+      if (!(await uploadFiles())) { setSaving(false); return }
+      if (Object.keys(body).length === 0 && !monthChanged) { onSaved(); return }
+    }
     try {
       // Move the booking to another reporting month (affects Payments, Dashboard and Reports alike).
       if (monthChanged) {
@@ -191,14 +226,14 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => { if (!saving) close() }}>
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-base font-bold text-gray-900">Edit payment</h3>
             <p className="font-mono text-xs text-orange-600">{p.payment_id}</p>
           </div>
-          <button onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100"><X className="h-4 w-4" /></button>
+          <button onClick={close} disabled={saving} className="rounded p-1 text-gray-400 hover:bg-gray-100"><X className="h-4 w-4" /></button>
         </div>
         <div className="space-y-3">
           <div className="grid grid-cols-[110px_1fr] gap-3">
@@ -238,6 +273,17 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
               <label className="block text-xs font-semibold text-gray-600">Notes
                 <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} className={inp + ' mt-1'} />
               </label>
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-gray-600">Payment screenshots</p>
+                {saved.length > 0 && (
+                  <>
+                    <SavedScreenshots files={saved} />
+                    <p className="text-xs text-gray-500">Already saved. New files are added to these.</p>
+                  </>
+                )}
+                <ScreenshotPicker files={files} onChange={setFiles} max={Math.max(0, MAX_SCREENSHOTS - attached)} disabled={saving} />
+                {files.length > 0 && !saving && <p className="text-xs text-gray-500">{files.length} new file{files.length > 1 ? 's' : ''} will be saved when you press Save changes.</p>}
+              </div>
               {p.booking_id && (
                 <label className="flex items-start gap-2 text-xs text-gray-600">
                   <input type="checkbox" checked={sync} onChange={e => setSync(e.target.checked)} className="mt-0.5" />
@@ -268,7 +314,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
           {err && <p className="text-xs text-red-600">{err}</p>}
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button onClick={onClose} disabled={saving} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600">Cancel</button>
+          <button onClick={close} disabled={saving} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600">Cancel</button>
           <button onClick={save} disabled={saving} className="flex items-center gap-1.5 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save changes
           </button>
@@ -1016,7 +1062,7 @@ function PaymentReceiptPanel({ paymentId, adminKey, onClose }: { paymentId: stri
                   <div>
                     <p className="mb-2 text-xs font-semibold text-gray-700">Attachments &amp; payment proof</p>
                     <div className="space-y-1.5">
-                      {[...(detail.payment.attachments ?? []), ...(detail.proof_files ?? [])].map(a => (
+                      {allScreenshots({ attachments: detail.payment.attachments, proof_files: detail.proof_files }).map(a => (
                         <a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer"
                           className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-xs hover:bg-gray-100">
                           <span className="flex items-center gap-2 truncate text-gray-700">
@@ -1790,7 +1836,7 @@ export default function PaymentsPage() {
                           className="inline-flex items-center gap-1.5 hover:underline">
                           <FileText className="h-3 w-3 shrink-0" /> {p.payment_id}
                         </button>
-                        {!!p.proof_files?.length && (
+                        {allScreenshots(p).length > 0 && (
                           <span title="Payment proof attached" className="ml-1.5 inline-flex align-middle">
                             <Paperclip className="h-3 w-3 text-gray-400" />
                           </span>

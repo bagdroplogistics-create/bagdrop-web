@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/admin-auth'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
+import { allScreenshots, collectProofFiles } from '@/lib/payment-proof-files'
 
 // One-time cleanup for the duplicate-payment bug fixed 2026-08-26 in POST
 // /api/admin/payments (see that route's "Convert-not-duplicate guard"
@@ -130,6 +131,27 @@ async function scan(): Promise<{ fixable: FixablePair[]; ambiguousBookingIds: st
   return { fixable, ambiguousBookingIds }
 }
 
+// Copies the screenshots of a row about to be deleted onto the row that stays, so
+// cleaning up a duplicate never loses one. Returns an error message, or null.
+async function carryScreenshots(fromId: string, toId: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin
+    .from('payments')
+    .select('id, payment_method, proof_url, proof_type, proof_urls, attachments')
+    .in('id', [fromId, toId])
+  if (error) return error.message
+  const from = data?.find(r => r.id === fromId)
+  const to   = data?.find(r => r.id === toId)
+  if (!from || !to) return 'payment not found'
+  const kept = new Set([...(to.attachments ?? []).map((a: { url: string }) => a.url), ...collectProofFiles([to]).map(f => f.url)])
+  const missing = allScreenshots({ attachments: from.attachments, proof_files: collectProofFiles([from]) }).filter(f => !kept.has(f.url))
+  if (missing.length === 0) return null
+  const { error: updateErr } = await supabaseAdmin
+    .from('payments')
+    .update({ attachments: [...(to.attachments ?? []), ...missing.map(f => ({ ...f, size: 0, uploaded_at: new Date().toISOString() }))] })
+    .eq('id', toId)
+  return updateErr?.message ?? null
+}
+
 export async function GET(req: NextRequest) {
   if (!requireAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   try {
@@ -155,6 +177,15 @@ export async function POST(req: NextRequest) {
   const failed: { booking_id: string; error: string }[] = []
 
   for (const pair of fixable) {
+    const [removeId, keepId] = pair.action === 'delete_empty_upload'
+      ? [pair.upload_payment_id, pair.other_payment_id]
+      : [pair.other_payment_id, pair.upload_payment_id]
+    const carryErr = await carryScreenshots(removeId, keepId)
+    if (carryErr) {
+      failed.push({ booking_id: pair.booking_id, error: `could not keep the screenshots, nothing removed: ${carryErr}` })
+      continue
+    }
+
     if (pair.action === 'delete_empty_upload') {
       // The ₹0 upload row contributed nothing (already excluded from the
       // ledger, already correctly clamped to 0) — just remove it. The
