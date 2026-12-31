@@ -21,10 +21,11 @@ alter table mgas_requests add column if not exists wa_error         text;
 create index if not exists mgas_requests_gen_idx on mgas_requests (gen_status, generate_at);
 
 -- 2. Series settings (all OFF/empty: nothing is generated until set)
+-- Founder 2026-12-31: last confirmed inquiry code is MG451, so continue from MG452.
 insert into settings (key, value) values
-  ('mgas_autogen', 'off'),          -- 'on' to allow generation
-  ('mgas_code_prefix', ''),         -- letters, set by founder
-  ('mgas_code_next', ''),           -- next number to issue, set by founder
+  ('mgas_autogen', 'off'),          -- 'on' to allow generation (founder switches on after approval)
+  ('mgas_code_prefix', 'MG'),
+  ('mgas_code_next', '452'),        -- next number to issue
   ('mgas_code_width', '0'),         -- zero padding width (0 = none)
   ('mgas_customer_template', '')    -- approved customer WhatsApp template name
 on conflict (key) do nothing;
@@ -53,6 +54,12 @@ begin
   if v_row.generate_at is null or v_row.generate_at > now() then raise exception 'not yet due'; end if;
 
   v_n := v_next::bigint;
+  -- Safety: never issue a number at or below one already recorded on any request.
+  if exists (
+    select 1 from mgas_requests r, unnest(r.codes) c
+    where c ~ ('^' || v_prefix || '[0-9]+$')
+      and substring(c from char_length(v_prefix) + 1)::bigint >= v_n
+  ) then raise exception 'series conflict: a code >= next number already exists'; end if;
   for i in 0 .. p_count - 1 loop
     v_codes := v_codes || (v_prefix || lpad((v_n + i)::text, v_width, '0'));
   end loop;
