@@ -130,3 +130,15 @@ export function sheetRows(b: CodeBooking, codes: string[], assignedOn: Date = ne
     destination: clean(b.to_city ?? ''),
   }))
 }
+
+/** Plain-text version of the customer message (same content as template v5) for the international WhatsApp Web draft. */
+export function draftMessageText(v: string[]): string {
+  return [
+    'Hello,', '',
+    'Your MGAS baggage details have been confirmed for the following Bagdrop booking.', '',
+    `Customer Name: ${v[0]}`, `Booking ID: ${v[1]}`, `Flight Details: ${v[2]}`, `Arrival Date: ${v[3]}`,
+    `Arrival Time: ${v[4]}`, `Number of Bags: ${v[5]}`, `MGAS Baggage Codes: ${v[6]}`, '',
+    'Please keep this message for your reference. If any flight detail changes, reply to this message and our team will assist you.', '',
+    'Thank you for choosing Bagdrop.',
+  ].join('\n')
+}

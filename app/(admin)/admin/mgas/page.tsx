@@ -1,150 +1,207 @@
 'use client'
 
-// MGAS baggage-code requests (Mumbai T2 arrivals). Sending is gated by
-// settings.mgas_mode (off = dry-run). Codes are typed in by an admin from the
-// MGAS contact's reply — nothing is read or generated automatically.
+// MGAS baggage codes — automatic workflow: a code is generated exactly 24 hours after a
+// booking is confirmed (payment received), sent to the customer on WhatsApp (Indian numbers)
+// or opened as a WhatsApp Web draft for staff (international numbers).
+// The indemnity bond is shown for information only and never blocks a code.
 
-import { useCallback, useEffect, useState } from 'react'
-import { Loader2, RefreshCw, Send, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Loader2, RefreshCw, AlertTriangle, Send, CheckCircle2 } from 'lucide-react'
 
+interface Booking { tracking_id: string; title: string | null; customer_name: string | null; customer_phone: string | null; status: string; pickup_address: string | null; pickup_date: string | null; flight_number: string | null; flight_datetime: string | null; total_bags: number | null }
 interface Req {
-  id: string; booking_id: string; arrival_date: string | null; scheduled_request_date: string | null
-  request_status: string; review_reason: string | null; review_approved_at: string | null
-  sent_at: string | null; last_error: string | null; send_attempts: number
-  codes_status: string; codes: string[]; customer_notified_at: string | null
-  booking: { tracking_id: string; title: string | null; customer_name: string | null; customer_phone: string | null; pickup_address: string | null; flight_number: string | null; total_bags: number | null; status: string } | null
+  id: string; booking_id: string; confirmed_at: string | null; generate_at: string | null; gen_status: string; generated_at: string | null
+  codes: string[]; wa_status: string; wa_method: string | null; wa_sent_at: string | null; wa_error: string | null; wa_attempts: number
+  sheet_status: string; sheet_error: string | null; last_error: string | null; review_reason: string | null
+  booking: Booking | null; international: boolean
+  bond: { status: string | null; signed: boolean; source: string | null } | null
+  draft: { phone: string; text: string } | null
 }
-interface Batch { id: string; trigger: string; mode: string; recipient: string | null; status: string; booking_count: number; message_text: string | null; error: string | null; created_at: string }
+interface Cfg { autogen: boolean; next: string; max: string; left: number | null; goLive: string; template: string }
 
-const STATUS_STYLE: Record<string, string> = {
-  pending: 'bg-slate-100 text-slate-700', needs_review: 'bg-amber-100 text-amber-800', late_review: 'bg-orange-100 text-orange-800',
-  sending: 'bg-blue-100 text-blue-800', sent: 'bg-emerald-100 text-emerald-800', failed: 'bg-red-100 text-red-800',
-  cancelled: 'bg-gray-100 text-gray-500', excluded: 'bg-gray-100 text-gray-500',
+const TABS = ['scheduled', 'ready', 'generated', 'sent', 'manual', 'attention', 'all'] as const
+type Tab = typeof TABS[number]
+const TAB_LABEL: Record<Tab, string> = { scheduled: 'Scheduled', ready: 'Ready', generated: 'Code generated', sent: 'Sent', manual: 'Manual sending', attention: 'Needs attention', all: 'All records' }
+
+const ist = (d: string | null) => d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : '—'
+const istDate = (d: string | null) => d ? new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'
+const flightTime = (d: string | null) => d ? new Date(d).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }) : null
+function remaining(to: string | null, now: number) {
+  if (!to) return '—'
+  const ms = Date.parse(to) - now
+  if (ms <= 0) return 'due now'
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000)
+  return `${h}h ${m}m`
 }
-const fmt = (d: string | null) => d ? new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'
-const fmtTs = (d: string | null) => d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'
+const BOND_LABEL = (b: Req['bond']) => !b ? 'Bond not started' : b.status === 'approved' ? 'Bond verified' : b.status === 'rejected' ? 'Bond rejected' : b.status === 'resubmission_requested' ? 'Replacement required' : b.signed ? 'Bond received – not verified' : 'Bond pending'
+const BOND_STYLE = (b: Req['bond']) => b?.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : (b?.status === 'rejected' || b?.status === 'resubmission_requested') ? 'bg-red-100 text-red-800' : b?.signed ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
 
 export default function MgasPage() {
-  const [data, setData] = useState<{ today: string; config: { mode: string; recipientSet: boolean; testNumberSet: boolean; template: string }; requests: Req[]; batches: Batch[] } | null>(null)
+  const [rows, setRows] = useState<Req[]>([])
+  const [cfg, setCfg] = useState<Cfg | null>(null)
+  const [now, setNow] = useState(Date.now())
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  const [tab, setTab] = useState<'upcoming' | 'review' | 'sent' | 'all'>('upcoming')
-  const [codeInput, setCodeInput] = useState<Record<string, string>>({})
+  const [missing, setMissing] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('scheduled')
+  const [q, setQ] = useState('')
+  const [fNum, setFNum] = useState<'' | 'india' | 'intl'>('')
+  const [fBond, setFBond] = useState('')
 
   const key = () => (typeof window !== 'undefined' ? sessionStorage.getItem('bagdrop_admin_key') ?? '' : '')
-  const load = useCallback(async (sync = false) => {
+  const load = useCallback(async () => {
     setLoading(true)
-    const r = await fetch(`/api/admin/mgas${sync ? '?sync=1' : ''}`, { headers: { 'x-admin-key': key() } })
-    if (r.ok) setData(await r.json()); else setMsg(`Load failed (${r.status})`)
-    setLoading(false)
-  }, [])
-  useEffect(() => { load(true) }, [load])
-
-  async function act(action: string, body: Record<string, unknown>, confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return
-    setBusy(action + JSON.stringify(body)); setMsg(null)
-    const r = await fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action, ...body }) })
+    const r = await fetch('/api/admin/mgas?view=auto', { headers: { 'x-admin-key': key() } })
     const j = await r.json().catch(() => ({}))
-    setMsg(r.ok ? (j.mode === 'off' ? `Dry run only (mode OFF): ${j.bookings ?? 0} booking(s) previewed, nothing sent.` : j.errors?.length ? j.errors.join('; ') : j.warning ?? 'Done') : (j.error ?? 'Failed'))
-    setBusy(null); load()
-  }
+    if (!r.ok) setMsg(`Load failed (${r.status})`)
+    else if (j.migrationMissing) setMissing(j.error ?? 'migration missing')
+    else { setRows(j.requests ?? []); setCfg(j.config); setMissing(null) }
+    setNow(Date.now()); setLoading(false)
+  }, [])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
 
-  const rows = (data?.requests ?? []).filter(r =>
-    tab === 'upcoming' ? ['pending', 'failed', 'sending'].includes(r.request_status)
-    : tab === 'review' ? ['needs_review', 'late_review'].includes(r.request_status)
-    : tab === 'sent' ? r.request_status === 'sent' : true)
-  const reviewCount = (data?.requests ?? []).filter(r => ['needs_review', 'late_review'].includes(r.request_status)).length
-  const mode = data?.config.mode ?? 'off'
+  async function act(action: string, id: string, confirmText?: string) {
+    if (confirmText && !window.confirm(confirmText)) return
+    setBusy(id); setMsg(null)
+    const r = await fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action, id }) })
+    const j = await r.json().catch(() => ({}))
+    setMsg(r.ok ? 'Done' : (j.error ?? 'Failed')); setBusy(null); load()
+  }
+  function openDraft(r: Req) {
+    if (!r.draft) return
+    const w = window.open(`https://web.whatsapp.com/send?phone=${r.draft.phone}&text=${encodeURIComponent(r.draft.text)}`, '_blank', 'noopener')
+    if (!w) { setMsg('Pop-up blocked. Use "Copy message" instead.'); return }
+    fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action: 'wa_draft_opened', id: r.id }) })
+  }
+  async function copyDraft(r: Req) { if (r.draft) { await navigator.clipboard.writeText(r.draft.text); setMsg('Message copied') } }
+
+  const needsAttention = (r: Req) => r.gen_status === 'review' || r.wa_status === 'failed' || r.sheet_status === 'failed' || !!r.last_error && r.gen_status !== 'generated'
+  const tabCount = useMemo(() => {
+    const c: Record<Tab, number> = { scheduled: 0, ready: 0, generated: 0, sent: 0, manual: 0, attention: 0, all: rows.length }
+    for (const r of rows) {
+      const due = r.generate_at ? Date.parse(r.generate_at) <= now : false
+      if (r.gen_status === 'scheduled') { if (due) c.ready++; else c.scheduled++ }
+      if (r.gen_status === 'generated') c.generated++
+      if (['sent', 'manual_sent'].includes(r.wa_status)) c.sent++
+      if (r.wa_status === 'manual_pending') c.manual++
+      if (needsAttention(r)) c.attention++
+    }
+    return c
+  }, [rows, now])
+
+  const shown = rows.filter(r => {
+    const due = r.generate_at ? Date.parse(r.generate_at) <= now : false
+    const inTab = tab === 'scheduled' ? r.gen_status === 'scheduled' && !due
+      : tab === 'ready' ? r.gen_status === 'scheduled' && due
+      : tab === 'generated' ? r.gen_status === 'generated'
+      : tab === 'sent' ? ['sent', 'manual_sent'].includes(r.wa_status)
+      : tab === 'manual' ? r.wa_status === 'manual_pending'
+      : tab === 'attention' ? needsAttention(r) : true
+    if (!inTab) return false
+    if (fNum === 'india' && r.international) return false
+    if (fNum === 'intl' && !r.international) return false
+    if (fBond && BOND_LABEL(r.bond) !== fBond) return false
+    if (q.trim()) {
+      const hay = `${r.booking?.tracking_id} ${r.booking?.customer_name} ${r.booking?.customer_phone} ${r.codes.join(' ')}`.toLowerCase()
+      if (!hay.includes(q.trim().toLowerCase())) return false
+    }
+    return true
+  })
 
   return (
     <div className="p-4 md:p-6 max-w-6xl">
       <div className="flex items-center justify-between mb-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">MGAS Baggage Codes</h1>
-          <p className="text-sm text-slate-500">Mumbai T2 arrivals. Request goes out 2 calendar days before arrival (10:00 AM IST).</p>
+          <p className="text-sm text-slate-500">Mumbai T2 arrivals. Each code is generated exactly 24 hours after the booking is confirmed (payment received).</p>
         </div>
-        <button onClick={() => load(true)} className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border hover:bg-slate-50">
-          <RefreshCw className="w-4 h-4" /> Refresh
-        </button>
+        <button onClick={load} className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border hover:bg-slate-50"><RefreshCw className="w-4 h-4" /> Refresh</button>
       </div>
 
-      <div className={`rounded-lg px-4 py-2.5 mb-4 text-sm flex items-center gap-2 ${mode === 'live' ? 'bg-emerald-50 text-emerald-800' : mode === 'test' ? 'bg-blue-50 text-blue-800' : 'bg-amber-50 text-amber-800'}`}>
-        <AlertTriangle className="w-4 h-4" />
-        {mode === 'live' ? 'LIVE: requests are sent to the MGAS contact.' : mode === 'test' ? 'TEST mode: messages go only to the Bagdrop test number; bookings are not marked requested.' : 'OFF: dry-run only. Nothing is sent to anyone. Live sending needs the founder to approve the template and test results.'}
-        <span className="ml-auto text-xs opacity-70">Template: {data?.config.template}</span>
-      </div>
+      {missing && <div className="rounded-lg px-4 py-2.5 mb-3 text-sm bg-red-50 text-red-800">The database update for this page has not been run yet ({missing}).</div>}
+      {cfg && (
+        <div className={`rounded-lg px-4 py-2.5 mb-3 text-sm flex flex-wrap items-center gap-x-4 gap-y-1 ${cfg.autogen ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+          <AlertTriangle className="w-4 h-4" />
+          <b>{cfg.autogen ? 'AUTOMATIC: ON' : 'AUTOMATIC: OFF — nothing is generated or sent'}</b>
+          <span>Next code: <b>{cfg.next || '—'}</b></span>
+          <span>Block ends: <b>{cfg.max || '—'}</b></span>
+          <span className={cfg.left !== null && cfg.left <= 20 ? 'font-bold text-red-700' : ''}>Codes left: <b>{cfg.left ?? '—'}</b>{cfg.left !== null && cfg.left <= 20 ? ' — ask MGAS for the next range' : ''}</span>
+          <span className="ml-auto text-xs opacity-70">Template: {cfg.template || '—'} · Applies to bookings confirmed from {ist(cfg.goLive)}</span>
+        </div>
+      )}
       {msg && <div className="mb-3 text-sm bg-slate-100 rounded px-3 py-2">{msg}</div>}
 
-      <div className="flex gap-2 mb-3 text-sm">
-        {(['upcoming', 'review', 'sent', 'all'] as const).map(t => (
+      <div className="flex flex-wrap gap-2 mb-3 text-sm">
+        {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 rounded-lg border ${tab === t ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'}`}>
-            {t === 'upcoming' ? 'Upcoming' : t === 'review' ? `Review queue${reviewCount ? ` (${reviewCount})` : ''}` : t === 'sent' ? 'Requested' : 'All'}
+            {TAB_LABEL[t]}{tabCount[t] ? ` (${tabCount[t]})` : ''}
           </button>
         ))}
+      </div>
+      <div className="flex flex-wrap gap-2 mb-4 text-sm">
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search booking ID, name, mobile, code" className="border rounded-lg px-3 py-1.5 w-72" />
+        <select value={fNum} onChange={e => setFNum(e.target.value as '' | 'india' | 'intl')} className="border rounded-lg px-2 py-1.5"><option value="">Indian + international</option><option value="india">Indian numbers</option><option value="intl">International numbers</option></select>
+        <select value={fBond} onChange={e => setFBond(e.target.value)} className="border rounded-lg px-2 py-1.5">
+          <option value="">All bond statuses</option>
+          {['Bond not started', 'Bond pending', 'Bond received – not verified', 'Bond verified', 'Bond rejected', 'Replacement required'].map(x => <option key={x}>{x}</option>)}
+        </select>
       </div>
 
       {loading ? <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></div> : (
         <div className="space-y-2">
-          {rows.length === 0 && <div className="text-sm text-slate-500 py-8 text-center">No bookings here.</div>}
-          {rows.map(r => {
+          {shown.length === 0 && <div className="text-sm text-slate-500 py-8 text-center">No bookings here.</div>}
+          {shown.map(r => {
             const b = r.booking
+            const name = [b?.title, b?.customer_name].filter(Boolean).join(' ')
             return (
               <div key={r.id} className="border rounded-lg p-3 bg-white">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-sm">{b?.tracking_id}</span>
-                  <span className="text-sm text-slate-700">{[b?.title, b?.customer_name].filter(Boolean).join(' ')}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[r.request_status] ?? 'bg-slate-100'}`}>{r.request_status.replace('_', ' ')}</span>
-                  <span className="text-xs text-slate-500 ml-auto">Codes: {r.codes_status.replace('_', ' ')}</span>
+                  <span className="text-sm text-slate-700">{name}</span>
+                  <span className="text-xs text-slate-500">{b?.customer_phone} · {r.international ? 'International' : 'Indian'}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${BOND_STYLE(r.bond)}`}>{BOND_LABEL(r.bond)}</span>
+                  <span className="text-xs text-slate-500 ml-auto">Bond status does not affect the MGAS code</span>
                 </div>
                 <div className="text-xs text-slate-600 mt-1 grid sm:grid-cols-4 gap-x-4 gap-y-0.5">
-                  <span>Arrival: <b>{fmt(r.arrival_date)}</b></span>
-                  <span>Request due: <b>{fmt(r.scheduled_request_date)}</b></span>
-                  <span>Sent: {fmtTs(r.sent_at)}</span>
-                  <span>Bags: {b?.total_bags ?? '—'} · Flight {b?.flight_number ?? '—'}</span>
+                  <span>Confirmed: <b>{ist(r.confirmed_at)}</b></span>
+                  <span>Code due: <b>{ist(r.generate_at)}</b>{r.gen_status === 'scheduled' ? ` (${remaining(r.generate_at, now)})` : ''}</span>
+                  <span>Generated: {ist(r.generated_at)}</span>
+                  <span>Bags: <b>{b?.total_bags ?? '—'}</b></span>
+                  <span>Arrival: <b>{istDate(b?.pickup_date ?? null)}</b>{flightTime(b?.flight_datetime ?? null) ? ` · ${flightTime(b?.flight_datetime ?? null)}` : ''}</span>
+                  <span>Flight: {b?.flight_number || <b className="text-amber-700">Not provided</b>}</span>
+                  <span>Pickup: {b?.pickup_address ?? '—'}</span>
+                  <span>Status: {b?.status}</span>
                 </div>
-                {b?.pickup_address && <div className="text-xs text-slate-500 mt-1 truncate">Pickup: {b.pickup_address}</div>}
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100">Code: {r.gen_status}</span>
+                  <span className={`px-2 py-0.5 rounded-full ${r.wa_status === 'failed' ? 'bg-red-100 text-red-800' : ['sent', 'manual_sent'].includes(r.wa_status) ? 'bg-emerald-100 text-emerald-800' : r.wa_status === 'manual_pending' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100'}`}>
+                    WhatsApp: {r.wa_status.replace('_', ' ')}{r.wa_method ? ` (${r.wa_method})` : ''}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full ${r.sheet_status === 'filled' ? 'bg-emerald-100 text-emerald-800' : r.sheet_status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-slate-100'}`}>Sheet: {r.sheet_status}</span>
+                  {r.codes.length > 0 && <span className="font-mono font-semibold">{r.codes.join(', ')}</span>}
+                  {r.wa_sent_at && <span className="text-slate-500">Sent {ist(r.wa_sent_at)}</span>}
+                </div>
                 {r.review_reason && <div className="text-xs text-amber-700 mt-1">Review: {r.review_reason}</div>}
-                {r.last_error && <div className="text-xs text-red-600 mt-1">Error: {r.last_error}</div>}
-                {r.codes.length > 0 && <div className="text-xs mt-1 font-mono">Codes: {r.codes.join(', ')}</div>}
+                {(r.wa_error || r.sheet_error || r.last_error) && <div className="text-xs text-red-600 mt-1">{[r.last_error, r.wa_error && `WhatsApp: ${r.wa_error}`, r.sheet_error && `Sheet: ${r.sheet_error}`].filter(Boolean).join(' · ')}</div>}
+                {r.gen_status === 'scheduled' && (!b?.flight_number || !b?.flight_datetime) && <div className="text-xs text-amber-700 mt-1">Flight / arrival time missing — the message will say &quot;Not provided&quot;. Please ask the customer.</div>}
 
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                  {['needs_review', 'late_review'].includes(r.request_status) && !r.review_approved_at && (
-                    <button disabled={!!busy} onClick={() => act('approve_review', { ids: [r.id] }, `Confirm ${b?.tracking_id} is a Mumbai T2 arrival and should get an MGAS request?`)} className="text-xs px-2.5 py-1 rounded bg-amber-500 text-white">Approve</button>
-                  )}
-                  {['pending', 'failed', 'late_review', 'needs_review'].includes(r.request_status) && (
-                    <button disabled={!!busy} onClick={() => act('send', { ids: [r.id] }, `Send MGAS code request now for ${b?.tracking_id}?${mode === 'off' ? ' (Mode is OFF — preview only, nothing sent.)' : ''}`)} className="text-xs px-2.5 py-1 rounded bg-slate-900 text-white flex items-center gap-1"><Send className="w-3 h-3" /> Send now</button>
-                  )}
-                  {r.request_status === 'sent' && (
-                    <button disabled={!!busy} onClick={() => act('resend', { ids: [r.id] }, `Resend the request for ${b?.tracking_id}? It was already sent.`)} className="text-xs px-2.5 py-1 rounded border">Resend</button>
-                  )}
-                  {r.request_status === 'sent' && r.codes_status !== 'customer_notified' && r.codes_status !== 'verified' && (
+                  {r.draft && r.wa_status === 'manual_pending' && (
                     <>
-                      <input value={codeInput[r.id] ?? ''} onChange={e => setCodeInput({ ...codeInput, [r.id]: e.target.value })} placeholder="Codes e.g. MG338 to MG340" className="text-xs border rounded px-2 py-1 w-52" />
-                      <button disabled={!!busy || !codeInput[r.id]} onClick={() => act('record_codes', { id: r.id, codes: codeInput[r.id] })} className="text-xs px-2.5 py-1 rounded border">Save codes</button>
+                      <button onClick={() => openDraft(r)} className="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white flex items-center gap-1"><Send className="w-3 h-3" /> Open WhatsApp draft</button>
+                      <button onClick={() => copyDraft(r)} className="text-xs px-2.5 py-1 rounded border">Copy message</button>
+                      <button disabled={busy === r.id} onClick={() => act('wa_manual_sent', r.id, `Confirm you have sent the message to ${b?.customer_phone} in WhatsApp?`)} className="text-xs px-2.5 py-1 rounded border flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> I sent it</button>
                     </>
                   )}
-                  {r.codes_status === 'received' && <button disabled={!!busy} onClick={() => act('verify_codes', { id: r.id }, 'Mark these codes as verified (checked against the MGAS reply)?')} className="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Verify</button>}
-                  {r.codes_status === 'verified' && <button disabled={!!busy} onClick={() => act('customer_notified', { id: r.id })} className="text-xs px-2.5 py-1 rounded border">Mark customer informed</button>}
+                  {r.wa_status === 'failed' && !r.international && (
+                    <button disabled={busy === r.id} onClick={() => act('retry_delivery', r.id, 'Try sending this customer message again? The code stays the same.')} className="text-xs px-2.5 py-1 rounded bg-slate-900 text-white">Retry WhatsApp</button>
+                  )}
                 </div>
               </div>
             )
           })}
-        </div>
-      )}
-
-      {(data?.batches?.length ?? 0) > 0 && (
-        <div className="mt-8">
-          <h2 className="text-sm font-semibold mb-2">Recent request messages</h2>
-          <div className="space-y-1.5">
-            {data!.batches.map(b => (
-              <div key={b.id} className="text-xs border rounded p-2 bg-slate-50">
-                <div className="flex gap-3 text-slate-600"><b>{fmtTs(b.created_at)}</b><span>{b.mode}</span><span>{b.trigger}</span><span>{b.status}</span><span>{b.booking_count} booking(s)</span></div>
-                <div className="mt-1 text-slate-700 break-words">{b.message_text}</div>
-                {b.error && <div className="text-red-600 mt-0.5">{b.error}</div>}
-              </div>
-            ))}
-          </div>
         </div>
       )}
     </div>

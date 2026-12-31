@@ -7,7 +7,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminAuth, getAdminRole } from '@/lib/admin-auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getMgasConfig, syncRequests, sendRequests } from '@/lib/mgas'
-import { parseMgasCodes, istDateStr } from '@/lib/mgas-core'
+import { parseMgasCodes, istDateStr, customerDisplayName } from '@/lib/mgas-core'
+import { customerVariables, draftMessageText, isInternationalNumber } from '@/lib/mgas-confirm-core'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -15,6 +16,34 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const sp = req.nextUrl.searchParams
+  if (sp.get('view') === 'auto') {
+    const { data: rows, error } = await supabaseAdmin.from('mgas_requests').select('*').neq('gen_status', 'legacy').order('generate_at', { ascending: true }).limit(500)
+    if (error) return NextResponse.json({ migrationMissing: true, error: error.message })
+    const ids = (rows ?? []).map(r => r.booking_id as string)
+    const BK = 'id, tracking_id, title, customer_name, customer_phone, status, from_city, to_city, pickup_address, pickup_date, flight_number, flight_datetime, total_bags'
+    const { data: bks } = ids.length ? await supabaseAdmin.from('bookings').select(BK).in('id', ids) : { data: [] as Record<string, unknown>[] }
+    const bmap = new Map((bks ?? []).map(b => [b.id as string, b as Record<string, unknown>]))
+    const { data: bonds } = ids.length ? await supabaseAdmin.from('indemnity_bonds').select('booking_id, document_status, signed_at, received_source').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
+    const bondMap = new Map((bonds ?? []).map(b => [b.booking_id as string, b as Record<string, unknown>]))
+    const { data: st } = await supabaseAdmin.from('settings').select('key, value').in('key', ['mgas_autogen', 'mgas_code_next', 'mgas_code_max', 'mgas_golive_at', 'mgas_customer_template'])
+    const cfgA = Object.fromEntries((st ?? []).map(x => [x.key as string, (x.value as string) ?? '']))
+    const out = (rows ?? []).map(r => {
+      const b = bmap.get(r.booking_id as string) ?? null
+      const codes = (r.codes as string[]) ?? []
+      let draft: { phone: string; text: string } | null = null
+      if (b && codes.length && isInternationalNumber(b.customer_phone as string)) {
+        const v = customerVariables({ tracking_id: b.tracking_id as string, customerName: customerDisplayName({ title: b.title as string | null, customer_name: b.customer_name as string | null }), phone: b.customer_phone as string | null, flight_number: b.flight_number as string | null, flight_datetime: b.flight_datetime as string | null, pickup_date: b.pickup_date as string | null, total_bags: b.total_bags as number | null, to_city: b.to_city as string | null }, codes)
+        draft = { phone: String(b.customer_phone).replace(/\D/g, ''), text: draftMessageText(v) }
+      }
+      const bond = bondMap.get(r.booking_id as string)
+      return { ...r, booking: b, international: b ? isInternationalNumber(b.customer_phone as string) : false, bond: bond ? { status: bond.document_status, signed: !!bond.signed_at, source: bond.received_source ?? null } : null, draft }
+    })
+    const next = Number(cfgA.mgas_code_next), max = Number(cfgA.mgas_code_max)
+    return NextResponse.json({
+      now: new Date().toISOString(), requests: out,
+      config: { autogen: cfgA.mgas_autogen === 'on', next: cfgA.mgas_code_next, max: cfgA.mgas_code_max, left: Number.isFinite(next) && Number.isFinite(max) && cfgA.mgas_code_max ? max - next + 1 : null, goLive: cfgA.mgas_golive_at, template: cfgA.mgas_customer_template },
+    })
+  }
   if (sp.get('sync') === '1') { try { await syncRequests() } catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }) } }
   const { data: rows } = await supabaseAdmin.from('mgas_requests').select('*').order('arrival_date', { ascending: true }).limit(500)
   const ids = (rows ?? []).map(r => r.booking_id)
@@ -74,6 +103,24 @@ export async function POST(req: NextRequest) {
       const now = new Date().toISOString()
       await supabaseAdmin.from('mgas_requests').update({ codes_status: 'customer_notified', customer_notified_at: now, updated_at: now }).eq('id', body.id).eq('codes_status', 'verified')
       await audit(body.id, null, 'customer_marked_notified')
+      return NextResponse.json({ ok: true })
+    }
+    case 'wa_manual_sent': { // staff confirms they sent the international message by hand
+      if (!body.id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+      const now = new Date().toISOString()
+      await supabaseAdmin.from('mgas_requests').update({ wa_status: 'manual_sent', wa_method: 'manual', wa_sent_at: now, updated_at: now }).eq('id', body.id).in('wa_status', ['manual_pending', 'not_sent', 'failed'])
+      await audit(body.id, null, 'manual_send_recorded')
+      return NextResponse.json({ ok: true })
+    }
+    case 'wa_draft_opened': { // only a log entry; does NOT mark anything as sent
+      if (!body.id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+      await audit(body.id, null, 'whatsapp_draft_opened')
+      return NextResponse.json({ ok: true })
+    }
+    case 'retry_delivery': { // WhatsApp failed: allow the 10-minute job to try again. Never creates a new code.
+      if (!body.id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+      await supabaseAdmin.from('mgas_requests').update({ wa_status: 'not_sent', wa_attempts: 0, wa_error: null, sheet_status: 'pending', updated_at: new Date().toISOString() }).eq('id', body.id).eq('gen_status', 'generated').in('wa_status', ['failed'])
+      await audit(body.id, null, 'delivery_retry_requested')
       return NextResponse.json({ ok: true })
     }
     default: return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
