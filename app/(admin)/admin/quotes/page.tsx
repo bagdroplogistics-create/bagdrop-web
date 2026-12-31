@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { getRoleFromSession, can } from '@/lib/roles'
 import type { AdminRole } from '@/lib/admin-auth'
 import { TITLE_OPTIONS, DEFAULT_TITLE, formatCustomerName } from '@/lib/constants'
+import { dateInputBounds } from '@/lib/date-guard'
 
 interface Quote {
   id:             string
@@ -178,7 +179,7 @@ function EditQuoteModal({ quote, adminKey, onSaved, onClose }: {
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-gray-600">Pickup Date</label>
-                <input type="date" value={form.pickup_date} onChange={set('pickup_date')} className={inp} />
+                <input type="date" {...dateInputBounds()} value={form.pickup_date} onChange={set('pickup_date')} className={inp} />
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-gray-600">Time Slot</label>

@@ -18,6 +18,7 @@ import { SOURCE_LABELS, sourceFilterOptions, sourceCreateOptions } from '@/lib/l
 import FollowUpPanel from '@/components/admin/FollowUpPanel'
 import FieldTeamCell from '@/components/admin/FieldTeamCell'
 import { OPERATIONAL_STATUSES } from '@/lib/staff-jobs'
+import { dateInputBounds } from '@/lib/date-guard'
 
 // ── Types ────────────────────────────────────────────────────────
 interface Lead {
@@ -279,7 +280,7 @@ function Field({ label, value, onChange, placeholder, type = 'text', required }:
       <label className="mb-1.5 block text-xs font-semibold text-gray-600">
         {label}{required && <span className="ml-0.5 text-orange-500">*</span>}
       </label>
-      <input type={type} value={value} onChange={onChange} placeholder={placeholder} required={required}
+      <input type={type} {...(type === 'date' ? dateInputBounds() : {})} value={value} onChange={onChange} placeholder={placeholder} required={required}
         className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400" />
     </div>
   )

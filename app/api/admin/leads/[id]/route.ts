@@ -6,6 +6,7 @@ import { TITLE_OPTIONS } from '@/lib/constants'
 import { STATUS_ORDER } from '@/lib/lifecycle-notifications'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { generateEstimateForLead } from '@/lib/estimate-quote'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 // Statuses at/after 'accepted' in STATUS_ORDER — i.e. the customer has
 // acted on the quote (accepted, paid, or further along). 'cancelled' and
@@ -60,6 +61,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })
+
+  const dateProblem = firstDateYearProblem({
+    'Travel date': body.travel_date, 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date,
+    'Return pickup date': body.return_pickup_date, 'Return delivery date': body.return_delivery_date,
+  })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const allowed = [
     'title',

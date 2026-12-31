@@ -6,6 +6,7 @@ import { alertCreationFailure } from '@/lib/creation-failure-alert'
 import { COVERAGE_CITIES } from '@/lib/constants'
 import { isValidPhoneForCountry, toE164 } from '@/lib/phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from '@/lib/phone-countries'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 // BAGDROP — "Weddings and events" inquiry (from the Bagdrop Platform blueprint).
 // Takes venue, dates and pickup cities ONLY — no rate is shown or promised. Mirrors
@@ -44,6 +45,8 @@ export async function POST(req: NextRequest) {
     }
     if (!venueCity) return NextResponse.json({ error: 'Please choose the venue city.' }, { status: 400 })
     if (!/^\d{4}-\d{2}-\d{2}$/.test(arrive)) return NextResponse.json({ error: 'Please choose the date guests arrive.' }, { status: 400 })
+    const dateProblem = firstDateYearProblem({ 'Arrival date': arrive, 'Leaving date': leave })
+    if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
     if (leave && (!/^\d{4}-\d{2}-\d{2}$/.test(leave) || leave < arrive)) {
       return NextResponse.json({ error: 'The leaving date cannot be before the arrival date.' }, { status: 400 })
     }

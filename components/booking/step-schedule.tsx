@@ -14,6 +14,7 @@ import { formatINR } from '@/lib/pricing'
 import { AddressAutocomplete } from './address-autocomplete'
 import type { BookingState, AddonId } from '@/lib/booking-types'
 import { isStep3Valid, isLongRoute, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
+import { dateInputBounds } from '@/lib/date-guard'
 
 const ADDON_ICONS: Record<string, React.ElementType> = {
   'shield-check': ShieldCheck,
@@ -87,6 +88,7 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           id="pickup-date"
           type="date"
           min={minDate()}
+          max={dateInputBounds().max}
           value={state.date}
           onChange={e => {
             const updates: Partial<typeof state> = { date: e.target.value }
@@ -110,6 +112,7 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           id="delivery-date"
           type="date"
           min={state.date ? minDeliveryDate(state.date, state.fromCity, state.toCity) : minDeliveryDate(minDate(), state.fromCity, state.toCity)}
+          max={dateInputBounds().max}
           value={state.deliveryDate}
           onChange={e => onChange({ deliveryDate: e.target.value })}
           className="input-base"

@@ -13,6 +13,7 @@ import { calculatePrice } from '@/lib/pricing'
 import { flowQuote, zoneForCityId } from '@/lib/flow-pricing'
 import { useCaseById } from '@/lib/use-cases'
 import { getAuthUser, identityGateEnabled } from '@/lib/booking-session'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 // Defensive last line of defense for bookings.flight_datetime (timestamptz).
 // A real incident (BDA-2026-0175, 2026-09-12) traced back to the flight
@@ -118,6 +119,9 @@ export async function POST(req: Request) {
         { status: 400 }
       )
     }
+
+    const dateProblem = firstDateYearProblem({ 'Pickup date': booking.date, 'Delivery date': booking.deliveryDate })
+    if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
     const serviceLabel  = SERVICE_TYPES.find((s: { id: string; label: string }) => s.id === booking.serviceId)?.label ?? booking.serviceId ?? 'Standard Delivery'
     const fromCityLabel = COVERAGE_CITIES.find((c: { id: string; label: string }) => c.id === booking.fromCity)?.label ?? booking.fromCity ?? ''

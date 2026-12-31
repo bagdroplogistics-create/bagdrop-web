@@ -8,6 +8,7 @@ import {
   FLOW_CITIES, FLOW_AIRPORTS, FLOW_SLOTS, MODE_COPY, MIN_PIECES, slotLabel, zoneForCityId,
 } from '@/lib/flow-pricing'
 import type { BookingState, CityId } from '@/lib/booking-types'
+import { dateInputBounds } from '@/lib/date-guard'
 
 // Where / When / Bags screens, field-for-field from "Bagdrop Platform.html".
 // Which fields appear depends on the use case, exactly as in the blueprint:
@@ -207,7 +208,7 @@ export function FlowWhen({ state, onChange }: { state: BookingState; onChange: (
           </Field>
         )}
         <Field label="Travel date">
-          <input type="date" className="input-base" min={tomorrow} value={state.date} onChange={e => onChange({ date: e.target.value })} />
+          <input type="date" className="input-base" min={tomorrow} max={dateInputBounds().max} value={state.date} onChange={e => onChange({ date: e.target.value })} />
         </Field>
       </div>
       <div className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900"><b>{copy.check}</b> · {copy.checkBody}</div>

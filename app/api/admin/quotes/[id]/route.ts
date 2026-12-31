@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdminAuth, requireAdmin } from '@/lib/admin-auth'
 import { TITLE_OPTIONS, formatCustomerName } from '@/lib/constants'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!requireAdminAuth(req)) {
@@ -27,6 +28,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const body = await req.json().catch(() => null)
   if (!body) return NextResponse.json({ error: 'Invalid body' }, { status: 400 })
+
+  const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   // Pull out action flags (not stored in DB)
   const sendEmail    = body.send_email    === true

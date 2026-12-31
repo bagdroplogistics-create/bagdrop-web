@@ -16,6 +16,7 @@ import { sendBondOnConfirmed } from '@/lib/indemnity-send'
 import type { BookingStatus } from '@/lib/supabase'
 import { TITLE_OPTIONS, DEFAULT_TITLE, formatCustomerName } from '@/lib/constants'
 import { buildQuotePdfBuffer, quotePdfFilename, type LeadRowForPdf } from '@/lib/quote-pdf'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 // STATUS_ORDER / isForwardMove now live in lib/lifecycle-notifications.ts —
 // shared with app/api/admin/trip-sheets/[id]/route.ts, which needed the same
@@ -128,6 +129,9 @@ export async function PATCH(
       return NextResponse.json({ error: 'Booking cannot be confirmed yet: ' + gate.missing.join('; ') + '.', missing: gate.missing, gate: true }, { status: 409 })
     }
   }
+
+  const dateProblem = firstDateYearProblem({ 'Pickup date': pickup_date, 'Delivery date': delivery_date, 'Report month': completed_month_override })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const updates: Record<string, unknown> = {}
   // Declared at function scope (not inside `if (status)` below) so the

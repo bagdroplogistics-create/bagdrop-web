@@ -54,6 +54,7 @@ import { findRouteMatch }            from '@/lib/city-normalize'
 import { getSetting }                from '@/lib/booking-session'
 import { nextTrackingId, nextQuoteNumber } from '@/lib/number-series'
 import { recomputeBookingPaymentStatus }   from '@/lib/payment-status'
+import { firstDateYearProblem } from '@/lib/date-guard'
 
 const GST_PCT = 5   // 5% total GST (2.5% CGST + 2.5% SGST)
 
@@ -235,6 +236,9 @@ export async function POST(req: NextRequest) {
   if (!body?.lead_id) {
     return NextResponse.json({ error: 'lead_id is required' }, { status: 400 })
   }
+
+  const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_datetime, 'Delivery date': body.delivery_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const {
     lead_id,
