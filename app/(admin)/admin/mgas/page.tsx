@@ -17,7 +17,7 @@ interface Req {
   bond: { status: string | null; signed: boolean; source: string | null } | null
   draft: { phone: string; text: string } | null
 }
-interface Cfg { autogen: boolean; next: string; max: string; left: number | null; goLive: string; template: string }
+interface Cfg { autogen: boolean; next: string; max: string; left: number | null; goLive: string; template: string; sheetUrl: string }
 
 const TABS = ['scheduled', 'ready', 'generated', 'sent', 'manual', 'attention', 'all'] as const
 type Tab = typeof TABS[number]
@@ -48,6 +48,8 @@ export default function MgasPage() {
   const [q, setQ] = useState('')
   const [fNum, setFNum] = useState<'' | 'india' | 'intl'>('')
   const [fBond, setFBond] = useState('')
+  const [showSheet, setShowSheet] = useState(false)
+  const [sheetInput, setSheetInput] = useState('')
 
   const key = () => (typeof window !== 'undefined' ? sessionStorage.getItem('bagdrop_admin_key') ?? '' : '')
   const load = useCallback(async () => {
@@ -74,6 +76,11 @@ export default function MgasPage() {
     const w = window.open(`https://web.whatsapp.com/send?phone=${r.draft.phone}&text=${encodeURIComponent(r.draft.text)}`, '_blank', 'noopener')
     if (!w) { setMsg('Pop-up blocked. Use "Copy message" instead.'); return }
     fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action: 'wa_draft_opened', id: r.id }) })
+  }
+  async function saveSheetUrl(url: string) {
+    const r = await fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action: 'set_sheet_url', url }) })
+    const j = await r.json().catch(() => ({}))
+    setMsg(r.ok ? 'Sheet link saved' : (j.error ?? 'Failed')); if (r.ok) { setSheetInput(''); load() }
   }
   async function copyDraft(r: Req) { if (r.draft) { await navigator.clipboard.writeText(r.draft.text); setMsg('Message copied') } }
 
@@ -132,6 +139,28 @@ export default function MgasPage() {
         </div>
       )}
       {msg && <div className="mb-3 text-sm bg-slate-100 rounded px-3 py-2">{msg}</div>}
+
+      {cfg && (
+        <div className="mb-3 rounded-lg border px-4 py-2.5 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <b>MGAS Code Sheet (Google Sheets)</b>
+            {cfg.sheetUrl ? (
+              <>
+                <a href={cfg.sheetUrl} target="_blank" rel="noopener noreferrer" className="px-3 py-1 rounded-lg bg-emerald-600 text-white">Open sheet in new tab</a>
+                <button onClick={() => setShowSheet(s => !s)} className="px-3 py-1 rounded-lg border hover:bg-slate-50">{showSheet ? 'Hide sheet' : 'Show sheet here'}</button>
+                <button onClick={() => { if (window.confirm('Remove the saved sheet link?')) saveSheetUrl('') }} className="ml-auto text-xs text-slate-500 underline">Change link</button>
+              </>
+            ) : (
+              <>
+                <input value={sheetInput} onChange={e => setSheetInput(e.target.value)} placeholder="Paste the Google Sheet link here" className="border rounded-lg px-3 py-1 w-96" />
+                <button onClick={() => saveSheetUrl(sheetInput)} className="px-3 py-1 rounded-lg bg-slate-900 text-white">Save link</button>
+              </>
+            )}
+          </div>
+          <p className="text-xs text-slate-500 mt-1">Every code given to a customer is added to this sheet automatically. Only people with access to the sheet can see it.</p>
+          {cfg.sheetUrl && showSheet && <iframe src={cfg.sheetUrl} title="MGAS Code Sheet" className="mt-2 w-full h-[480px] rounded border" />}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 mb-3 text-sm">
         {TABS.map(t => (

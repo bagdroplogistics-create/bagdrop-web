@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     const bmap = new Map((bks ?? []).map(b => [b.id as string, b as Record<string, unknown>]))
     const { data: bonds } = ids.length ? await supabaseAdmin.from('indemnity_bonds').select('booking_id, document_status, signed_at, received_source').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
     const bondMap = new Map((bonds ?? []).map(b => [b.booking_id as string, b as Record<string, unknown>]))
-    const { data: st } = await supabaseAdmin.from('settings').select('key, value').in('key', ['mgas_autogen', 'mgas_code_next', 'mgas_code_max', 'mgas_golive_at', 'mgas_customer_template'])
+    const { data: st } = await supabaseAdmin.from('settings').select('key, value').in('key', ['mgas_autogen', 'mgas_code_next', 'mgas_code_max', 'mgas_golive_at', 'mgas_customer_template', 'mgas_sheet_url'])
     const cfgA = Object.fromEntries((st ?? []).map(x => [x.key as string, (x.value as string) ?? '']))
     const out = (rows ?? []).map(r => {
       const b = bmap.get(r.booking_id as string) ?? null
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     const next = Number(cfgA.mgas_code_next), max = Number(cfgA.mgas_code_max)
     return NextResponse.json({
       now: new Date().toISOString(), requests: out,
-      config: { autogen: cfgA.mgas_autogen === 'on', next: cfgA.mgas_code_next, max: cfgA.mgas_code_max, left: Number.isFinite(next) && Number.isFinite(max) && cfgA.mgas_code_max ? max - next + 1 : null, goLive: cfgA.mgas_golive_at, template: cfgA.mgas_customer_template },
+      config: { autogen: cfgA.mgas_autogen === 'on', next: cfgA.mgas_code_next, max: cfgA.mgas_code_max, left: Number.isFinite(next) && Number.isFinite(max) && cfgA.mgas_code_max ? max - next + 1 : null, goLive: cfgA.mgas_golive_at, template: cfgA.mgas_customer_template, sheetUrl: cfgA.mgas_sheet_url || '' },
     })
   }
   if (sp.get('sync') === '1') { try { await syncRequests() } catch (e) { return NextResponse.json({ error: String(e) }, { status: 500 }) } }
@@ -68,6 +68,14 @@ export async function POST(req: NextRequest) {
     supabaseAdmin.from('mgas_audit').insert({ request_id: rid, booking_id: bid, action, actor, detail: detail ?? null })
 
   switch (body.action) {
+    case 'set_sheet_url': {
+      // Link to the shared MGAS Google Sheet (a viewing link, not a secret). Only Google Sheets links are accepted.
+      const url = String((body as { url?: string }).url ?? '').trim()
+      if (url && !/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[A-Za-z0-9_-]+/.test(url)) return NextResponse.json({ error: 'Please paste the Google Sheet link (starts with https://docs.google.com/spreadsheets/d/...)' }, { status: 400 })
+      const { error } = await supabaseAdmin.from('settings').upsert({ key: 'mgas_sheet_url', value: url }, { onConflict: 'key' })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ ok: true })
+    }
     case 'sync': return NextResponse.json({ ok: true, ...(await syncRequests()) })
     case 'send': case 'resend': {
       if (!ids.length) return NextResponse.json({ error: 'ids required' }, { status: 400 })
