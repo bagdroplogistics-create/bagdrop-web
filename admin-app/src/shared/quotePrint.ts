@@ -7,6 +7,8 @@
 // self-contained in the admin app: no new backend routes, no heavy
 // PDF-rendering dependency to bundle.
 
+import { DEFAULT_TERMS, DELIVERY_TIMELINE_TEXT } from './quotes'
+
 export interface QuotePrintItem {
   name: string
   description?: string
@@ -56,15 +58,6 @@ const BANK_IFSC = 'IOBA0001717'
 const BANK_BRANCH = 'Gotri Road, Vadodara'
 const UPI_ID = 'BAGDROP1717@IOB'
 const QR_URL = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=upi%3A%2F%2Fpay%3Fpa%3DBAGDROP1717%40IOB%26pn%3DBagdrop%26cu%3DINR'
-const DEFAULT_TERMS_LIST = [
-  'All bookings confirmed on receipt of full payment. A CN number will be issued for reference.',
-  'Only services mentioned above are included. Company reserves the right to cancel at any point.',
-  'Luggage must not contain items prohibited by law. All bags processed through Govt screening.',
-  'Cancellation Policy — For all routes other than Mumbai to Vadodara, the customer must cancel the inquiry at least 7 days before the pickup date to be eligible for a full refund.',
-  'Bagdrop is not liable for loss/damage during transit. Carry essential documents personally.',
-  'Rates subject to change without prior notice and subject to availability at time of booking.',
-]
-
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
@@ -127,7 +120,7 @@ export function buildQuoteHtml(d: QuotePrintData): string {
 
   const termsList = [...(d.terms && d.terms.trim()
     ? d.terms.split('\n').map(t => t.trim()).filter(Boolean)
-    : DEFAULT_TERMS_LIST)]
+    : DEFAULT_TERMS.split('\n'))].map(t => t.replace(/^\s*\d+[.)]\s*/, ''))
   // 2026-12-24 (founder): airline non-delivery clause on every quote (not duplicated if already saved).
   if (!termsList.some(t => /airline fails to deliver/i.test(t))) {
     termsList.push("If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided.")
@@ -295,6 +288,8 @@ export function buildQuoteHtml(d: QuotePrintData): string {
     </div>
 
     ${d.notes ? `<div class="notesBox"><div class="infoTitle">Notes</div><div class="infoLine">${escapeHtml(d.notes)}</div></div>` : ''}
+
+    <div class="notesBox"><div class="infoTitle">Delivery Timeline</div><div class="infoLine">${escapeHtml(DELIVERY_TIMELINE_TEXT)}</div></div>
 
     <div class="termsTitle">Terms &amp; Conditions</div>
     <div class="termsGrid">${termsHtml}</div>

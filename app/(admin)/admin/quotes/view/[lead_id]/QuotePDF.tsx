@@ -2,7 +2,8 @@ import {
   Document, Page, Text, View, StyleSheet, Image, Svg, Rect, Line,
 } from '@react-pdf/renderer'
 import { fmtTimeLabel } from '@/lib/time-options'
-import { CANCEL_TERM_TEXT, normalizeCancelTerm, isCancelTerm, boldParts } from '@/lib/cancellation-terms'
+import { normalizeCancelTerm, isCancelTerm, boldParts } from '@/lib/cancellation-terms'
+import { QUOTE_TERMS, AIRLINE_NON_DELIVERY_TERM, DELIVERY_TIMELINE_TEXT } from '@/lib/quote-terms'
 import { LOGO_FULL_WHITE_DATA_URI, SIGNATURE_STAMP_DATA_URI } from '@/lib/quote-pdf-images'
 
 const ORANGE = '#f97316'
@@ -144,12 +145,13 @@ const s = StyleSheet.create({
   // that fix.
   tcSection: { margin: '0 28 5', borderTopWidth: 1, borderTopColor: '#f3f4f6', paddingTop: 5 },
   tcTitle:   { color: '#374151', fontSize: 7.5, fontFamily: 'Helvetica-Bold', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 3 },
-  tcGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: '2 12' },
-  tcItem:    { flexDirection: 'row', gap: 3, width: '48%' },
+  tcCols:    { flexDirection: 'row', gap: 12 },
+  tcCol:     { flex: 1, gap: 2.5 },
+  tcItem:    { flexDirection: 'row', gap: 3 },
   // width widened from 10 → 16 so two-digit numbers ("10.") don't wrap/hyphenate
   // onto a second line the way "1." through "9." fit fine at the old width.
-  tcNum:     { color: ORANGE, fontSize: 7, fontFamily: 'Helvetica-Bold', width: 16 },
-  tcText:    { color: GREY, fontSize: 6.5, flex: 1, lineHeight: 1.25 },
+  tcNum:     { color: ORANGE, fontSize: 7.5, fontFamily: 'Helvetica-Bold', width: 16 },
+  tcText:    { color: '#374151', fontSize: 7.5, flex: 1, lineHeight: 1.2 },
 
   // Return Trip — Journey 1 / Journey 2 labels + combined summary. Only
   // rendered when returnLineItems is passed (Trip Type = Return Trip);
@@ -233,17 +235,29 @@ function toWords(n: number): string {
   return result.trim() + ' Rupees Only'
 }
 
-const AIRLINE_NON_DELIVERY_TERM =
-  "If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided."
+// Helvetica (the PDF's built-in font) has no arrow glyph, so "Goa → Bangalore" printed as a stray
+// mark. Same root cause as the ₹ note on fmtRs() above — write the word instead.
+function pdfText(t: string): string {
+  return t.replace(/\s*[→➔➜]\s*/g, ' to ')
+}
 
-const TC_ITEMS = [
-  'All bookings confirmed on receipt of full payment. A CN number will be issued.',
-  'Only services mentioned above are included. Company reserves the right to cancel.',
-  'Luggage must not contain items prohibited by law. All bags processed through Govt. screening.',
-  `Cancellation Policy — ${CANCEL_TERM_TEXT}`,
-  'Bagdrop is not liable for loss/damage during transit. Carry essential documents personally.',
-  'Rates subject to change without prior notice and subject to availability at booking.',
-]
+// Keeps names, addresses and terms from being split with a hyphen ("Be-naulim"). Only a single
+// unbroken run longer than a line can hold is still allowed to break.
+const noHyphen = (word: string): string[] =>
+  word.length <= 28 ? [word] : (word.match(/.{1,28}/g) ?? [word])
+
+/** Splits the terms into two columns of about equal length, keeping their order. */
+function twoColumns<T extends { text: string }>(items: T[]): [T[], T[]] {
+  const size = (t: T) => Math.ceil(t.text.length / 62) + 0.4
+  const total = items.reduce((n, t) => n + size(t), 0)
+  let best = 1, bestDiff = Infinity, run = 0
+  items.forEach((t, i) => {
+    run += size(t)
+    const diff = Math.abs(total - 2 * run)
+    if (diff < bestDiff) { bestDiff = diff; best = i + 1 }
+  })
+  return [items.slice(0, best), items.slice(best)]
+}
 
 export interface QuotePDFProps {
   quoteNumber:   string
@@ -352,6 +366,16 @@ export default function QuotePDF(p: QuotePDFProps) {
   // No-GST rows (e.g. insurance) — shown as their own line before the total.
   const insuranceAmt = isFOC ? 0 : p.lineItems.filter(li => li.tax_pct === 0).reduce((n, li) => n + li.amount, 0)
   const displayTotal = isFOC ? 0 : p.total
+
+  // Saved terms text often already comes pre-numbered ("1. Booking Confirmation : ...") — strip any
+  // leading "1." / "1)" so it doesn't double up with the tcNum badge. Quotes with no saved terms show
+  // the full standard list. The airline non-delivery clause goes on EVERY quote (founder 2026-12-24),
+  // and is not added twice if the saved terms already contain it.
+  const termTexts = p.terms?.trim()
+    ? p.terms.split('\n').filter(t => t.trim()).map(t => normalizeCancelTerm(t.replace(/^\s*\d+[.)]\s*/, '')))
+    : [...QUOTE_TERMS]
+  if (!termTexts.some(t => /airline fails to deliver/i.test(t))) termTexts.push(AIRLINE_NON_DELIVERY_TERM)
+  const termItems = termTexts.map((text, i) => ({ num: i + 1, text }))
 
   const meta = [
     { label: 'GSTIN',      value: '24AAACC9320N2ZL' },
@@ -476,13 +500,13 @@ export default function QuotePDF(p: QuotePDFProps) {
               {p.pickupAddress ? (
                 <View style={{ flex: 1, backgroundColor: LIGHT, borderRadius: 6, padding: '6 10' }}>
                   <Text style={[s.cardLbl, { marginBottom: 2 }]}>Pickup Address</Text>
-                  <Text style={s.addressVal}>{p.pickupAddress}</Text>
+                  <Text style={s.addressVal} hyphenationCallback={noHyphen}>{p.pickupAddress}</Text>
                 </View>
               ) : <View style={{ flex: 1 }} />}
               {p.dropAddress ? (
                 <View style={{ flex: 1, backgroundColor: LIGHT, borderRadius: 6, padding: '6 10' }}>
                   <Text style={[s.cardLbl, { marginBottom: 2 }]}>Delivery Address</Text>
-                  <Text style={s.addressVal}>{p.dropAddress}</Text>
+                  <Text style={s.addressVal} hyphenationCallback={noHyphen}>{p.dropAddress}</Text>
                 </View>
               ) : <View style={{ flex: 1 }} />}
             </View>
@@ -527,8 +551,8 @@ export default function QuotePDF(p: QuotePDFProps) {
             <View key={idx} style={tableRowStyle}>
               <Text style={[s.tableCell, s.cellIdx, { color: GREY }]}>{idx + 1}</Text>
               <View style={s.cellDesc}>
-                <Text style={[s.tableCell, { fontFamily: 'Helvetica-Bold' }]}>{li.name}</Text>
-                {li.description ? <Text style={s.tableDesc}>{li.description}</Text> : null}
+                <Text style={[s.tableCell, { fontFamily: 'Helvetica-Bold' }]}>{pdfText(li.name)}</Text>
+                {li.description ? <Text style={s.tableDesc}>{pdfText(li.description)}</Text> : null}
               </View>
               <Text style={[s.tableCell, s.cellQty]}>{li.quantity}</Text>
               <Text style={[s.tableCell, s.cellRate]}>{fmtRs(li.rate)}</Text>
@@ -639,8 +663,8 @@ export default function QuotePDF(p: QuotePDFProps) {
                 <View key={idx} style={tableRowStyle}>
                   <Text style={[s.tableCell, s.cellIdx, { color: GREY }]}>{idx + 1}</Text>
                   <View style={s.cellDesc}>
-                    <Text style={[s.tableCell, { fontFamily: 'Helvetica-Bold' }]}>{li.name}</Text>
-                    {li.description ? <Text style={s.tableDesc}>{li.description}</Text> : null}
+                    <Text style={[s.tableCell, { fontFamily: 'Helvetica-Bold' }]}>{pdfText(li.name)}</Text>
+                    {li.description ? <Text style={s.tableDesc}>{pdfText(li.description)}</Text> : null}
                   </View>
                   <Text style={[s.tableCell, s.cellQty]}>{li.quantity}</Text>
                   <Text style={[s.tableCell, s.cellRate]}>{fmtRs(li.rate)}</Text>
@@ -679,7 +703,7 @@ export default function QuotePDF(p: QuotePDFProps) {
         {p.subject ? (
           <View style={notesBoxStyle}>
             <Text style={s.notesLbl}>Subject Text</Text>
-            <Text style={s.notesText}>{p.subject}</Text>
+            <Text style={s.notesText}>{pdfText(p.subject)}</Text>
           </View>
         ) : null}
 
@@ -696,7 +720,7 @@ export default function QuotePDF(p: QuotePDFProps) {
         {p.notes ? (
           <View style={notesBoxStyle}>
             <Text style={s.notesLbl}>Customer Note</Text>
-            <Text style={s.notesText}>{p.notes}</Text>
+            <Text style={s.notesText}>{pdfText(p.notes)}</Text>
           </View>
         ) : null}
 
@@ -704,46 +728,38 @@ export default function QuotePDF(p: QuotePDFProps) {
         <View style={notesBoxStyle}>
           <Text style={s.notesLbl}>Delivery Timeline</Text>
           <Text style={s.notesText}>
-            Delivery to all locations takes a minimum of 3-5 working days. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.
+            {DELIVERY_TIMELINE_TEXT}
           </Text>
         </View>
 
         {/* ── T&C ── */}
-        <View style={tcSectionStyle}>
+        <View style={tcSectionStyle} wrap={false}>
           <Text style={s.tcTitle}>Terms &amp; Conditions</Text>
-          <View style={s.tcGrid}>
-            {(() => {
-              const items = (p.terms
-                // Saved terms text often already comes pre-numbered ("1.
-                // Booking Confirmation : ...", "2. Total Amount Payable: ...")
-                // — strip any leading "1." / "1)" so it doesn't double up with
-                // the tcNum badge rendered below.
-                ? p.terms.split('\n').filter(Boolean).map(t => normalizeCancelTerm(t.replace(/^\s*\d+[.)]\s*/, '')))
-                : [...TC_ITEMS])
-              // 2026-12-24 (founder): airline non-delivery clause on EVERY quote, including ones whose saved
-              // terms text predates it. Not added twice if the saved terms already contain it.
-              if (!items.some(t => /airline fails to deliver/i.test(t))) items.push(AIRLINE_NON_DELIVERY_TERM)
-              return items.map((text, i) => ({ num: i + 1, text }))
-            })().map(tc => {
-              // Cancellation Policy is highlighted so the customer reads it (founder request 2026-11-14);
-              // only "Mumbai to Vadodara" and "7 days before the pickup date" are bold (2026-11-21).
-              const isCancel = isCancelTerm(tc.text)
-              return (
-                <View key={tc.num} style={isCancel ? [s.tcItem, { backgroundColor: AMBER, borderWidth: 1, borderColor: '#fed7aa', borderStyle: 'solid', borderRadius: 4, padding: 3 }] : s.tcItem}>
-                  <Text style={s.tcNum}>{tc.num}.</Text>
-                  <Text style={isCancel ? [s.tcText, { color: '#9a3412' }] : s.tcText}>
-                    {boldParts(tc.text).map((part, j) => part.bold
-                      ? <Text key={j} style={{ fontFamily: 'Helvetica-Bold' }}>{part.text}</Text>
-                      : part.text)}
-                  </Text>
-                </View>
-              )
-            })}
+          <View style={s.tcCols}>
+            {twoColumns(termItems).map((col, c) => (
+              <View key={c} style={s.tcCol}>
+                {col.map(tc => {
+                  // Cancellation Policy is highlighted so the customer reads it (founder request 2026-11-14);
+                  // only "Mumbai to Vadodara" and "7 days before the pickup date" are bold (2026-11-21).
+                  const isCancel = isCancelTerm(tc.text)
+                  return (
+                    <View key={tc.num} style={isCancel ? [s.tcItem, { backgroundColor: AMBER, borderWidth: 1, borderColor: '#fed7aa', borderStyle: 'solid', borderRadius: 4, padding: 3 }] : s.tcItem}>
+                      <Text style={s.tcNum}>{tc.num}.</Text>
+                      <Text style={isCancel ? [s.tcText, { color: '#9a3412' }] : s.tcText} hyphenationCallback={noHyphen}>
+                        {boldParts(tc.text).map((part, j) => part.bold
+                          ? <Text key={j} style={{ fontFamily: 'Helvetica-Bold' }}>{part.text}</Text>
+                          : part.text)}
+                      </Text>
+                    </View>
+                  )
+                })}
+              </View>
+            ))}
           </View>
         </View>
 
         {/* ── Footer ── */}
-        <View style={footerStyle}>
+        <View style={footerStyle} wrap={false}>
           <View style={s.ftLeft}>
             <Text style={s.ftCo}>BAGDROP LOGISTICS SOLUTIONS PVT. LTD.</Text>
             <Text style={s.ftLine}>TF-302, Ananta Stallion, Gotri Sevasi Road, Vadodara – 391101</Text>

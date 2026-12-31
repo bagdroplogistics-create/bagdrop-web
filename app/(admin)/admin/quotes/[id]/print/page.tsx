@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { formatCustomerName } from '@/lib/constants'
-import { CANCEL_TERM_TEXT, isCancelTerm, boldParts } from '@/lib/cancellation-terms'
+import { isCancelTerm, boldParts } from '@/lib/cancellation-terms'
+import { QUOTE_TERMS, DELIVERY_TIMELINE_TEXT } from '@/lib/quote-terms'
 
 interface Quote {
   id: string
@@ -267,18 +268,17 @@ export default function QuotePrintPage() {
             </div>
           )}
 
+          {/* Delivery Timeline */}
+          <div style={{background:'#f9fafb',borderRadius:'8px',padding:'12px 14px',marginBottom:'20px',borderLeft:'3px solid #f97316'}}>
+            <div style={{fontSize:'9px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1px',color:'#9ca3af',marginBottom:'4px'}}>Delivery Timeline</div>
+            <div style={{fontSize:'12px',color:'#374151'}}>{DELIVERY_TIMELINE_TEXT}</div>
+          </div>
+
           {/* T&C */}
           <div style={{borderTop:'1px solid #f3f4f6',paddingTop:'16px',marginBottom:'20px'}}>
             <div style={{fontSize:'10px',fontWeight:700,textTransform:'uppercase',letterSpacing:'1px',color:'#374151',marginBottom:'8px'}}>Terms & Conditions</div>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'4px 20px',fontSize:'10px',color:'#6b7280',lineHeight:'1.5'}}>
-              {[
-                'All bookings are confirmed on receipt of full payment. A CN number will be issued for reference.',
-                'Only the services mentioned above are included. Company reserves the right to cancel at any point.',
-                'Luggage must not contain any items prohibited by law. Alcohol and illegal substances are strictly prohibited. All bags are processed through Govt screening.',
-                `Cancellation Policy — ${CANCEL_TERM_TEXT}`,
-                'Bagdrop is not liable for loss, damage or theft during transit. Secure valuables and carry essential documents personally.',
-                'Rates are subject to change without prior notice. Services are subject to availability at the time of booking.',
-              ].map((t, i) => (
+              {QUOTE_TERMS.map((t, i) => (
                 <div key={i} style={{display:'flex',gap:'6px',...(isCancelTerm(t) ? {background:'#fff7ed',border:'1px solid #fed7aa',borderRadius:'6px',padding:'4px 8px',color:'#9a3412'} : {})}}>
                   <span style={{color:'#f97316',fontWeight:700,flexShrink:0}}>{i+1}.</span>
                   <span>{boldParts(t).map((p, j) => p.bold ? <b key={j} style={{fontWeight:800}}>{p.text}</b> : <span key={j}>{p.text}</span>)}</span>

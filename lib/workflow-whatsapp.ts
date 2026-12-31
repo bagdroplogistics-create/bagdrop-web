@@ -12,6 +12,7 @@
 
 import { parseStoredPhone } from './phone-format'
 import { formatCustomerName } from './constants'
+import { DELIVERY_TIMELINE_MESSAGE } from './quote-terms'
 
 export type WorkflowWhatsAppStep =
   | 'payment_received' | 'confirmed' | 'picked_up'
@@ -128,7 +129,7 @@ export function buildQuoteSentText(q: {
   return [`Dear ${q.name},`, '', 'Your Bagdrop quote is ready.', '',
     `Customer Name: ${q.name}`, `Quote No: ${q.quoteNo}`, `Route: ${route}`, `Bags: ${q.bags}`,
     `Total Amount: ${fmtRs(Number(q.total))}`, '',
-    'Delivery Timeline: minimum 3–5 working days from the date we receive your bags.', '',
+    DELIVERY_TIMELINE_MESSAGE, '',
     'Please review and confirm. For any questions, call us at +91 63571 15711 or +91 63573 35733.',
     ...(q.pdfUrl ? ['', `Quote PDF: ${q.pdfUrl}`] : []), '',
     'Thank you for choosing Bagdrop.'].join('\n')

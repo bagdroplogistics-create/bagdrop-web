@@ -42,6 +42,14 @@ Please review and confirm. For any questions, call us at +91 63571 15711 or +91 
 Thank you for choosing Bagdrop.
 ```
 
+**Needs a new version (`quote_sent_v4`), 2026-12-31:** delivery time is now 2–5 working days. An
+approved template can't be edited from code, so until a v4 is approved and its Message ID is set, the
+automatic WhatsApp quote still says 3-5. Same body and variables as above, with this line changed:
+
+```
+Delivery Timeline: Delivery to all locations takes a minimum of 2-5 working days, counted from the date we receive your bags.
+```
+
 ---
 
 ## 2a. Quote Accepted — `quote_accepted`
