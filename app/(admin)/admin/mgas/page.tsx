@@ -137,7 +137,7 @@ export default function MgasPage() {
     return due ? { label: 'Code due now', cls: 'bg-blue-100 text-blue-800' } : { label: `Scheduled — code in ${remaining(r.generate_at, now)}`, cls: 'bg-slate-100 text-slate-700' }
   }
 
-  const shown = rows.filter(r => {
+  const shown = [...rows].sort((a, b) => Date.parse(b.confirmed_at ?? '') - Date.parse(a.confirmed_at ?? '') || 0).filter(r => {
     if ((tab === 'intl') !== r.international) return false
     if (!isUpcoming(r)) return false
     if (q.trim()) {
