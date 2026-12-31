@@ -61,9 +61,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   let proof_files: ProofFile[] = []
   if (data.booking_id) {
     const { data: uploads } = await supabaseAdmin.from('payments')
-      .select('proof_url, proof_type, proof_urls')
+      .select('payment_method, proof_url, proof_type, proof_urls, attachments')
       .eq('booking_id', data.booking_id)
-      .eq('payment_method', 'upload')
+      .not('proof_url', 'is', null)
     proof_files = collectProofFiles(uploads ?? [])
   }
 

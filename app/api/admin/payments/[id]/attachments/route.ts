@@ -21,7 +21,7 @@ const ALLOWED_MIME = new Set([
   'application/pdf',
 ])
 const MAX_BYTES = 10 * 1024 * 1024 // 10MB
-const MAX_ATTACHMENTS = 5
+const MAX_ATTACHMENTS = 10
 
 interface Attachment {
   url: string; filename: string; size: number; type: string; uploaded_at: string

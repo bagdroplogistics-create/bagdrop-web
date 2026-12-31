@@ -27,6 +27,30 @@ const ALLOWED_MIME = new Set([
 ])
 const MAX_BYTES = 10 * 1024 * 1024 // 10MB
 
+type ProofEntry = { url: string; type: 'image' | 'pdf'; name: string }
+
+async function storeProofFiles(bookingId: string, files: File[]): Promise<{ entries: ProofEntry[]; error?: string }> {
+  const entries: ProofEntry[] = []
+  for (const [i, f] of files.entries()) {
+    const proofType: 'image' | 'pdf' = f.type === 'application/pdf' ? 'pdf' : 'image'
+    const ext = f.type === 'application/pdf' ? 'pdf' : (f.name.split('.').pop() || 'jpg')
+    const storagePath = `${bookingId}/${Date.now()}-${i}-proof.${ext}`
+
+    const arrayBuffer = await f.arrayBuffer()
+    const { error: uploadError } = await supabaseAdmin.storage
+      .from('payment-proofs')
+      .upload(storagePath, Buffer.from(arrayBuffer), { contentType: f.type, upsert: false })
+
+    if (uploadError) {
+      console.error('[payment-proof] Storage upload error:', uploadError)
+      return { entries, error: `Upload failed (${f.name}): ` + uploadError.message }
+    }
+
+    const { data: urlData } = supabaseAdmin.storage.from('payment-proofs').getPublicUrl(storagePath)
+    entries.push({ url: urlData.publicUrl, type: proofType, name: f.name })
+  }
+  return { entries }
+}
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!requireAdminAuth(req)) {
@@ -69,6 +93,37 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (f.size > MAX_BYTES) {
       return NextResponse.json({ error: `File too large (${f.name}, max 10MB).` }, { status: 400 })
     }
+  }
+
+  // Add more screenshots to a payment that already exists (e.g. the customer's second
+  // half arrives later). Files only: the list grows, nothing is replaced, and the amount,
+  // status and notifications are left exactly as they are.
+  const addTo = String(form.get('add_to_payment') ?? '').trim()
+  if (addTo) {
+    const { data: target } = await supabaseAdmin
+      .from('payments')
+      .select('id, proof_url, proof_type, proof_urls')
+      .eq('id', addTo)
+      .eq('booking_id', bookingId)
+      .maybeSingle()
+    if (!target) return NextResponse.json({ error: 'That payment was not found on this booking. Refresh the page and try again.' }, { status: 404 })
+
+    const existing: ProofEntry[] = Array.isArray(target.proof_urls) && target.proof_urls.length > 0
+      ? target.proof_urls
+      : target.proof_url
+        ? [{ url: target.proof_url, type: target.proof_type === 'pdf' ? 'pdf' : 'image', name: '' }]
+        : []
+    const stored = await storeProofFiles(bookingId, files)
+    if (stored.entries.length > 0) {
+      const proofUrls = [...existing, ...stored.entries]
+      const { error: addErr } = await supabaseAdmin
+        .from('payments')
+        .update({ proof_urls: proofUrls, proof_url: proofUrls[0].url, proof_type: proofUrls[0].type })
+        .eq('id', target.id)
+      if (addErr) return NextResponse.json({ error: 'Uploaded, but could not save them on the payment: ' + addErr.message }, { status: 500 })
+    }
+    if (stored.error) return NextResponse.json({ error: stored.error, added: stored.entries.length }, { status: 500 })
+    return NextResponse.json({ success: true, added: stored.entries.length })
   }
 
   // Root-cause fix for the "Payment Amount: ₹0.00" WhatsApp bug
@@ -133,25 +188,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ? Math.max(0, Math.min(requestedAmount, outstanding))
     : requestedAmount
 
-  const proofEntries: { url: string; type: 'image' | 'pdf'; name: string }[] = []
-  for (const [i, f] of files.entries()) {
-    const proofType: 'image' | 'pdf' = f.type === 'application/pdf' ? 'pdf' : 'image'
-    const ext = f.type === 'application/pdf' ? 'pdf' : (f.name.split('.').pop() || 'jpg')
-    const storagePath = `${bookingId}/${Date.now()}-${i}-proof.${ext}`
-
-    const arrayBuffer = await f.arrayBuffer()
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from('payment-proofs')
-      .upload(storagePath, Buffer.from(arrayBuffer), { contentType: f.type, upsert: false })
-
-    if (uploadError) {
-      console.error('[payment-proof] Storage upload error:', uploadError)
-      return NextResponse.json({ error: `Upload failed (${f.name}): ` + uploadError.message }, { status: 500 })
-    }
-
-    const { data: urlData } = supabaseAdmin.storage.from('payment-proofs').getPublicUrl(storagePath)
-    proofEntries.push({ url: urlData.publicUrl, type: proofType, name: f.name })
-  }
+  const { entries: proofEntries, error: storeError } = await storeProofFiles(bookingId, files)
+  if (storeError) return NextResponse.json({ error: storeError }, { status: 500 })
 
   // proof_url/proof_type keep pointing at the FIRST file — every existing
   // reader of those two single-value columns (email/WhatsApp template,
