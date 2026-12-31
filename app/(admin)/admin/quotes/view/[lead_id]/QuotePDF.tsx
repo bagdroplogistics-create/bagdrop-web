@@ -349,7 +349,9 @@ export default function QuotePDF(p: QuotePDFProps) {
   // 2026-09-05: "if customer has additional bag then it is also come this
   // quote in single one page so adjust accordingly."
   const rowCount = p.lineItems.length + (p.returnLineItems?.length ?? 0)
-  const compact  = rowCount > 1 || hasReturn
+  // 2026-12-31: a Subject Text or Customer Note box also adds height (it used to push half of the
+  // signature block onto a second page), so those quotes tighten up as well.
+  const compact  = rowCount > 1 || hasReturn || !!p.subject || !!p.notes
 
   const bodyStyle    = compact ? { ...s.body, padding: '8 28 0' }               : s.body
   const row2Style    = compact ? { ...s.row2, marginBottom: 5 }                  : s.row2
@@ -388,6 +390,13 @@ export default function QuotePDF(p: QuotePDFProps) {
   return (
     <Document>
       <Page size="A4" style={s.page}>
+        {/* Only seen when a long quote runs onto a second page: repeats the quote number there and
+            keeps the text off the paper's top edge. Takes no space on page 1. */}
+        <View fixed render={({ pageNumber }) => pageNumber > 1 ? (
+          <View style={{ padding: '22 28 10' }}>
+            <Text style={{ fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: DARK }}>{p.quoteNumber}</Text>
+          </View>
+        ) : null} />
 
         {/* ── Header ── */}
         <View style={s.header}>
@@ -732,8 +741,10 @@ export default function QuotePDF(p: QuotePDFProps) {
           </Text>
         </View>
 
-        {/* ── T&C ── */}
-        <View style={tcSectionStyle} wrap={false}>
+        {/* ── T&C + Footer ── kept together, so if they don't fit under the quote they move to the
+            next page as one block instead of splitting the signature across two pages. */}
+        <View wrap={termTexts.join('').length > 5000}>
+        <View style={tcSectionStyle}>
           <Text style={s.tcTitle}>Terms &amp; Conditions</Text>
           <View style={s.tcCols}>
             {twoColumns(termItems).map((col, c) => (
@@ -759,7 +770,7 @@ export default function QuotePDF(p: QuotePDFProps) {
         </View>
 
         {/* ── Footer ── */}
-        <View style={footerStyle} wrap={false}>
+        <View style={footerStyle}>
           <View style={s.ftLeft}>
             <Text style={s.ftCo}>BAGDROP LOGISTICS SOLUTIONS PVT. LTD.</Text>
             <Text style={s.ftLine}>TF-302, Ananta Stallion, Gotri Sevasi Road, Vadodara – 391101</Text>
@@ -777,6 +788,7 @@ export default function QuotePDF(p: QuotePDFProps) {
               <Text style={s.sigSub}>For Bagdrop Logistics Solutions Pvt. Ltd.</Text>
             </View>
           </View>
+        </View>
         </View>
 
       </Page>
