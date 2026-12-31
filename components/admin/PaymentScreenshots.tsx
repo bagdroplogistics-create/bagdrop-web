@@ -27,7 +27,7 @@ export function ScreenshotPicker({ files, onChange, max = MAX_SCREENSHOTS, disab
   const [err, setErr] = useState('')
   return (
     <div>
-      <label className={`flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-white px-3 py-3 text-xs font-semibold text-gray-700 ${disabled ? 'opacity-50' : 'cursor-pointer hover:border-orange-400 hover:bg-orange-50/50'}`}>
+      <label className={`relative flex flex-wrap items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-white px-3 py-3 text-xs font-semibold text-gray-700 ${disabled ? 'opacity-50' : 'cursor-pointer hover:border-orange-400 hover:bg-orange-50/50'}`}>
         <Upload className="h-4 w-4 shrink-0" />
         {files.length > 0 ? 'Choose more files' : 'Choose files'}
         <span className="font-normal text-gray-500">one or several · JPG, PNG, PDF</span>
