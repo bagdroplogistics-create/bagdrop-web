@@ -51,4 +51,26 @@ t('India vs international', () => {
   assert.equal(M.isInternationalNumber('+14155550123'), true)
   assert.equal(M.isInternationalNumber('+971501234567'), true)
 })
+
+const bk = { tracking_id: 'BDA-2026-0668', customerName: 'Mr. Sachin Patel', phone: '+919825017493', flight_number: 'Etihad Airways 206', flight_datetime: '2027-01-06T05:15:00Z', pickup_date: '2027-01-06', total_bags: 3, to_city: 'Ahmedabad' }
+t('codes: list up to 6, range above', () => {
+  assert.equal(M.formatCodes(['MG452','MG453','MG454']), 'MG452, MG453, MG454')
+  assert.equal(M.formatCodes(['MG1','MG2','MG3','MG4','MG5','MG6','MG7']), 'MG1 to MG7')
+})
+t('arrival time shown in IST; missing = Not provided', () => {
+  assert.equal(M.arrivalTimeIst('2027-01-06T05:15:00Z'), '10:45 AM')
+  assert.equal(M.arrivalTimeIst(null), 'Not provided')
+})
+t('customer variables follow template v5 order, client details as saved', () => {
+  const v = M.customerVariables(bk, ['MG452','MG453','MG454'])
+  assert.deepEqual(v, ['Mr. Sachin Patel','BDA-2026-0668','Etihad Airways 206','6 Jan 2027','10:45 AM','3','MG452, MG453, MG454'])
+  const m = M.customerVariables({ ...bk, flight_number: '', flight_datetime: null }, ['MG452'])
+  assert.equal(m[2], 'Not provided'); assert.equal(m[4], 'Not provided')
+})
+t('sheet rows: one per bag, total only on first, no money fields', () => {
+  const r = M.sheetRows(bk, ['MG452','MG453','MG454'], new Date('2026-12-31T05:00:00Z'))
+  assert.equal(r.length, 3); assert.equal(r[0].totalBags, 3); assert.equal(r[1].totalBags, '')
+  assert.equal(r[0].dateAssigned, '31-12-2026'); assert.equal(r[0].arrivalDate, '06-01-2027'); assert.equal(r[2].bagNo, 3)
+  assert.ok(!Object.keys(r[0]).some(k => /amount|rate|price|payment/i.test(k)))
+})
 console.log(n, 'passed')

@@ -18,6 +18,8 @@ alter table mgas_requests add column if not exists wa_provider_id   text;
 alter table mgas_requests add column if not exists wa_sent_at       timestamptz;
 alter table mgas_requests add column if not exists wa_attempts      int  not null default 0;
 alter table mgas_requests add column if not exists wa_error         text;
+alter table mgas_requests add column if not exists sheet_status     text not null default 'pending';  -- pending | filled | failed | cancelled
+alter table mgas_requests add column if not exists sheet_error      text;
 create index if not exists mgas_requests_gen_idx on mgas_requests (gen_status, generate_at);
 
 -- 2. Series settings (all OFF/empty: nothing is generated until set)
@@ -27,7 +29,9 @@ insert into settings (key, value) values
   ('mgas_code_prefix', 'MG'),
   ('mgas_code_next', '452'),        -- next number to issue
   ('mgas_code_width', '0'),         -- zero padding width (0 = none)
-  ('mgas_customer_template', '')    -- approved customer WhatsApp template name
+  ('mgas_code_max', '534'),         -- last number MGAS has issued to Bagdrop (block MG435-MG534); NEVER exceed
+  ('mgas_golive_at', '2026-12-30T18:30:00Z'),  -- only bookings confirmed at/after this moment (= 31 Dec 2026 00:00 IST)
+  ('mgas_customer_template', 'bagdrop_mgas_code_customer_v5')  -- approved customer WhatsApp template name
 on conflict (key) do nothing;
 
 -- 3. Atomic, duplicate-proof allocation: one booking -> one block of codes
@@ -35,7 +39,7 @@ create or replace function mgas_allocate_codes(p_request_id uuid, p_count int, p
 returns text[] language plpgsql as $$
 declare
   v_mode text; v_prefix text; v_next text; v_width int;
-  v_n bigint; v_codes text[] := '{}'; i int; v_row mgas_requests%rowtype;
+  v_n bigint; v_codes text[] := '{}'; i int; v_row mgas_requests%rowtype; v_max bigint;
 begin
   if p_count is null or p_count < 1 or p_count > 100 then raise exception 'invalid code count'; end if;
   -- Serialise all allocations on the settings row (no two workers can take the same number).
@@ -54,6 +58,8 @@ begin
   if v_row.generate_at is null or v_row.generate_at > now() then raise exception 'not yet due'; end if;
 
   v_n := v_next::bigint;
+  select nullif(value,'')::bigint into v_max from settings where key = 'mgas_code_max';
+  if v_max is not null and v_n + p_count - 1 > v_max then raise exception 'series exhausted: block ends at %', v_max; end if;
   -- Safety: never issue a number at or below one already recorded on any request.
   if exists (
     select 1 from mgas_requests r, unnest(r.codes) c

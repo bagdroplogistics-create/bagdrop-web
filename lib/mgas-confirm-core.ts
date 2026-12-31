@@ -65,3 +65,68 @@ export function isInternationalNumber(raw: string | null | undefined): boolean {
   if (!dg) return false
   return ph.startsWith('+') ? !dg.startsWith('91') : (dg.length > 10 && !dg.startsWith('91'))
 }
+
+// ── Customer message + sheet rows (pure) ────────────────────────────────────
+
+const NA = 'Not provided'
+
+/** Up to 6 codes listed ("MG452, MG453"); more = a range ("MG439 to MG444"). Codes are consecutive by construction. */
+export function formatCodes(codes: string[]): string {
+  if (codes.length === 0) return ''
+  if (codes.length <= 6) return codes.join(', ')
+  return `${codes[0]} to ${codes[codes.length - 1]}`
+}
+
+/** "10:45 AM" in IST from a timestamptz string; NA if missing/invalid. */
+export function arrivalTimeIst(flightDatetime: string | null | undefined): string {
+  if (!flightDatetime || Number.isNaN(Date.parse(flightDatetime))) return NA
+  return new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(new Date(flightDatetime)).toUpperCase().replace(/\s+/g, ' ')
+}
+
+function ddmmyyyy(isoDate: string): string { const [y, m, d] = isoDate.split('-'); return `${d}-${m}-${y}` }
+function longDate(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+const clean = (s: string) => s.replace(/[\r\n\t|]+/g, ' ').replace(/\s{2,}/g, ' ').trim()
+
+export interface CodeBooking {
+  tracking_id: string
+  customerName: string
+  phone: string | null
+  flight_number: string | null
+  flight_datetime: string | null
+  pickup_date: string | null
+  total_bags: number | null
+  to_city: string | null
+}
+
+/** Template variables for bagdrop_mgas_code_customer_v5: {{1}} name … {{7}} codes. Client-entered details are used as saved. */
+export function customerVariables(b: CodeBooking, codes: string[]): string[] {
+  return [
+    clean(b.customerName) || 'Customer',
+    clean(b.tracking_id),
+    clean(b.flight_number ?? '') || NA,
+    b.pickup_date && /^\d{4}-\d{2}-\d{2}$/.test(b.pickup_date) ? longDate(b.pickup_date) : NA,
+    arrivalTimeIst(b.flight_datetime),
+    `${b.total_bags ?? codes.length}`,
+    formatCodes(codes),
+  ]
+}
+
+export interface SheetRow {
+  code: string; dateAssigned: string; customerName: string; mobile: string; bookingId: string
+  bagNo: number; totalBags: number | string; flight: string; arrivalDate: string; arrivalTime: string; destination: string
+}
+
+/** One sheet row per code, same layout as the shared MGAS register. Never contains rates or payment details. */
+export function sheetRows(b: CodeBooking, codes: string[], assignedOn: Date = new Date()): SheetRow[] {
+  const dateAssigned = ddmmyyyy(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(assignedOn))
+  return codes.map((code, i) => ({
+    code, dateAssigned, customerName: clean(b.customerName), mobile: clean(b.phone ?? ''), bookingId: clean(b.tracking_id),
+    bagNo: i + 1, totalBags: i === 0 ? codes.length : '', flight: clean(b.flight_number ?? ''),
+    arrivalDate: b.pickup_date && /^\d{4}-\d{2}-\d{2}$/.test(b.pickup_date) ? ddmmyyyy(b.pickup_date) : '',
+    arrivalTime: arrivalTimeIst(b.flight_datetime) === NA ? '' : arrivalTimeIst(b.flight_datetime),
+    destination: clean(b.to_city ?? ''),
+  }))
+}
