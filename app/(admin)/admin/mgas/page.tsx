@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, RefreshCw, AlertTriangle, Send, CheckCircle2, Plane, Luggage } from 'lucide-react'
 
-interface Booking { tracking_id: string; title: string | null; customer_name: string | null; customer_phone: string | null; status: string; pickup_address: string | null; pickup_date: string | null; flight_number: string | null; flight_datetime: string | null; total_bags: number | null }
+interface Booking { id?: string; tracking_id: string; title: string | null; customer_name: string | null; customer_phone: string | null; status: string; pickup_address: string | null; pickup_date: string | null; flight_number: string | null; flight_datetime: string | null; total_bags: number | null }
 interface Req {
   id: string; booking_id: string; confirmed_at: string | null; generate_at: string | null; gen_status: string; generated_at: string | null
   codes: string[]; wa_status: string; wa_method: string | null; wa_sent_at: string | null; wa_error: string | null; wa_attempts: number
@@ -16,6 +16,10 @@ interface Req {
   booking: Booking | null; international: boolean
   bond: { status: string | null; signed: boolean; source: string | null } | null
   draft: { phone: string; text: string } | null
+}
+interface JanRow {
+  booking: Booking & { id: string }; international: boolean; sheetCodes: string[]; bond: Req['bond']
+  req: { id: string; gen_status: string; codes: string[]; wa_status: string; wa_method: string | null; marked: boolean } | null
 }
 interface Cfg { autogen: boolean; next: string; max: string; left: number | null; goLive: string; template: string; sheetUrl: string }
 
@@ -47,6 +51,11 @@ export default function MgasPage() {
   const [tab, setTab] = useState<Tab>('india')
   const [q, setQ] = useState('')
   const [showPast, setShowPast] = useState(false)
+  const [mode, setMode] = useState<'queue' | 'january'>('queue')
+  const [jan, setJan] = useState<JanRow[]>([])
+  const [janInfo, setJanInfo] = useState<{ sheetOk: boolean; sheetError: string | null } | null>(null)
+  const [janLoading, setJanLoading] = useState(false)
+  const [hideDone, setHideDone] = useState(true)
   const [showSheet, setShowSheet] = useState(false)
   const [sheetInput, setSheetInput] = useState('')
 
@@ -61,6 +70,28 @@ export default function MgasPage() {
     setNow(Date.now()); setLoading(false)
   }, [])
   useEffect(() => { load() }, [load])
+  const loadJan = useCallback(async () => {
+    setJanLoading(true)
+    const r = await fetch('/api/admin/mgas?view=january', { headers: { 'x-admin-key': key() } })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) setMsg(j.error ?? `Load failed (${r.status})`)
+    else { setJan(j.rows ?? []); setJanInfo({ sheetOk: !!j.sheetOk, sheetError: j.sheetError ?? null }) }
+    setJanLoading(false)
+  }, [])
+  useEffect(() => { if (mode === 'january') loadJan() }, [mode, loadJan])
+  async function janAct(action: string, j: JanRow, extra: Record<string, unknown> = {}) {
+    setBusy(j.booking.id); setMsg(null)
+    const r = await fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action, booking_id: j.booking.id, ...extra }) })
+    const d = await r.json().catch(() => ({}))
+    setMsg(r.ok ? 'Done' : (d.error ?? 'Failed')); setBusy(null); loadJan(); load()
+  }
+  function markDone(j: JanRow) {
+    const typed = window.prompt(`${j.booking.tracking_id}: type the MGAS codes already given to this customer (for example MG435-MG437).\nLeave empty if you are not sure of the codes, then press OK.`)
+    if (typed === null) return
+    janAct('mark_done', j, { codes: typed })
+  }
+  const janCodes = (j: JanRow) => (j.req?.codes?.length ? j.req.codes : j.sheetCodes)
+  const janDone = (j: JanRow) => janCodes(j).length > 0 || j.req?.gen_status === 'generated'
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
 
   async function act(action: string, id: string, confirmText?: string) {
@@ -89,10 +120,11 @@ export default function MgasPage() {
   const isUpcoming = (r: Req) => showPast || !r.booking?.pickup_date || r.booking.pickup_date >= yesterdayIst
   const tabCount = useMemo(() => {
     const c: Record<Tab, number> = { india: 0, intl: 0 }
+    if (mode === 'january') { for (const j of jan) if (!janDone(j)) c[j.international ? 'intl' : 'india']++; return c }
     for (const r of rows) if (isUpcoming(r)) c[r.international ? 'intl' : 'india']++
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, now, showPast])
+  }, [rows, now, showPast, mode, jan])
 
   // One plain status per booking: what has happened and what staff must do.
   function statusOf(r: Req): { label: string; cls: string } {
@@ -115,6 +147,63 @@ export default function MgasPage() {
     return true
   })
 
+  const janShown = jan.filter(j => {
+    if ((tab === 'intl') !== j.international) return false
+    if (hideDone && janDone(j)) return false
+    if (q.trim()) {
+      const hay = `${j.booking.tracking_id} ${j.booking.customer_name} ${j.booking.customer_phone} ${janCodes(j).join(' ')}`.toLowerCase()
+      if (!hay.includes(q.trim().toLowerCase())) return false
+    }
+    return true
+  })
+  const janView = janLoading ? <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></div> : (
+    <div className="space-y-2">
+      {janInfo && !janInfo.sheetOk && <div className="text-xs rounded-lg bg-amber-50 text-amber-800 px-3 py-2">The Google Sheet could not be checked ({janInfo.sheetError}), so codes found only in the sheet are not shown. Use &quot;Mark already sent&quot; for those customers.</div>}
+      {janShown.length === 0 && <div className="text-sm text-slate-500 py-8 text-center">{hideDone ? 'Nothing left to do here — every booking has a code recorded.' : 'No bookings here.'}</div>}
+      {janShown.map(j => {
+        const b = j.booking
+        const codes = janCodes(j)
+        const done = janDone(j)
+        const fromSheet = !j.req?.codes?.length && j.sheetCodes.length > 0
+        const queued = j.req?.gen_status === 'scheduled'
+        return (
+          <div key={b.id} className="rounded-xl border bg-white p-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="min-w-[210px]">
+              <div className="flex items-center gap-2"><span className="text-[11px] font-bold tracking-wider text-orange-600 bg-orange-50 px-2 py-0.5 rounded">{b.tracking_id}</span><span className="text-xs text-slate-500">{b.status}</span></div>
+              <div className="font-semibold text-sm text-slate-900 mt-0.5">{[b.title, b.customer_name].filter(Boolean).join(' ')}</div>
+              <div className="text-xs text-slate-500">{b.customer_phone}</div>
+            </div>
+            <div className="text-xs text-slate-700 min-w-[170px]">
+              <div>Arrival <b>{istDate(b.pickup_date)}</b>{flightTime(b.flight_datetime) ? ` · ${flightTime(b.flight_datetime)}` : ''}</div>
+              <div>Flight {b.flight_number ? <b>{b.flight_number.trim()}</b> : <b className="text-amber-700">Not provided</b>} · Bags <b>{b.total_bags ?? '—'}</b></div>
+            </div>
+            <div className="flex-1 min-w-[200px]">
+              {done ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">{fromSheet ? 'Code found in sheet' : j.req?.marked ? 'Marked already sent' : 'Code sent'}</span>
+                  {codes.map(c => <span key={c} className="font-mono text-xs font-bold bg-slate-900 text-white px-2 py-0.5 rounded">{c}</span>)}
+                </div>
+              ) : queued ? (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">In automatic queue</span>
+              ) : (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-800">No code yet</span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {!done && !queued && (
+                <>
+                  <button disabled={busy === b.id} onClick={() => markDone(j)} className="text-xs px-3 py-1.5 rounded-lg border bg-white flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Mark already sent</button>
+                  <button disabled={busy === b.id} onClick={() => { if (window.confirm(`Create the MGAS code for ${b.tracking_id} now?\n${j.international ? 'A WhatsApp draft will be ready for your team to send.' : 'WhatsApp will be sent to the customer within about 10 minutes.'}`)) janAct('queue_now', j) }} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>
+                </>
+              )}
+              {done && j.req?.marked && <button disabled={busy === b.id} onClick={() => { if (window.confirm('Undo "already sent" for this booking?')) janAct('undo_done', j) }} className="text-xs px-3 py-1.5 rounded-lg border bg-white">Undo</button>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+
   return (
     <div className="p-4 md:p-6 max-w-6xl">
       {/* Travel-themed hero: navy sky with an orange flight path */}
@@ -127,7 +216,7 @@ export default function MgasPage() {
             <h1 className="text-xl font-bold leading-tight text-white" style={{ color: '#ffffff' }}>MGAS Baggage Codes</h1>
             <p style={{ color: '#cbd5e1' }} className="text-xs flex items-center gap-1.5 mt-0.5"><Plane className="w-3.5 h-3.5 text-orange-400" /> Mumbai Terminal 2 arrivals · code generated exactly 24 hours after payment is received</p>
           </div>
-          <button onClick={load} className="ml-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20"><RefreshCw className="w-4 h-4" /> Refresh</button>
+          <button onClick={() => { load(); if (mode === 'january') loadJan() }} className="ml-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20"><RefreshCw className="w-4 h-4" /> Refresh</button>
         </div>
         {cfg && (
           <div className="relative flex flex-wrap items-center gap-2 mt-3 text-xs">
@@ -165,6 +254,11 @@ export default function MgasPage() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
+        <span className="text-slate-500">Show:</span>
+        <button onClick={() => setMode('queue')} className={`px-3 py-1.5 rounded-lg border ${mode === 'queue' ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>Automatic queue</button>
+        <button onClick={() => setMode('january')} className={`px-3 py-1.5 rounded-lg border ${mode === 'january' ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>All January confirmed inquiries</button>
+      </div>
       <div className="flex flex-wrap gap-2 mb-3 text-sm">
         {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-full border font-medium ${tab === t ? 'bg-orange-500 border-orange-500 text-white shadow-sm' : 'bg-white hover:bg-orange-50'}`}>
@@ -174,10 +268,12 @@ export default function MgasPage() {
       </div>
       <div className="flex flex-wrap items-center gap-3 mb-4 text-sm">
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search booking ID, name, mobile, code" className="border rounded-lg px-3 py-1.5 w-72" />
-        <label className="flex items-center gap-1.5 text-slate-600"><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} /> Show past arrivals</label>
+        {mode === 'queue'
+          ? <label className="flex items-center gap-1.5 text-slate-600"><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} /> Show past arrivals</label>
+          : <label className="flex items-center gap-1.5 text-slate-600"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> Hide bookings that already have a code</label>}
       </div>
 
-      {loading ? <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></div> : (
+      {mode === 'january' ? janView : loading ? <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></div> : (
         <div className="space-y-2">
           {shown.length === 0 && <div className="text-sm text-slate-500 py-8 text-center">No bookings here.</div>}
           {shown.map(r => {

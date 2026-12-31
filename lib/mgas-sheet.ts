@@ -7,7 +7,7 @@
 
 import type { SheetRow } from './mgas-confirm-core'
 
-export interface SheetResult { ok: boolean; error?: string; results?: { code: string; result: string }[]; cancelled?: number }
+export interface SheetResult { ok: boolean; error?: string; results?: { code: string; result: string }[]; cancelled?: number; items?: { code: string; bookingId: string }[] }
 
 async function call(payload: Record<string, unknown>): Promise<SheetResult> {
   const url = process.env.MGAS_SHEET_URL
@@ -33,6 +33,11 @@ export async function sheetAssign(rows: SheetRow[]): Promise<SheetResult> {
   if (!r.ok) return r
   const bad = (r.results ?? []).filter(x => x.result !== 'filled' && x.result !== 'already_done')
   return bad.length ? { ...r, ok: false, error: bad.map(x => `${x.code}: ${x.result}`).join('; ') } : r
+}
+
+/** Read-only: codes already assigned in the sheet, by booking ID. Needs the updated Apps Script. */
+export async function sheetList(): Promise<SheetResult> {
+  return call({ action: 'list' })
 }
 
 export async function sheetCancel(bookingId: string): Promise<SheetResult> {

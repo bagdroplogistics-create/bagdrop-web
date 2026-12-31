@@ -51,6 +51,16 @@ function doPost(e) {
         return out({ ok: true, results: results });
       }
 
+      if (body.action === 'list') {
+        // Read-only: which booking IDs already hold codes in the sheet (no customer phone numbers returned).
+        var items = [];
+        for (var k = 0; k < data.length; k++) {
+          var bid = String(data[k][5]).trim();
+          if (bid && String(data[k][1]).trim() === 'Assigned') items.push({ code: String(data[k][0]).trim(), bookingId: bid });
+        }
+        return out({ ok: true, items: items });
+      }
+
       if (body.action === 'cancel') {
         var n = 0;
         for (var j = 0; j < data.length; j++) {

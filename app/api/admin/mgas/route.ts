@@ -7,7 +7,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminAuth, getAdminRole } from '@/lib/admin-auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getMgasConfig, syncRequests, sendRequests } from '@/lib/mgas'
-import { parseMgasCodes, istDateStr, customerDisplayName } from '@/lib/mgas-core'
+import { parseMgasCodes, istDateStr, customerDisplayName, MGAS_CONFIRMED_STATUSES } from '@/lib/mgas-core'
+import { sheetList } from '@/lib/mgas-sheet'
 import { customerVariables, draftMessageText, isInternationalNumber } from '@/lib/mgas-confirm-core'
 
 export const runtime = 'nodejs'
@@ -16,6 +17,34 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const sp = req.nextUrl.searchParams
+  if (sp.get('view') === 'january') {
+    // Every confirmed Mumbai booking arriving in January 2027, with whatever we know about its MGAS code.
+    const BK = 'id, tracking_id, title, customer_name, customer_phone, status, pickup_address, pickup_date, flight_number, flight_datetime, total_bags'
+    const { data: bks, error } = await supabaseAdmin.from('bookings').select(BK).eq('is_test', false).ilike('from_city', '%mumbai%')
+      .gte('pickup_date', '2027-01-01').lte('pickup_date', '2027-01-31').in('status', MGAS_CONFIRMED_STATUSES).order('pickup_date', { ascending: true }).limit(500)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    const ids = (bks ?? []).map(b => b.id as string)
+    const { data: reqs } = ids.length ? await supabaseAdmin.from('mgas_requests').select('id, booking_id, gen_status, codes, wa_status, wa_method, eligibility_note').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
+    const { data: bonds } = ids.length ? await supabaseAdmin.from('indemnity_bonds').select('booking_id, document_status, signed_at').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
+    const rmap = new Map((reqs ?? []).map(r => [r.booking_id as string, r as Record<string, unknown>]))
+    const bondMap = new Map((bonds ?? []).map(b => [b.booking_id as string, b as Record<string, unknown>]))
+    // Sheet lookup (best effort). Sheet IDs may use a different prefix (BDL/BDA), so match on year-number.
+    const key = (s: string) => (s.match(/(\d{4}-\d{3,5})\s*$/)?.[1] ?? s).trim()
+    const sheet = await sheetList()
+    const sheetMap = new Map<string, string[]>()
+    for (const it of sheet.items ?? []) { const k = key(it.bookingId); sheetMap.set(k, [...(sheetMap.get(k) ?? []), it.code]) }
+    const rows = (bks ?? []).map(b => {
+      const r = rmap.get(b.id as string) ?? null
+      const bond = bondMap.get(b.id as string)
+      return {
+        booking: b, international: isInternationalNumber(b.customer_phone as string),
+        req: r ? { id: r.id, gen_status: r.gen_status, codes: (r.codes as string[]) ?? [], wa_status: r.wa_status, wa_method: r.wa_method, marked: String(r.eligibility_note ?? '').startsWith('Marked already sent') } : null,
+        sheetCodes: sheetMap.get(key(b.tracking_id as string)) ?? [],
+        bond: bond ? { status: bond.document_status, signed: !!bond.signed_at, source: null } : null,
+      }
+    })
+    return NextResponse.json({ rows, sheetOk: !!sheet.ok, sheetError: sheet.ok ? null : sheet.error ?? 'sheet check failed' })
+  }
   if (sp.get('view') === 'auto') {
     const { data: rows, error } = await supabaseAdmin.from('mgas_requests').select('*').neq('gen_status', 'legacy').order('generate_at', { ascending: true }).limit(500)
     if (error) return NextResponse.json({ migrationMissing: true, error: error.message })
@@ -68,6 +97,45 @@ export async function POST(req: NextRequest) {
     supabaseAdmin.from('mgas_audit').insert({ request_id: rid, booking_id: bid, action, actor, detail: detail ?? null })
 
   switch (body.action) {
+    case 'mark_done': case 'queue_now': case 'undo_done': {
+      const bookingId = String((body as { booking_id?: string }).booking_id ?? '')
+      if (!bookingId) return NextResponse.json({ error: 'booking_id required' }, { status: 400 })
+      const { data: bk } = await supabaseAdmin.from('bookings').select('id, tracking_id, pickup_date').eq('id', bookingId).maybeSingle()
+      if (!bk) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+      const { data: cur } = await supabaseAdmin.from('mgas_requests').select('id, gen_status, codes, eligibility_note').eq('booking_id', bookingId).maybeSingle()
+      const now = new Date().toISOString()
+      const hasCodes = ((cur?.codes as string[] | undefined) ?? []).length > 0
+
+      if (body.action === 'undo_done') {
+        if (!cur || !String(cur.eligibility_note ?? '').startsWith('Marked already sent')) return NextResponse.json({ error: 'Only entries marked by hand can be undone' }, { status: 400 })
+        await supabaseAdmin.from('mgas_requests').update({ gen_status: 'legacy', codes: [], wa_status: 'not_sent', wa_method: null, wa_sent_at: null, sheet_status: 'pending', eligibility_note: 'Undone by ' + actor, updated_at: now }).eq('id', cur.id)
+        await audit(cur.id as string, bookingId, 'mark_undone')
+        return NextResponse.json({ ok: true })
+      }
+      if (cur && (cur.gen_status === 'generated' || hasCodes)) return NextResponse.json({ error: 'This booking already has codes recorded' }, { status: 400 })
+
+      if (body.action === 'queue_now') {
+        // Put an older confirmed booking into the automatic flow: code + WhatsApp (Indian) / draft (international) + sheet.
+        const patch = { arrival_date: bk.pickup_date, confirmed_at: now, generate_at: now, gen_status: 'scheduled', updated_at: now }
+        let rid = cur?.id as string | undefined
+        if (cur) await supabaseAdmin.from('mgas_requests').update(patch).eq('id', cur.id)
+        else { const { data: ins, error } = await supabaseAdmin.from('mgas_requests').insert({ booking_id: bookingId, request_status: 'excluded', eligibility_note: `Queued by ${actor} (confirmed before automatic start)`, ...patch }).select('id').maybeSingle(); if (error) return NextResponse.json({ error: error.message }, { status: 500 }); rid = ins?.id as string }
+        if (rid) await audit(rid, bookingId, 'queued_now')
+        return NextResponse.json({ ok: true })
+      }
+
+      // mark_done: codes were already given to the customer outside the system.
+      const typed = String((body as { codes?: string }).codes ?? '').trim()
+      let codes: string[] = []
+      if (typed) { const p = parseMgasCodes(typed); if (p.error || !p.codes.length) return NextResponse.json({ error: p.error ?? 'Could not read the codes' }, { status: 400 }); codes = p.codes }
+      const patch: Record<string, unknown> = { gen_status: 'generated', generated_at: now, generated_by: actor, wa_status: 'manual_sent', wa_method: 'manual', wa_sent_at: now, sheet_status: 'filled', arrival_date: bk.pickup_date, eligibility_note: `Marked already sent by ${actor}${body.note ? ': ' + body.note : ''}`, updated_at: now }
+      if (codes.length) { patch.codes = codes; patch.codes_status = 'verified' }
+      let rid = cur?.id as string | undefined
+      if (cur) await supabaseAdmin.from('mgas_requests').update(patch).eq('id', cur.id)
+      else { const { data: ins, error } = await supabaseAdmin.from('mgas_requests').insert({ booking_id: bookingId, request_status: 'excluded', ...patch }).select('id').maybeSingle(); if (error) return NextResponse.json({ error: error.message }, { status: 500 }); rid = ins?.id as string }
+      if (rid) await audit(rid, bookingId, 'marked_already_sent', { codes })
+      return NextResponse.json({ ok: true })
+    }
     case 'set_sheet_url': {
       // Link to the shared MGAS Google Sheet (a viewing link, not a secret). Only Google Sheets links are accepted.
       const url = String((body as { url?: string }).url ?? '').trim()
