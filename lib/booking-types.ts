@@ -171,7 +171,7 @@ export function isStep2Valid(s: BookingState): boolean {
   return true
 }
 
-// Cities in the Gujarat–Mumbai–Pune corridor. A route is "long" (3–5 working
+// Cities in the Gujarat–Mumbai–Pune corridor. A route is "long" (2–5 working
 // day delivery) when either end is OUTSIDE this set — e.g. Vadodara→Delhi,
 // Ahmedabad→Delhi, Mumbai→Goa, Mumbai→Bangalore.
 const SHORT_CORRIDOR_CITIES = new Set<string>([

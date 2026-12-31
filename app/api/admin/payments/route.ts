@@ -333,14 +333,16 @@ export async function GET(req: NextRequest) {
 
   // Booking-workflow payment-proof screenshots are stored on the hidden 'upload'
   // rows (see the hide-redundant block above). Surface them on the paid row of the same booking.
+  // Matched on proof_url, not payment_method: an 'upload' row that was converted into the
+  // real payment becomes 'upi'/'cash' but keeps its screenshots.
   const proofByBooking: Record<string, ProofFile[]> = {}
   if (pageBookingIds.length > 0) {
-    const uploadRows: { booking_id: string; proof_url: string | null; proof_type: string | null; proof_urls: { url: string; type?: string; name?: string }[] | null }[] = []
+    const uploadRows: { booking_id: string; payment_method: string | null; proof_url: string | null; proof_type: string | null; proof_urls: { url: string; type?: string; name?: string }[] | null; attachments: { url: string; filename?: string; type?: string }[] | null }[] = []
     for (let i = 0; i < pageBookingIds.length; i += 100) {
       const { data: rows } = await supabaseAdmin.from('payments')
-        .select('booking_id, proof_url, proof_type, proof_urls')
+        .select('booking_id, payment_method, proof_url, proof_type, proof_urls, attachments')
         .in('booking_id', pageBookingIds.slice(i, i + 100))
-        .eq('payment_method', 'upload')
+        .not('proof_url', 'is', null)
       uploadRows.push(...((rows ?? []) as typeof uploadRows))
     }
     const grouped = new Map<string, typeof uploadRows>()

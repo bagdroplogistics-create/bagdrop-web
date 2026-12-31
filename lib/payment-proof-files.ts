@@ -5,6 +5,10 @@
 export type ProofFile = { url: string; filename: string; type: string }
 
 type ProofRow = {
+  payment_method?: string | null
+  // Files added in Edit payment. Only read here from 'upload' rows, which the Payments
+  // list can hide; every other row shows its own attachments itself.
+  attachments?: { url: string; filename?: string; type?: string }[] | null
   proof_url?: string | null
   proof_type?: string | null
   proof_urls?: { url: string; type?: string; name?: string }[] | null
@@ -20,7 +24,10 @@ export function collectProofFiles(rows: ProofRow[]): ProofFile[] {
         : r.proof_url
           ? [{ url: r.proof_url, type: r.proof_type ?? '', name: '' }]
           : []
-    for (const e of entries) {
+    const added = r.payment_method === 'upload' && Array.isArray(r.attachments)
+      ? r.attachments.map(a => ({ url: a.url, type: a.type ?? '', name: a.filename ?? '' }))
+      : []
+    for (const e of [...entries, ...added]) {
       if (!e?.url || seen.has(e.url)) continue
       seen.add(e.url)
       const fromUrl = e.url.split('?')[0].split('/').pop() || ''
@@ -28,4 +35,15 @@ export function collectProofFiles(rows: ProofRow[]): ProofFile[] {
     }
   }
   return out
+}
+
+/** A payment's own attachments plus its booking's proof files, each file once. */
+export function allScreenshots(p: {
+  attachments?: { url: string; filename: string; type: string }[] | null
+  proof_files?: ProofFile[] | null
+}): ProofFile[] {
+  const seen = new Set<string>()
+  return [...(p.attachments ?? []), ...(p.proof_files ?? [])]
+    .filter(f => f.url && !seen.has(f.url) && !!seen.add(f.url))
+    .map(f => ({ url: f.url, filename: f.filename, type: f.type }))
 }

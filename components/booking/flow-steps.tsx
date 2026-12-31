@@ -82,7 +82,7 @@ export function FlowWhere({ state, onChange }: { state: BookingState; onChange: 
   const route = other ? 'we confirm the route and price for this city within the hour'
     : !zf || !zt ? '—'
     : zf === zt ? `${from} → ${to} · same region, captain run`
-    : `${from} → ${to} · ${zf} hub to ${zt} hub, daily line haul, delivery in 3–5 working days${def?.mode === 'air' ? ', counter 4 h before departure' : ''}`
+    : `${from} → ${to} · ${zf} hub to ${zt} hub, daily line haul, delivery in 2–5 working days${def?.mode === 'air' ? ', counter 4 h before departure' : ''}`
 
   return (
     <div className={slide}>
@@ -214,7 +214,7 @@ export function FlowWhen({ state, onChange }: { state: BookingState; onChange: (
       <div className="inline-flex items-start gap-2 rounded-xl border border-brand/20 bg-brand-light px-3 py-2">
         <span aria-hidden className="mt-0.5 text-sm">🕒</span>
         <p className="text-xs font-medium leading-snug text-brand">
-          Delivery Timeline: minimum 3–5 working days from the date we receive your bags.
+          Delivery Timeline: minimum 2–5 working days from the date we receive your bags.
         </p>
       </div>
       <div>

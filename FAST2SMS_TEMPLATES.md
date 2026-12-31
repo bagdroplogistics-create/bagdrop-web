@@ -35,12 +35,15 @@ Pickup Date: {{4}}
 Bags: {{5}}
 Total Amount: {{6}}
 
-Delivery Timeline: Delivery to all locations takes a minimum of 3-5 working days, counted from the date we receive your bags.
+Delivery Timeline: Delivery to all locations takes 24–72 hours, counted from the date we receive your bags.
 
 Please review and confirm. For any questions, call us at +91 63571 15711 or +91 63573 35733.
 
 Thank you for choosing Bagdrop.
 ```
+
+Edited in Fast2SMS and approved again on 2026-12-31: the delivery line now says 24–72 hours. The
+quotation PDF and the website say 2–5 working days; the founder chose this difference.
 
 ---
 

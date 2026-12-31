@@ -6,7 +6,7 @@ import { normalizeCity } from './city-normalize'
 
 export const TRACK_STAGES = ['Confirmed', 'Pickup scheduled', 'Picked up', 'In transit', 'Out for delivery', 'Delivered'] as const
 
-// Corridor where delivery takes ~2 days; any other destination/origin is a "long route" (3–5 working days).
+// Corridor where delivery takes ~2 days; any other destination/origin is a "long route" (2–5 working days).
 const SHORT_CORRIDOR = new Set(['ahmedabad', 'vadodara', 'anand', 'nadiad', 'dahod', 'surat', 'gujarat', 'mumbai', 'navimumbai', 'pune'])
 export function isLongRouteCities(from: string | null, to: string | null): boolean {
   const a = normalizeCity(from), b = normalizeCity(to)

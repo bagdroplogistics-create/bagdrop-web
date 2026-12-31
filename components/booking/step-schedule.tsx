@@ -32,7 +32,7 @@ interface StepScheduleProps {
    * is completely unaffected.
    */
   hiddenAddonIds?: string[]
-  /** Show the "Delivery Timeline: minimum 3–5 working days" badge. Skybird partner form only. */
+  /** Show the "Delivery Timeline: minimum 2–5 working days" badge. Skybird partner form only. */
   showDeliveryTimeline?: boolean
 }
 

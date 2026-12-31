@@ -27,8 +27,8 @@ const REASONS = [
   },
   {
     Icon:        Clock,
-    stat:        '3–5 days',
-    statLabel:   'typical delivery time',
+    stat:        '2–5',
+    statLabel:   'working days, typical delivery time',
     title:       'Planned around your flight',
     description: 'We schedule around your flight. Your bags are there before your taxi arrives — not the next morning.',
   },

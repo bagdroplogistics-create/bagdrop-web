@@ -10,7 +10,8 @@ import {
 } from 'lucide-react'
 import { UNKNOWN_ROUTE_DEFAULT_BASE } from '@/lib/estimate-constants'
 import { TIME_OPTIONS } from '@/lib/time-options'
-import { CANCEL_TERM_TEXT, normalizeCancelTerm } from '@/lib/cancellation-terms'
+import { normalizeCancelTerm } from '@/lib/cancellation-terms'
+import { DEFAULT_QUOTE_TERMS_TEXT } from '@/lib/quote-terms'
 import { searchItems, BAGDROP_ITEMS, type BagdropItem } from '@/lib/bagdrop-items'
 import { PhoneInput } from '@/components/ui/phone-input'
 import { parseStoredPhone, toE164 } from '@/lib/phone-format'
@@ -204,17 +205,7 @@ const LEAD_STATUSES = [
 
 // Customer Notes start blank — the admin adds a note only when one is needed (founder request 2026-11-14).
 const DEFAULT_NOTES = ''
-const DEFAULT_TERMS =
-  '1. Booking Confirmation : All bookings are confirmed upon receipt of the total amount payable. - A unique CN (Confirmation) number will be provided for your reference.\n' +
-  '2. Total Amount Payable: - The total amount payable for the baggage service is as per the policy.\n' +
-  '3. Included Services : - Only the services mentioned above in the Estimate shall be included and the company reserves all rights to Cancel at any point.\n' +
-  '4. Prohibited Items: - Luggage should not contain any items prohibited by the government or legal system. - Alcohol and Illegal substance is strictly prohibited. All bags are processed through the Govt Screening processes.\n' +
-  '5. Assistance and Queries: - For any assistance or queries, clients can contact BAGDROP at 63 5711 5711 / 63 5733 5733 or via email at info@bagdrop.co\n' +
-  '6. Payment Confirmation: - Clients are requested to share a screenshot of the payment confirmation for booking verification.\n' +
-  `7. Cancellation Policy: - ${CANCEL_TERM_TEXT}\n` +
-  '8. Liability: - BAGDROP is not liable for any loss, damage, or theft of items during transportation. - Clients are advised to secure valuable items and carry essential documents with them. No Illegal items and Alcohol shall be kept in the luggage bags given for Shipment.\n' +
-  '9. The services are subject to availability at the time of booking. The rates may vary or change at any time without any prior Notice.\n' +
-  '10. Terms Acceptance: - Booking with BAGDROP implies acceptance of these terms and conditions. We appreciate your trust in BAGDROP for your baggage transportation needs. If you have any questions or concerns, please don\'t hesitate to reach out to us.'
+const DEFAULT_TERMS = DEFAULT_QUOTE_TERMS_TEXT
 
 // ── Helpers ────────────────────────────────────────────────────────────
 let _rowId = 0
