@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { SITE } from '@/lib/constants'
-import { CANCEL_TERM_TEXT, boldParts } from '@/lib/cancellation-terms'
+import { boldParts } from '@/lib/cancellation-terms'
+import { QUOTE_TERMS, DELIVERY_TIMELINE_TEXT } from '@/lib/quote-terms'
 import { Document, Page, Text, View, StyleSheet, Image, Svg, Rect, Line, pdf } from '@react-pdf/renderer'
 import React from 'react'
 
@@ -134,7 +135,7 @@ const s = StyleSheet.create({
   tcTitle:      { fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#374151', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 },
   tcGrid:       { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   tcItem:       { width: '48%', flexDirection: 'row', gap: 4, marginBottom: 4 },
-  tcNum:        { fontSize: 7.5, color: '#f97316', fontFamily: 'Helvetica-Bold', width: 10 },
+  tcNum:        { fontSize: 7.5, color: '#f97316', fontFamily: 'Helvetica-Bold', width: 14 },
   tcText:       { fontSize: 7.5, color: '#4b5563', flex: 1, lineHeight: 1.4 },
   // Footer
   footer:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1 solid #f3f4f6', paddingTop: 12 },
@@ -156,15 +157,6 @@ interface Quote {
 }
 
 function QuotePDF({ q }: { q: Quote }) {
-  const TC = [
-    'All bookings are confirmed on receipt of full payment. A CN number will be issued for reference.',
-    'Only the services mentioned above are included. Company reserves the right to cancel at any point.',
-    'Luggage must not contain prohibited items. Alcohol and illegal substances are strictly prohibited.',
-    `Cancellation Policy — ${CANCEL_TERM_TEXT}`,
-    'Bagdrop is not liable for loss, damage or theft during transit. Carry valuables personally.',
-    'Rates are subject to change. Services subject to availability at time of booking.',
-  ]
-
   return React.createElement(Document, { title: `Bagdrop Quote ${q.quote_number}`, author: 'Bagdrop' },
     React.createElement(Page, { size: 'A4', style: s.page },
       // Header
@@ -328,11 +320,17 @@ function QuotePDF({ q }: { q: Quote }) {
           React.createElement(Text, { style: s.notesText }, q.notes)
         ) : null,
 
+        // Delivery Timeline
+        React.createElement(View, { style: s.notesBox },
+          React.createElement(Text, { style: s.notesLabel }, 'DELIVERY TIMELINE'),
+          React.createElement(Text, { style: s.notesText }, DELIVERY_TIMELINE_TEXT)
+        ),
+
         // T&C
         React.createElement(View, { style: s.tcSection },
           React.createElement(Text, { style: s.tcTitle }, 'Terms & Conditions'),
           React.createElement(View, { style: s.tcGrid },
-            ...TC.map((t, i) =>
+            ...QUOTE_TERMS.map((t, i) =>
               React.createElement(View, { key: i, style: s.tcItem },
                 React.createElement(Text, { style: s.tcNum }, `${i+1}.`),
                 React.createElement(Text, { style: s.tcText },

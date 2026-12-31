@@ -15,7 +15,8 @@ import {
 import { PhoneInput } from '@/components/ui/phone-input'
 import { parseStoredPhone, toE164 } from '@/lib/phone-format'
 import { formatCustomerName } from '@/lib/constants'
-import { CANCEL_TERM_TEXT, normalizeCancelTerm, isCancelTerm, boldParts } from '@/lib/cancellation-terms'
+import { normalizeCancelTerm, isCancelTerm, boldParts } from '@/lib/cancellation-terms'
+import { QUOTE_TERMS, AIRLINE_NON_DELIVERY_TERM, DELIVERY_DAYS, DELIVERY_TIMELINE_MESSAGE } from '@/lib/quote-terms'
 import { fmtTimeLabel } from '@/lib/time-options'
 import { shouldShowDriverDetailsStep } from '@/lib/service-type'
 import { countsTowardTotalPaid } from '@/lib/payment-ledger'
@@ -1249,7 +1250,7 @@ export default function QuoteViewPage() {
             `💰 Total Amount: ₹${total}`,
             '',
             ...(pdfUrl ? ['📄 Download your quote PDF:', pdfUrl, ''] : []),
-            '🚚 Delivery Timeline: minimum 2–5 working days from the date we receive your bags.',
+            `🚚 ${DELIVERY_TIMELINE_MESSAGE}`,
             '',
             'To confirm, simply reply to this message or call/WhatsApp us anytime.',
             '',
@@ -1448,7 +1449,7 @@ export default function QuoteViewPage() {
         `💰 Total Amount: ${fmt(Number(total))}`,
         '',
         `📄 Download your return quote PDF:`, pdfUrl, '',
-        '🚚 Delivery Timeline: minimum 3–5 working days from the date we receive your bags.', '',
+        `🚚 ${DELIVERY_TIMELINE_MESSAGE}`, '',
         'To confirm this return journey, simply reply to this message or call/WhatsApp us anytime.',
         '',
         '— Team Bagdrop',
@@ -2627,7 +2628,7 @@ export default function QuoteViewPage() {
           <div style={{ margin: '0 36px 16px', background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '8px', padding: '12px 14px', borderLeft: '3px solid #f97316' }}>
             <div style={{ fontSize: '9.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', color: '#9a3412', marginBottom: '4px' }}>Delivery Timeline</div>
             <div style={{ fontSize: '12.5px', color: '#374151' }}>
-              Delivery to all locations takes a minimum of <b>3–5 working days</b>. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.
+              Delivery to all locations takes a minimum of <b>{DELIVERY_DAYS}</b>. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.
             </div>
           </div>
 
@@ -2636,7 +2637,7 @@ export default function QuoteViewPage() {
             <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', color: '#374151', marginBottom: '8px' }}>Terms &amp; Conditions</div>
             {lead.quote_terms ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 20px', fontSize: '10.5px', color: '#4b5563', lineHeight: '1.5' }}>
-                {[...lead.quote_terms.split('\n').filter(Boolean), ...(/airline fails to deliver/i.test(lead.quote_terms) ? [] : ["If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided."])].map((line, i) => {
+                {[...lead.quote_terms.split('\n').filter(Boolean), ...(/airline fails to deliver/i.test(lead.quote_terms) ? [] : [AIRLINE_NON_DELIVERY_TERM])].map((line, i) => {
                   // Saved terms text is already numbered ("1. Booking Confirmation : ...") —
                   // strip the leading "1." / "1)" so it doesn't double up with the badge below.
                   const text = normalizeCancelTerm(line.replace(/^\s*\d+[.)]\s*/, ''))
@@ -2651,15 +2652,7 @@ export default function QuoteViewPage() {
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 20px', fontSize: '10.5px', color: '#4b5563', lineHeight: '1.5' }}>
-                {[
-                  'All bookings confirmed on receipt of full payment. A CN number will be issued for reference.',
-                  'Only services mentioned above are included. Company reserves the right to cancel at any point.',
-                  'Luggage must not contain items prohibited by law. All bags processed through Govt screening.',
-                  `Cancellation Policy — ${CANCEL_TERM_TEXT}`,
-                  'Bagdrop is not liable for loss/damage during transit. Carry essential documents personally.',
-                  'Rates subject to change without prior notice and subject to availability at time of booking.',
-                  "If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided.",
-                ].map((t, i) => (
+                {QUOTE_TERMS.map((t, i) => (
                   <div key={i} style={{ display: 'flex', gap: '5px', ...(isCancelTerm(t) ? { background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '6px', padding: '4px 8px', color: '#9a3412' } : {}) }}>
                     <span style={{ color: '#f97316', fontWeight: 700, flexShrink: 0 }}>{i + 1}.</span>
                     <span>{boldParts(t).map((p, j) => p.bold ? <b key={j} style={{ fontWeight: 800 }}>{p.text}</b> : <span key={j}>{p.text}</span>)}</span>

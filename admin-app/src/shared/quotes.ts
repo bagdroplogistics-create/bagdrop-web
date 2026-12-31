@@ -18,7 +18,12 @@ export const DEFAULT_TERMS =
   '7. Cancellation Policy: - For all routes other than Mumbai to Vadodara, the customer must cancel the inquiry at least 7 days before the pickup date to be eligible for a full refund.\n' +
   '8. Liability: - BAGDROP is not liable for any loss, damage, or theft of items during transportation. - Clients are advised to secure valuable items and carry essential documents with them. No Illegal items and Alcohol shall be kept in the luggage bags given for Shipment.\n' +
   '9. The services are subject to availability at the time of booking. The rates may vary or change at any time without any prior Notice.\n' +
-  "10. Terms Acceptance: - Booking with BAGDROP implies acceptance of these terms and conditions. We appreciate your trust in BAGDROP for your baggage transportation needs. If you have any questions or concerns, please don't hesitate to reach out to us."
+  "10. Terms Acceptance: - Booking with BAGDROP implies acceptance of these terms and conditions. We appreciate your trust in BAGDROP for your baggage transportation needs. If you have any questions or concerns, please don't hesitate to reach out to us.\n" +
+  "11. If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided."
+
+// Shown on quotations and quote messages. Same wording as lib/quote-terms.ts on the website.
+export const DELIVERY_TIMELINE_TEXT =
+  'Delivery to all locations takes a minimum of 2–5 working days. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.'
 
 export const PAYMENT_STATUSES = [
   { value: 'pending', label: 'Pending' },
