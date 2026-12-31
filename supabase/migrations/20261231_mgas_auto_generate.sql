@@ -67,7 +67,8 @@ begin
       and substring(c from char_length(v_prefix) + 1)::bigint >= v_n
   ) then raise exception 'series conflict: a code >= next number already exists'; end if;
   for i in 0 .. p_count - 1 loop
-    v_codes := v_codes || (v_prefix || lpad((v_n + i)::text, v_width, '0'));
+    -- lpad(x, 0, ..) returns '' in Postgres, so only pad when a width is set.
+    v_codes := v_codes || (v_prefix || case when v_width > 0 then lpad((v_n + i)::text, v_width, '0') else (v_n + i)::text end);
   end loop;
   update settings set value = (v_n + p_count)::text where key = 'mgas_code_next';
   update mgas_requests set codes = v_codes, codes_status = 'verified', gen_status = 'generated',

@@ -124,8 +124,8 @@ export default function MgasPage() {
         <div className="relative flex flex-wrap items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-orange-500 flex items-center justify-center shrink-0"><Luggage className="w-6 h-6" /></div>
           <div>
-            <h1 className="text-xl font-bold leading-tight">MGAS Baggage Codes</h1>
-            <p className="text-xs text-slate-300 flex items-center gap-1.5 mt-0.5"><Plane className="w-3.5 h-3.5 text-orange-400" /> Mumbai Terminal 2 arrivals · code generated exactly 24 hours after payment is received</p>
+            <h1 className="text-xl font-bold leading-tight text-white" style={{ color: '#ffffff' }}>MGAS Baggage Codes</h1>
+            <p style={{ color: '#cbd5e1' }} className="text-xs flex items-center gap-1.5 mt-0.5"><Plane className="w-3.5 h-3.5 text-orange-400" /> Mumbai Terminal 2 arrivals · code generated exactly 24 hours after payment is received</p>
           </div>
           <button onClick={load} className="ml-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20"><RefreshCw className="w-4 h-4" /> Refresh</button>
         </div>
