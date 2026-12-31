@@ -1163,6 +1163,7 @@ export default function QuoteViewPage() {
 
   // "Payment screenshots" card: once a proof has been uploaded, or any time from Confirmed
   // on, as long as there is a payment to add to. Before that the proof card has the upload.
+  const addProofsTo = booking?.payment_verification_payment_id ?? latestPaymentId
   const showAddProofs = !!addProofsTo && (
     atOrPast('confirmed') ||
     (atStatus('payment_received', 'payment_approved') && ['pending_verification', 'verified'].includes(booking?.payment_verification_status ?? ''))
@@ -1682,7 +1683,6 @@ export default function QuoteViewPage() {
 
   // Adds screenshots to a payment that is already on file, e.g. when the customer's
   // second half arrives later. Files only: no amount, status or message changes.
-  const addProofsTo = booking?.payment_verification_payment_id ?? latestPaymentId
   async function doAddMoreProofs() {
     if (!booking?.id || !key || !addProofsTo || proofFiles.length === 0) return
     setUploadingProof(true); setProofErr(null); setProofMsg(null)
