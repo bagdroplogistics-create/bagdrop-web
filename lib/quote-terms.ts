@@ -7,6 +7,8 @@
 //
 // 2026-12-31 (founder): every quotation carries the full 10 points plus the airline non-delivery
 // point as number 11, and the delivery time is 2–5 working days (was 3–5).
+// WhatsApp quote messages are the exception, on the founder's decision the same day: they say
+// 24–72 hours, matching the approved `quote_sent_v3` template. Don't "fix" one to match the other.
 import { CANCEL_TERM_TEXT } from './cancellation-terms'
 
 export const DELIVERY_DAYS = '2–5 working days'
@@ -15,9 +17,9 @@ export const DELIVERY_DAYS = '2–5 working days'
 export const DELIVERY_TIMELINE_TEXT =
   `Delivery to all locations takes a minimum of ${DELIVERY_DAYS}. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.`
 
-/** One-line version used inside WhatsApp quote messages. */
+/** Line used inside WhatsApp quote messages: same wording as the approved `quote_sent_v3` template. */
 export const DELIVERY_TIMELINE_MESSAGE =
-  `Delivery Timeline: minimum ${DELIVERY_DAYS} from the date we receive your bags.`
+  'Delivery Timeline: Delivery to all locations takes 24–72 hours, counted from the date we receive your bags.'
 
 export const AIRLINE_NON_DELIVERY_TERM =
   "If the airline fails to deliver the customer's bags for any reason, the booking will be treated as cancelled, and no refund will be provided."
