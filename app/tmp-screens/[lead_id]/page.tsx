@@ -36,7 +36,7 @@ function mock() {
     if (u.includes('booking_id=') && u.includes('/payments')) return J({ payments: rows })
     if (u.includes('/api/admin/payments')) return J({ payments: list, total: list.length })
     if (u.includes('/api/admin/leads/')) return J({ lead, booking, invoices: [] })
-    return J({})
+    return J({}, 404)
   }
 }
 
