@@ -13,8 +13,9 @@ import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
 import { AddressAutocomplete } from './address-autocomplete'
 import type { BookingState, AddonId } from '@/lib/booking-types'
+import { DeliveryDateNote } from '@/components/DeliveryDateNote'
 import { isStep3Valid, isLongRoute, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
-import { dateInputBounds } from '@/lib/date-guard'
+import { dateInputBounds, deliveryDateProblem, deliveryInputBounds, MAX_DELIVERY_GAP_DAYS } from '@/lib/date-guard'
 
 const ADDON_ICONS: Record<string, React.ElementType> = {
   'shield-check': ShieldCheck,
@@ -92,8 +93,11 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           value={state.date}
           onChange={e => {
             const updates: Partial<typeof state> = { date: e.target.value }
-            // Clear delivery date if it's now earlier than pickup + required gap (2 days, 3 on long routes)
-            if (state.deliveryDate && state.deliveryDate < minDeliveryDate(e.target.value, state.fromCity, state.toCity)) {
+            // Clear delivery date if it no longer fits the new pickup: too early for the route, or too long after
+            if (state.deliveryDate && (
+              state.deliveryDate < minDeliveryDate(e.target.value, state.fromCity, state.toCity) ||
+              deliveryDateProblem({ pickup: e.target.value, delivery: state.deliveryDate })
+            )) {
               updates.deliveryDate = ''
             }
             onChange(updates)
@@ -112,12 +116,13 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           id="delivery-date"
           type="date"
           min={state.date ? minDeliveryDate(state.date, state.fromCity, state.toCity) : minDeliveryDate(minDate(), state.fromCity, state.toCity)}
-          max={dateInputBounds().max}
+          max={deliveryInputBounds(state.date).max}
           value={state.deliveryDate}
           onChange={e => onChange({ deliveryDate: e.target.value })}
           className="input-base"
         />
-        <p className="text-xs text-text-muted">Delivery must be at least {gapDays} days after pickup{isLongRoute(state.fromCity, state.toCity) ? ' (long-distance route: 2–5 working days)' : ''}.</p>
+        <p className="text-xs text-text-muted">Delivery must be at least {gapDays} days after pickup{isLongRoute(state.fromCity, state.toCity) ? ' (long-distance route: 2–5 working days)' : ''}, and within {MAX_DELIVERY_GAP_DAYS} days of it.</p>
+        <DeliveryDateNote pickup={state.date} delivery={state.deliveryDate} />
         {showDeliveryTimeline && (
           <div className="mt-2 inline-flex items-start gap-2 rounded-xl border border-brand/20 bg-brand-light px-3 py-2">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" strokeWidth={1.75} />

@@ -8,7 +8,7 @@ import { parseStoredPhone } from '@/lib/phone-format'
 import { TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from '@/lib/constants'
 import { nextInquiryNumberPair } from '@/lib/number-series'
 import { alertCreationFailure } from '@/lib/creation-failure-alert'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 // ============================================================================
 // SKYBIRD PARTNER DASHBOARD — scoped leads API
@@ -175,6 +175,7 @@ export async function POST(req: NextRequest) {
   }
 
   const dateProblem = firstDateYearProblem({ 'Travel date': body.travel_date, 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date })
+    ?? deliveryDateProblem({ pickup: body.pickup_date, delivery: body.delivery_date })
   if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const bodyTitle: TitleId = TITLE_OPTIONS.includes(body.title) ? body.title : DEFAULT_TITLE

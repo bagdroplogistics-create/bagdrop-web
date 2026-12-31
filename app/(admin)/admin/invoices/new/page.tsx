@@ -32,6 +32,8 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DeliveryDateNote } from '@/components/DeliveryDateNote'
+import { dateInputBounds, deliveryInputBounds } from '@/lib/date-guard'
 import {
   Plus, Trash2, Upload, Paperclip, Loader2, Save, X,
 } from 'lucide-react'
@@ -423,7 +425,7 @@ export default function NewInvoicePage() {
 
           <div>
             <label className={reqLbl}>Pickup Date</label>
-            <input type="date" value={pickupDate} onChange={e => setPickupDate(e.target.value)} className={inp} />
+            <input type="date" {...dateInputBounds()} value={pickupDate} onChange={e => setPickupDate(e.target.value)} className={inp} />
           </div>
           <div>
             <label className={lbl}>Pickup Time</label>
@@ -432,7 +434,8 @@ export default function NewInvoicePage() {
 
           <div>
             <label className={lbl}>Delivery Date</label>
-            <input type="date" value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} className={inp} />
+            <input type="date" {...deliveryInputBounds(pickupDate)} value={deliveryDate} onChange={e => setDeliveryDate(e.target.value)} className={inp} />
+            <DeliveryDateNote pickup={pickupDate} delivery={deliveryDate} />
           </div>
           <div>
             <label className={lbl}>Delivery Time</label>

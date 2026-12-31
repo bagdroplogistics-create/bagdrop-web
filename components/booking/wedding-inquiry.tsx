@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { PhoneInput } from '@/components/ui/phone-input'
 import { cn } from '@/lib/utils'
 import { BOOKING_LOCATIONS } from '@/lib/constants'
+import { dateInputBounds, deliveryInputBounds } from '@/lib/date-guard'
 
 // "Weddings and events" inquiry — same fields and wording as the Bagdrop Platform blueprint.
 // Venue, dates and pickup cities only. No rate is shown. Saved as an inquiry + lead.
@@ -92,8 +93,8 @@ export function WeddingInquiry({ onBack }: { onBack: () => void }) {
             </select>
           </Field>
           <Field label="Venue or hotel"><input className="input-base" placeholder="Taj Aravali, Udaipur" value={f.venue} onChange={e => set({ venue: e.target.value })} /></Field>
-          <Field label="Guests arrive"><input type="date" className="input-base" value={f.arrive} onChange={e => set({ arrive: e.target.value })} /></Field>
-          <Field label="Guests leave"><input type="date" className="input-base" min={f.arrive || undefined} value={f.leave} onChange={e => set({ leave: e.target.value })} /></Field>
+          <Field label="Guests arrive"><input type="date" className="input-base" {...dateInputBounds()} value={f.arrive} onChange={e => set({ arrive: e.target.value })} /></Field>
+          <Field label="Guests leave"><input type="date" className="input-base" {...deliveryInputBounds(f.arrive)} value={f.leave} onChange={e => set({ leave: e.target.value })} /></Field>
         </div>
 
         <div className="mt-4">

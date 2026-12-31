@@ -4,7 +4,7 @@ import { requireAdminAuth } from '@/lib/admin-auth'
 import { nextInquiryNumberPair, nextGroupBookingNumber } from '@/lib/number-series'
 import { mintBagIds } from '@/lib/group-booking'
 import { nextGroupBagLabels } from '@/lib/bag-tags'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 // ── Group / Wedding Booking module — Phase 1 ─────────────────────────────
 // A Group Booking is a `bookings` row (booking_type = 'group') plus a 1:1
@@ -98,6 +98,7 @@ async function handleCreate(req: NextRequest): Promise<NextResponse> {
   const dateProblem = firstDateYearProblem({
     'Event date': body.event_date, 'Pickup window start': body.pickup_window_start, 'Pickup window end': body.pickup_window_end,
   })
+    ?? deliveryDateProblem({ pickup: body.pickup_window_start, delivery: body.event_date }, { pickupLabel: 'pickup window start', deliveryLabel: 'Event date', allowBefore: true })
   if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const estimatedBags = Number(body.estimated_total_bags) || 0

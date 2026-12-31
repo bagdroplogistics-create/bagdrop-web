@@ -46,3 +46,72 @@ export function dateInputBounds(now: Date = new Date()): { min: string; max: str
 export function monthInputBounds(now: Date = new Date()): { min: string; max: string } {
   return { min: `${MIN_DATE_YEAR}-01`, max: `${maxDateYear(now)}-12` }
 }
+
+// ── Pickup and delivery together ─────────────────────────────────────────────
+//
+// Why: a booking was saved with pickup 6 January 2027 and delivery 9 December
+// 2027. Both years are possible, so only the pair shows the mistake.
+//
+// The one place that sets the longest allowed gap. Active bookings ran 1 to 7
+// days when this was added (Dec 2026), so 30 leaves room for slow or held bags.
+// The phone app keeps its own copy: admin-app/src/shared/date-guard.ts.
+export const MAX_DELIVERY_GAP_DAYS = 30
+
+export interface DatePair { pickup: unknown; delivery: unknown }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAY_MS = 86_400_000
+
+/** The day a value starts with ("2027-01-06T10:30" → 2027-01-06), or null when it is blank or not a date. */
+function dayOf(value: unknown): { iso: string; ms: number; text: string } | null {
+  if (typeof value !== 'string') return null
+  const m = /^\s*(\d{4})-(\d{2})-(\d{2})(?!\d)/.exec(value)
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null
+  return { iso: `${m[1]}-${m[2]}-${m[3]}`, ms: Date.UTC(y, mo - 1, d), text: `${d} ${MONTHS[mo - 1]} ${y}` }
+}
+
+/**
+ * Null when the pair is fine or either date is missing. The minimum gap for a
+ * route is not judged here (see minDeliveryGapDays in lib/booking-types.ts).
+ */
+export function deliveryDateProblem(
+  { pickup, delivery }: DatePair,
+  { pickupLabel = 'pickup date', deliveryLabel = 'Delivery date', allowBefore = false } = {},
+): string | null {
+  const p = dayOf(pickup)
+  const d = dayOf(delivery)
+  if (!p || !d) return null
+  const gap = Math.round((d.ms - p.ms) / DAY_MS)
+  if (gap < 0) {
+    return allowBefore ? null
+      : `${deliveryLabel} (${d.text}) is before the ${pickupLabel} (${p.text}). Please check both dates.`
+  }
+  if (gap > MAX_DELIVERY_GAP_DAYS) {
+    return `${deliveryLabel} (${d.text}) is ${gap} days after the ${pickupLabel} (${p.text}). It can be at most ${MAX_DELIVERY_GAP_DAYS} days after. Please check both dates.`
+  }
+  return null
+}
+
+/**
+ * For edits. Compares against what is already saved, so a record that has an odd
+ * pair from before this check can still be opened, saved and moved along; only a
+ * save that changes one of the two dates has to leave a sensible pair.
+ */
+export function changedDeliveryDateProblem(
+  next: DatePair, saved: DatePair, labels?: Parameters<typeof deliveryDateProblem>[1],
+): string | null {
+  const same = (a: unknown, b: unknown) => (dayOf(a)?.iso ?? null) === (dayOf(b)?.iso ?? null)
+  if (same(next.pickup, saved.pickup) && same(next.delivery, saved.delivery)) return null
+  return deliveryDateProblem(next, labels)
+}
+
+/** min / max for a delivery <input type="date">, given the pickup date chosen so far. */
+export function deliveryInputBounds(pickup: unknown, now: Date = new Date()): { min: string; max: string } {
+  const bounds = dateInputBounds(now)
+  const p = dayOf(pickup)
+  if (!p || dateYearProblem('', p.iso, now)) return bounds
+  const last = new Date(p.ms + MAX_DELIVERY_GAP_DAYS * DAY_MS).toISOString().slice(0, 10)
+  return { min: p.iso, max: last < bounds.max ? last : bounds.max }
+}

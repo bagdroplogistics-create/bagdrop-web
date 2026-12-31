@@ -6,7 +6,7 @@ import { alertCreationFailure } from '@/lib/creation-failure-alert'
 import { generateAutoQuoteForLead } from '@/lib/auto-quote'
 import { TIME_OPTIONS, fmtTimeLabel } from '@/lib/time-options'
 import { ICONIQA_AIRPORT_LOCATIONS } from '@/lib/iconiqa-locations'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 // BAGDROP — ICONIQA Hotel, Mumbai International Airport × Bagdrop landing
 // page inquiry endpoint (app/iconiqa/page.tsx).
@@ -110,6 +110,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please select a pickup date.' }, { status: 400 })
     }
     const dateProblem = firstDateYearProblem({ 'Pickup date': pickupDate, 'Delivery date': deliveryDate })
+      ?? deliveryDateProblem({ pickup: pickupDate, delivery: deliveryDate })
     if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
     if (!pickupTime || !VALID_TIME_VALUES.has(pickupTime)) {
       return NextResponse.json({ error: 'Please select a pickup time.' }, { status: 400 })

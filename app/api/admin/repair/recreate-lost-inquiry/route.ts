@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdmin } from '@/lib/admin-auth'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 import { SERVICE_TYPES, COVERAGE_CITIES, TIME_SLOTS, TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from '@/lib/constants'
 import { isValidPhoneForCountry, toE164 } from '@/lib/phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from '@/lib/phone-countries'
@@ -149,6 +150,10 @@ export async function POST(req: NextRequest) {
   if (!body.customer_name || !body.customer_phone) {
     return NextResponse.json({ error: 'customer_name and customer_phone are required' }, { status: 400 })
   }
+
+  const dateProblem = firstDateYearProblem({ 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date })
+    ?? deliveryDateProblem({ pickup: body.pickup_date, delivery: body.delivery_date })
+  if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   // ── Refuse if either number is already in use ──────────────────────────
   const { data: existingBooking } = await supabaseAdmin

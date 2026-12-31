@@ -9,7 +9,7 @@ import { DEFAULT_COUNTRY_ISO2 } from '@/lib/phone-countries'
 import { requireSkybirdAuth, SKYBIRD_SOURCE, SKYBIRD_PARTNER_NAME } from '@/lib/skybird-auth'
 import { nextTrackingId } from '@/lib/number-series'
 import { alertCreationFailure } from '@/lib/creation-failure-alert'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 // Kept in sync with app/api/bookings/route.ts's sanitizeFlightDateTime — a
 // bare "HH:MM" (no date) reaching bookings.flight_datetime (timestamptz)
@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
     }
 
     const dateProblem = firstDateYearProblem({ 'Pickup date': booking.date, 'Delivery date': booking.deliveryDate })
+      ?? deliveryDateProblem({ pickup: booking.date, delivery: booking.deliveryDate })
     if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
     const serviceLabel  = SERVICE_TYPES.find((s: { id: string; label: string }) => s.id === booking.serviceId)?.label ?? booking.serviceId ?? 'Standard Delivery'

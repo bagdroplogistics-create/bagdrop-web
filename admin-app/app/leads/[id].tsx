@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { Screen } from '@/components/Screen'
 import { Card } from '@/components/Card'
 import { TextField } from '@/components/TextField'
+import { DateField } from '@/components/DateField'
 import { SelectField } from '@/components/SelectField'
 import { PhoneInput } from '@/components/PhoneInput'
 import { Button } from '@/components/Button'
@@ -13,6 +14,7 @@ import { type } from '@/theme/typography'
 import { useAdminAuth } from '@/context/AdminAuthContext'
 import { fetchLead, updateLead, deleteLead, AdminLead } from '@/lib/api'
 import { LEAD_STATUSES, LEAD_SERVICE_TYPES, leadNeedsFlightInfo } from '@/shared/leads'
+import { deliveryBounds, deliveryDateProblem } from '@/shared/date-guard'
 import { formatDateTime } from '@/shared/format'
 import { parseStoredPhone, toE164 } from '@/shared/phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from '@/shared/phone-countries'
@@ -184,8 +186,8 @@ export default function LeadDetail() {
       <TextField label="Drop Address" value={dropAddress} onChangeText={setDropAddress} multiline />
 
       <Text style={styles.sectionTitle}>Schedule</Text>
-      <TextField label="Pickup Date (YYYY-MM-DD)" value={pickupDate} onChangeText={setPickupDate} placeholder="2026-08-01" />
-      <TextField label="Delivery Date (YYYY-MM-DD)" value={deliveryDate} onChangeText={setDeliveryDate} placeholder="2026-08-05" />
+      <DateField label="Pickup Date" value={pickupDate} onChange={setPickupDate} />
+      <DateField label="Delivery Date" value={deliveryDate} onChange={setDeliveryDate} {...deliveryBounds(pickupDate)} error={deliveryDateProblem(pickupDate, deliveryDate)} />
 
       {leadNeedsFlightInfo(serviceInterest) ? (
         <>

@@ -12,7 +12,7 @@ import { ACTIVE_BOOKING_STATUSES } from '@/lib/lifecycle-notifications'
 import { alertCreationFailure } from '@/lib/creation-failure-alert'
 import { findOpenWebsiteInquiry } from '@/lib/duplicate-inquiry-check'
 import { tokenizeSearch, looksLikePhone, digitsOnly, phoneMatches, buildTokenOr } from '@/lib/lead-search'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 let lastAutoLostRun = 0
 
@@ -550,6 +550,7 @@ async function handleCreateLead(req: NextRequest): Promise<NextResponse> {
   }
 
   const dateProblem = firstDateYearProblem({ 'Travel date': body.travel_date, 'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date })
+    ?? deliveryDateProblem({ pickup: body.pickup_date, delivery: body.delivery_date })
   if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
 
   const bodyTitle: TitleId = TITLE_OPTIONS.includes(body.title) ? body.title : DEFAULT_TITLE

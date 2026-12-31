@@ -22,7 +22,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Loader2, RotateCcw, CheckCircle2, XCircle, Ban, PencilLine } from 'lucide-react'
 import { TITLE_OPTIONS } from '@/lib/constants'
-import { dateInputBounds } from '@/lib/date-guard'
+import { dateInputBounds, deliveryInputBounds } from '@/lib/date-guard'
 
 // Manual recovery — for a failure whose raw_payload was never captured (an
 // older failure from before raw_payload existed, OR the DB audit-row write
@@ -372,7 +372,7 @@ export default function LostInquiriesPage() {
                       </label>
                       <label className="text-xs text-gray-600">
                         Delivery date
-                        <input type="date" {...dateInputBounds()} value={manualForm.delivery_date} onChange={e => setManualForm(f => ({ ...f, delivery_date: e.target.value }))}
+                        <input type="date" {...deliveryInputBounds(manualForm.pickup_date)} value={manualForm.delivery_date} onChange={e => setManualForm(f => ({ ...f, delivery_date: e.target.value }))}
                           className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm" />
                       </label>
                       <label className="text-xs text-gray-600">

@@ -34,7 +34,7 @@
 import { supabaseAdmin } from './supabase'
 import { TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from './constants'
 import { parseStoredPhone } from './phone-format'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { deliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 export interface BackdatedInquiryInput {
   inquiry_date: string // "YYYY-MM-DD" — the real (past) date this inquiry happened
@@ -188,6 +188,7 @@ export async function createBackdatedInquiry(
     'Inquiry date': body.inquiry_date, 'Travel date': body.travel_date,
     'Pickup date': body.pickup_date, 'Delivery date': body.delivery_date,
   })
+    ?? deliveryDateProblem({ pickup: body.pickup_date, delivery: body.delivery_date })
   if (dateProblem) return { status: 400, body: { error: dateProblem } }
 
   // Noon on the given date — same "avoid midnight-boundary timezone drift"

@@ -16,7 +16,7 @@ import { sendBondOnConfirmed } from '@/lib/indemnity-send'
 import type { BookingStatus } from '@/lib/supabase'
 import { TITLE_OPTIONS, DEFAULT_TITLE, formatCustomerName } from '@/lib/constants'
 import { buildQuotePdfBuffer, quotePdfFilename, type LeadRowForPdf } from '@/lib/quote-pdf'
-import { firstDateYearProblem } from '@/lib/date-guard'
+import { changedDeliveryDateProblem, firstDateYearProblem } from '@/lib/date-guard'
 
 // STATUS_ORDER / isForwardMove now live in lib/lifecycle-notifications.ts —
 // shared with app/api/admin/trip-sheets/[id]/route.ts, which needed the same
@@ -132,6 +132,24 @@ export async function PATCH(
 
   const dateProblem = firstDateYearProblem({ 'Pickup date': pickup_date, 'Delivery date': delivery_date, 'Report month': completed_month_override })
   if (dateProblem) return NextResponse.json({ error: dateProblem }, { status: 400 })
+
+  // Edit Booking sends pickup_date alone, so it is judged against the delivery
+  // date already saved. Status moves carry no dates and skip this.
+  if (pickup_date !== undefined || delivery_date !== undefined) {
+    const { data: saved } = await supabaseAdmin
+      .from('bookings').select('pickup_date, delivery_date').eq('id', id).maybeSingle()
+    const pairProblem = saved && changedDeliveryDateProblem(
+      {
+        pickup:   pickup_date   !== undefined ? pickup_date   : saved.pickup_date,
+        delivery: delivery_date !== undefined ? delivery_date : saved.delivery_date,
+      },
+      { pickup: saved.pickup_date, delivery: saved.delivery_date },
+    )
+    if (pairProblem) {
+      const where = delivery_date === undefined ? ' To change both together, edit the inquiry in Leads.' : ''
+      return NextResponse.json({ error: pairProblem + where }, { status: 400 })
+    }
+  }
 
   const updates: Record<string, unknown> = {}
   // Declared at function scope (not inside `if (status)` below) so the

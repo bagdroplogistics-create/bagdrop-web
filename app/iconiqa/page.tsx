@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { TIME_OPTIONS } from '@/lib/time-options'
+import { dateInputBounds, deliveryDateProblem, deliveryInputBounds } from '@/lib/date-guard'
 import { ICONIQA_AIRPORT_LOCATIONS } from '@/lib/iconiqa-locations'
 
 // ─────────────────────────────────────────────────────────────
@@ -326,6 +327,8 @@ function BookingForm() {
     if (!f.pickupDate) er.pickupDate = 'Select a pickup date.'
     else if (f.pickupDate < todayStr) er.pickupDate = 'Pickup date cannot be in the past.'
     if (!f.pickupTime) er.pickupTime = 'Select a pickup time.'
+    const deliveryProblem = deliveryDateProblem({ pickup: f.pickupDate, delivery: f.deliveryDate })
+    if (deliveryProblem) er.deliveryDate = deliveryProblem
     if (!f.pickupAddress.trim()) er.pickupAddress = svc?.touchesHotel ? 'Enter your room number / contact details.' : 'Enter pickup / flight details.'
     if (svc && !svc.pickupFixed && !f.pickupLocation) er.pickupLocation = 'Select a pickup airport.'
     if (svc && !svc.deliveryFixed) {
@@ -535,7 +538,7 @@ function BookingForm() {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <label style={label}>Pickup Date</label>
-                    <input type="date" value={form.pickupDate} onChange={e => field('pickupDate')(e.target.value)} onFocus={fiFocus} onBlur={fiBlur} min={todayStr} style={fi} />
+                    <input type="date" value={form.pickupDate} onChange={e => field('pickupDate')(e.target.value)} onFocus={fiFocus} onBlur={fiBlur} min={todayStr} max={dateInputBounds().max} style={fi} />
                     {errors.pickupDate && <span style={fieldErr}>{errors.pickupDate}</span>}
                   </div>
 
@@ -553,7 +556,8 @@ function BookingForm() {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <label style={label}>Delivery Date <span style={{ textTransform: 'none', letterSpacing: 0, color: C.steelLight, fontWeight: 400 }}>(optional)</span></label>
-                    <input type="date" value={form.deliveryDate} onChange={e => field('deliveryDate')(e.target.value)} onFocus={fiFocus} onBlur={fiBlur} min={form.pickupDate || todayStr} style={fi} />
+                    <input type="date" value={form.deliveryDate} onChange={e => field('deliveryDate')(e.target.value)} onFocus={fiFocus} onBlur={fiBlur} min={form.pickupDate || todayStr} max={deliveryInputBounds(form.pickupDate).max} style={fi} />
+                    {errors.deliveryDate && <span style={fieldErr}>{errors.deliveryDate}</span>}
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
