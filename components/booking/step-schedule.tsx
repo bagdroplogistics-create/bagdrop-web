@@ -61,7 +61,7 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
   const [pendingTime, setPendingTime] = useState('')
 
   function handleNext() {
-    if (t2Missing) { setShowT2Error(true); document.getElementById('t2-arrival-time')?.focus(); return }
+    if (t2Missing) { setShowT2Error(true); const el = document.getElementById('t2-arrival-time'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
     onNext()
   }
 
