@@ -61,9 +61,11 @@ t('arrival time shown in IST; missing = Not provided', () => {
   assert.equal(M.arrivalTimeIst('2027-01-06T05:15:00Z'), '10:45 AM')
   assert.equal(M.arrivalTimeIst(null), 'Not provided')
 })
-t('customer variables follow template v5 order, client details as saved', () => {
+t('customer variables follow template v6 order, client details as saved', () => {
   const v = M.customerVariables(bk, ['MG452','MG453','MG454'])
-  assert.deepEqual(v, ['Mr. Sachin Patel','BDA-2026-0668','Etihad Airways 206','6 Jan 2027','10:45 AM','3','MG452, MG453, MG454'])
+  assert.deepEqual(v, ['Mr. Sachin Patel','BDA-2026-0668','Etihad Airways 206','6 Jan 2027','10:45 AM','3','MG452, MG453, MG454', bk.to_city])
+  assert.equal(M.variablesForTemplate('bagdrop_mgas_code_customer_v5', v).length, 7); assert.equal(M.variablesForTemplate('bagdrop_mgas_code_customer_v6', v).length, 8)
+  assert.ok(M.draftMessageText(v).includes(`2. Share your codes MG452, MG453, MG454 with the cloakroom staff at handover.`) && M.draftMessageText(v).includes(`deliver them to ${bk.to_city}.`))
   const m = M.customerVariables({ ...bk, flight_number: '', flight_datetime: null }, ['MG452'])
   assert.equal(m[2], 'Not provided'); assert.equal(m[4], 'Not provided')
 })

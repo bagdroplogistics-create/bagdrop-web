@@ -13,7 +13,7 @@
 import { supabaseAdmin } from './supabase'
 import { sendWhatsAppTemplate } from './notifications'
 import { classifyEligibility, MGAS_CONFIRMED_STATUSES, customerDisplayName, istDateStr, normalizeIndianMobile, type MgasBooking } from './mgas-core'
-import { MANUAL_QUEUE_NOTE, confirmationTimestamp, generateAt, planGeneration, isInternationalNumber, customerVariables, sheetRows, type CodeBooking } from './mgas-confirm-core'
+import { MANUAL_QUEUE_NOTE, confirmationTimestamp, generateAt, planGeneration, isInternationalNumber, customerVariables, variablesForTemplate, sheetRows, type CodeBooking } from './mgas-confirm-core'
 import { sheetAssign, sheetCancel } from './mgas-sheet'
 
 const COLS = 'id, tracking_id, status, title, customer_name, customer_phone, from_city, to_city, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, service_type, service_label, is_test, status_history'
@@ -131,7 +131,7 @@ export async function runMgasAuto(now: Date = new Date()): Promise<AutoOutcome> 
       const { data: claim } = await supabaseAdmin.from('mgas_requests').update({ wa_status: 'sending', wa_attempts: (r.wa_attempts as number) + 1 })
         .eq('id', r.id).in('wa_status', ['not_sent', 'failed']).select('id').maybeSingle()
       if (!claim) continue
-      const res = await sendWhatsAppTemplate(phone, template, customerVariables(cb, codes))
+      const res = await sendWhatsAppTemplate(phone, template, variablesForTemplate(template, customerVariables(cb, codes)))
       await supabaseAdmin.from('mgas_requests').update(res.success
         ? { wa_status: 'sent', wa_method: 'automatic', wa_sent_at: now.toISOString(), wa_provider_id: res.requestId ?? null, wa_error: null }
         : { wa_status: 'failed', wa_error: res.error ?? 'send failed' }).eq('id', r.id)

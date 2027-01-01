@@ -552,3 +552,10 @@ Thank you for choosing Bagdrop.
 
 The workflow step "Indemnity Bond Signed" now uses the already-approved `documents_approved`
 template (variables: {{1}} name, {{2}} booking ID). Nothing to create.
+
+---
+
+## MGAS code to customer — `bagdrop_mgas_code_customer_v6` (to submit; replaces v5)
+
+No header. **Variables:** {{1}} name · {{2}} booking ID · {{3}} flight · {{4}} arrival date · {{5}} arrival time · {{6}} bags · {{7}} codes · {{8}} destination city.
+Same wording as `draftMessageText()` in `lib/mgas-confirm-core.ts`. After approval set `settings.mgas_customer_template` to this name. Until then v5 keeps sending.

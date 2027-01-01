@@ -119,7 +119,7 @@ export function arrivalDateIst(b: Pick<CodeBooking, 'flight_datetime' | 'pickup_
   return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
 }
 
-/** Template variables for bagdrop_mgas_code_customer_v5: {{1}} name … {{7}} codes. Client-entered details are used as saved. */
+/** Template variables for bagdrop_mgas_code_customer_v6: {{1}} name … {{7}} codes, {{8}} destination city. Client-entered details are used as saved. */
 export function customerVariables(b: CodeBooking, codes: string[]): string[] {
   return [
     clean(b.customerName) || 'Customer',
@@ -129,7 +129,13 @@ export function customerVariables(b: CodeBooking, codes: string[]): string[] {
     arrivalTimeIst(b.flight_datetime),
     `${b.total_bags ?? codes.length}`,
     formatCodes(codes),
+    clean(b.to_city ?? '') || 'your delivery address',
   ]
+}
+
+/** v5 (approved first) has no destination; WhatsApp rejects a message with the wrong number of variables. */
+export function variablesForTemplate(template: string, v: string[]): string[] {
+  return /_v5$/.test(template.trim()) ? v.slice(0, 7) : v
 }
 
 export interface SheetRow {
@@ -149,13 +155,19 @@ export function sheetRows(b: CodeBooking, codes: string[], assignedOn: Date = ne
   }))
 }
 
-/** Plain-text version of the customer message (same content as template v5) for the international WhatsApp Web draft. */
+/** Plain-text version of the customer message (same content as template v6) for the international WhatsApp Web draft. */
 export function draftMessageText(v: string[]): string {
   return [
     'Hello,', '',
     'Your MGAS baggage details have been confirmed for the following Bagdrop booking.', '',
     `Customer Name: ${v[0]}`, `Booking ID: ${v[1]}`, `Flight Details: ${v[2]}`, `Arrival Date: ${v[3]}`,
     `Arrival Time: ${v[4]}`, `Number of Bags: ${v[5]}`, `MGAS Baggage Codes: ${v[6]}`, '',
+    'Where to drop your bags:', 'Bags Collection Centre (Cloakroom)', 'Terminal 2, Level 1, near Niranta Hotel', 'Gate G2, Mumbai Airport', '',
+    'Important:',
+    '1. Please do not exit the airport before handing over your bags. The drop-off point is inside the terminal.',
+    `2. Share your codes ${v[6]} with the cloakroom staff at handover.`,
+    '3. Keep your ID handy.', '',
+    `Once your bags are submitted, we take it from here and deliver them to ${v[7]}.`, '',
     'Please keep this message for your reference. If any flight detail changes, reply to this message and our team will assist you.', '',
     'Thank you for choosing Bagdrop.',
   ].join('\n')
