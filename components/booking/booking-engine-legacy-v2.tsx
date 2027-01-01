@@ -43,7 +43,7 @@ function reducer(state: EngineState, a: Action): EngineState {
   if (a.type === 'RESTORE') return { step: a.step, dir: 1, editing: false, booking: a.booking }
   if (a.type === 'PATCH') {
     const booking = { ...state.booking, ...a.payload }
-    return { ...state, booking: { ...booking, ...flightFixups(state.booking, booking) } }
+    return { ...state, booking: { ...booking, ...flightFixups({ ...state.booking, date: booking.date }, booking) } }
   }
   const step = Math.min(LAST, Math.max(1, a.step))
   return { ...state, step, dir: step >= state.step ? 1 : -1, editing: a.editing ?? (step !== LAST && state.editing) }
@@ -126,7 +126,7 @@ export function LegacyBookingEngineV2() {
   }, [booking, step])
 
   function next() {
-    if (t2Blocks) { setShowT2Error(true); const el = document.getElementById('t2-arrival-time'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
+    if (t2Blocks) { setShowT2Error(true); const el = document.getElementById(booking.flightDateTime ? 't2-arrival-time' : 't2-arrival-date'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
     if (!editing) return dispatch({ type: 'GO', step: step + 1 })
     // After an edit from Review, go straight back there unless the edit left something to fix.
     const broken = STEPS.findIndex(s => !s.ok(booking))

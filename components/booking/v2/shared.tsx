@@ -82,7 +82,7 @@ export function RouteLine({ ready = true }: { ready?: boolean }) {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-const today = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()) }
+export const today = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()) }
 
 interface CalendarProps { value: string; onPick: (v: string) => void; min?: string; clearable?: boolean }
 
@@ -124,8 +124,8 @@ export function Calendar({ value, onPick, min, clearable }: CalendarProps) {
 }
 
 /** A button that fades and expands into the calendar. */
-export function DateField({ id, label, value, onChange, min, clearable }: {
-  id: string; label: React.ReactNode; value: string; onChange: (v: string) => void; min?: string; clearable?: boolean
+export function DateField({ id, label, value, onChange, min, clearable, invalid }: {
+  id: string; label: React.ReactNode; value: string; onChange: (v: string) => void; min?: string; clearable?: boolean; invalid?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
@@ -143,7 +143,7 @@ export function DateField({ id, label, value, onChange, min, clearable }: {
     <div ref={wrap} className="space-y-2" onKeyDown={e => { if (e.key === 'Escape' && open) close() }}>
       <label htmlFor={id} className={LABEL}>{label}</label>
       <button ref={trigger} id={id} type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-        className={cn(INPUT, 'flex items-center justify-between text-left', open && 'border-brand ring-4 ring-brand/15')}>
+        className={cn(INPUT, 'flex items-center justify-between text-left', invalid && 'border-red-500 ring-4 ring-red-500/15', open && 'border-brand ring-4 ring-brand/15')}>
         <span className={value ? 'font-medium' : 'text-slate-500'}>{value ? longDate(value) : 'dd-mm-yyyy'}</span>
         <CalendarDays className="h-[18px] w-[18px] shrink-0 text-brand" strokeWidth={1.75} />
       </button>

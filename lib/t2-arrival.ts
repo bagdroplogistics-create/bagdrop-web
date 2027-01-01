@@ -9,6 +9,7 @@
 
 export const T2_ARRIVAL_LABEL = 'Flight Arrival Time (Mandatory)'
 export const T2_ARRIVAL_HELP = 'Please enter your scheduled flight arrival time at Mumbai Airport T2. This information is required by our team to process your MGAS code.'
+export const T2_ARRIVAL_DATE_ERROR = 'Flight arrival date is required for all Mumbai T2 Arrival bookings to process the MGAS code.'
 export const T2_ARRIVAL_ERROR = 'Flight arrival time is required for all Mumbai T2 Arrival bookings to process the MGAS code.'
 
 const T2 = /(\bt[\s-]?2\b|terminal[\s-]*(no\.?\s*)?(2|ii|two)\b)/i

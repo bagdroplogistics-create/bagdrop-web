@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils'
 import { ADDON_SERVICES } from '@/lib/constants'
 import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
-import { T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, T2_ARRIVAL_LABEL, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { T2_ARRIVAL_DATE_ERROR, T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { isLongRoute, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
 import type { AddonId, BookingState } from '@/lib/booking-types'
-import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, minDate, type StepProps } from './shared'
+import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, minDate, today, type StepProps } from './shared'
 import { Select } from './select'
 
 export function ScheduleStep({ state, onChange }: StepProps) {
@@ -116,16 +116,17 @@ export function AddressStep({ state, onChange, showT2Error }: StepProps & { show
             </div>
             <div className="border-t-2 border-dashed border-slate-300 p-5 lg:border-l-2 lg:border-t-0">
               {t2 ? (
-                <div className="space-y-2">
-                  <label htmlFor="t2-arrival-time" className={LABEL}>{T2_ARRIVAL_LABEL}<Req /></label>
-                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-                    <input id="t2-arrival-time" type="time" required value={flightTime} aria-invalid={t2Bad} aria-describedby="t2-arrival-help"
-                      onChange={e => onChange({ flightDateTime: e.target.value ? `${flightDate || state.date}T${e.target.value}` : flightDate || state.date })}
-                      className={cn(INPUT, 'font-medium', t2Bad && 'border-red-500 ring-4 ring-red-500/15')} />
-                    <p className="flex h-12 items-center text-[13px] font-medium text-slate-600">{longDate(flightDate || state.date)}</p>
+                <div>
+                  <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+                    <DateField id="t2-arrival-date" label={<>Flight Date<Req /></>} min={today()} value={flightDate} onChange={pickFlightDate} invalid={t2Bad && !flightDate} />
+                    <div className="space-y-2">
+                      <label htmlFor="t2-arrival-time" className={LABEL}>Flight Arrival Time<Req /></label>
+                      <input id="t2-arrival-time" type="time" required value={flightTime} aria-invalid={t2Bad && !flightTime} aria-describedby="t2-arrival-help"
+                        onChange={e => pickFlightTime(e.target.value)} className={cn(INPUT, 'font-medium', t2Bad && !flightTime && 'border-red-500 ring-4 ring-red-500/15')} />
+                    </div>
                   </div>
-                  {t2Bad && <p role="alert" className="text-sm font-semibold text-red-700">{T2_ARRIVAL_ERROR}</p>}
-                  <p id="t2-arrival-help" className={HINT}>{T2_ARRIVAL_HELP}</p>
+                  {t2Bad && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{flightDate ? T2_ARRIVAL_ERROR : T2_ARRIVAL_DATE_ERROR}</p>}
+                  <p id="t2-arrival-help" className={cn(HINT, 'mt-2')}>{T2_ARRIVAL_HELP}</p>
                 </div>
               ) : (<>
               <div className="grid items-start gap-3 sm:grid-cols-[1fr_136px]">

@@ -28,7 +28,7 @@ export function SidePass({ state }: { state: BookingState }) {
         <Slot k="Time" v={timeLabel(state.timeSlotId)} />
         {state.deliveryDate && <Slot k="Delivery date" v={longDate(state.deliveryDate)} />}
         {state.flightNumber && <Slot k="Flight" v={state.flightNumber.toUpperCase()} />}
-        {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={timeText(state.flightDateTime.slice(11, 16))} />}
+        {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={[longDate(state.flightDateTime.slice(0, 10)), timeText(state.flightDateTime.slice(11, 16))].filter(Boolean).join(' · ')} />}
       </dl>
       <dl className="mt-5 grid grid-cols-[1.4fr_1fr] gap-x-3 gap-y-4 border-t border-white/15 pt-5">
         {bags.length ? bags.map(b => <Slot key={b.type} k={BAG_TYPES[b.type].label} v={'×' + b.quantity} />) : <Slot k="Bags" />}
@@ -77,7 +77,7 @@ export function ReviewStep({ state, onEdit }: { state: BookingState; onEdit: (st
                 <Slot k="Pickup address" v={state.pickupAddress} />
                 <Slot k="Drop address" v={state.dropAddress} />
                 {state.flightNumber && <Slot k="Flight" v={state.flightNumber.toUpperCase()} />}
-                {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={timeText(state.flightDateTime.slice(11, 16))} />}
+                {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={[longDate(state.flightDateTime.slice(0, 10)), timeText(state.flightDateTime.slice(11, 16))].filter(Boolean).join(' · ')} />}
                 {addons.map(a => <Slot key={a.id} k={a.label} v="Added" />)}
               </dl>
               <Edit onClick={() => onEdit(5)} what="addresses" />
