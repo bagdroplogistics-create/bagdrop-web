@@ -9,13 +9,15 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import Image from 'next/image'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck, Luggage, MapPin, Route as RouteIcon, Send, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck, Luggage, MapPin, MessageCircle, Route as RouteIcon, Send, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
+import { SERVICE_TYPES, SITE } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
 import { VerifyModal } from './v2/verify-modal'
+import { cityLabel, minDate } from './v2/shared'
 import { ServiceStep, RouteStep } from './v2/service-route'
 import { ScheduleStep, AddressStep } from './v2/schedule-address'
 import { BagsStep } from './v2/bags-step'
@@ -33,13 +35,37 @@ const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => 
 ]
 const LAST = STEPS.length
 
-type Action = { type: 'PATCH'; payload: Partial<BookingState> } | { type: 'GO'; step: number; editing?: boolean }
+type Action = { type: 'RESTORE'; booking: BookingState; step: number } | { type: 'PATCH'; payload: Partial<BookingState> } | { type: 'GO'; step: number; editing?: boolean }
 interface EngineState { step: number; dir: number; editing: boolean; booking: BookingState }
 
 function reducer(state: EngineState, a: Action): EngineState {
+  if (a.type === 'RESTORE') return { step: a.step, dir: 1, editing: false, booking: a.booking }
   if (a.type === 'PATCH') return { ...state, booking: { ...state.booking, ...a.payload } }
   const step = Math.min(LAST, Math.max(1, a.step))
   return { ...state, step, dir: step >= state.step ? 1 : -1, editing: a.editing ?? (step !== LAST && state.editing) }
+}
+
+// A half-filled form survives a reload of this tab (phones often reload it after a trip to WhatsApp).
+// Kept in this browser tab only, gone when the tab closes, and cleared once the booking is sent.
+const DRAFT = 'bagdrop_booking_draft'
+
+function readDraft(): { booking: BookingState; step: number } | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null')
+    if (!d?.booking?.serviceId) return null
+    const booking: BookingState = { ...INITIAL_BOOKING_STATE, ...d.booking }
+    if (booking.date && booking.date < minDate()) { booking.date = ''; booking.deliveryDate = '' }
+    const broken = STEPS.findIndex(s => !s.ok(booking))
+    return { booking, step: Math.min(Number(d.step) || 1, broken === -1 ? LAST : broken + 1) }
+  } catch { return null }
+}
+
+/** Opens WhatsApp with where the customer is stuck. Never includes their name, number or address. */
+function helpLink(b: BookingState, label: string): string {
+  const service = SERVICE_TYPES.find(s => s.id === b.serviceId)?.label
+  const route = b.fromCity && b.toCity ? `${cityLabel(b.fromCity)} to ${cityLabel(b.toCity)}` : ''
+  const about = [service, route].filter(Boolean).join(', ')
+  return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi! I need help with my booking on the Bagdrop website. I'm on the ${label} step${about ? ` (${about})` : ''}.`)}`
 }
 
 // Forward slides in from the right, back slides in from the left.
@@ -60,6 +86,15 @@ export function LegacyBookingEngineV2() {
   const pricing = useMemo(() => calculatePrice(booking), [booking])
   const patch = (payload: Partial<BookingState>) => dispatch({ type: 'PATCH', payload })
   const valid = STEPS[step - 1].ok(booking)
+
+  useEffect(() => {
+    const d = readDraft()
+    if (d) dispatch({ type: 'RESTORE', ...d })
+  }, [])
+  useEffect(() => {
+    if (booking === INITIAL_BOOKING_STATE || submitLock.current) return
+    try { sessionStorage.setItem(DRAFT, JSON.stringify({ booking, step })) } catch { /* storage blocked: the form still works */ }
+  }, [booking, step])
 
   function next() {
     if (!editing) return dispatch({ type: 'GO', step: step + 1 })
@@ -99,6 +134,7 @@ export function LegacyBookingEngineV2() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Booking failed')
+      sessionStorage.removeItem(DRAFT)
       sessionStorage.setItem('bagdrop_booking', JSON.stringify({ booking, trackingId: data.trackingId }))
       router.push('/book/confirmation?id=' + data.trackingId + '&v2=1')
     } catch (err) {
@@ -176,16 +212,20 @@ export function LegacyBookingEngineV2() {
             </div>
 
             {/* Actions stay at the bottom of the screen so Continue is always in reach */}
-            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 rounded-b-3xl border-t border-slate-200 bg-white px-5 py-3.5 sm:px-8">
+            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-2 rounded-b-3xl border-t sm:gap-3 border-slate-200 bg-white px-5 py-3.5 sm:px-8">
               {step > 1 ? (
-                <Button type="button" variant="secondary" size="lg" disabled={submitting} onClick={() => dispatch({ type: 'GO', step: step - 1 })} className="px-5 text-[15px]" aria-label="Back">
+                <Button type="button" variant="secondary" size="lg" disabled={submitting} onClick={() => dispatch({ type: 'GO', step: step - 1 })} className="shrink-0 px-5 text-[15px] max-sm:w-12 max-sm:px-0" aria-label="Back">
                   <ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Back</span>
                 </Button>
-              ) : <span className="hidden sm:block" />}
+              ) : null}
+              <a href={helpLink(booking, STEPS[step - 1].label)} target="_blank" rel="noopener noreferrer" aria-label="Need help? WhatsApp us"
+                className="mr-auto flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 text-sm font-semibold text-[#172638] transition-colors hover:border-[#0f7a5a] hover:bg-emerald-50 md:border-transparent md:px-3">
+                <MessageCircle className="h-5 w-5 text-[#0f7a5a]" strokeWidth={2} /><span className="hidden md:inline">Need help? WhatsApp us</span>
+              </a>
               {review ? (
                 <div className="flex min-w-0 flex-1 items-center justify-end gap-5">
-                  <p className="hidden text-sm text-slate-600 md:block">Mobile verification required · No payment now</p>
-                  <Button type="button" variant="primary" size="lg" loading={submitting} onClick={handleBookingSubmit} className="h-12 min-w-0 flex-1 px-3 text-[15px] sm:flex-none sm:px-7">
+                  <p className="hidden text-sm text-slate-600 lg:block">Mobile verification required · No payment now</p>
+                  <Button type="button" variant="primary" size="lg" loading={submitting} onClick={handleBookingSubmit} className="h-12 min-w-0 flex-1 whitespace-normal px-2 text-sm leading-tight sm:flex-none sm:px-7 sm:text-[15px]">
                     <Send className="hidden h-4 w-4 shrink-0 sm:block" /> Submit Booking Request
                   </Button>
                 </div>
@@ -195,7 +235,7 @@ export function LegacyBookingEngineV2() {
                 </Button>
               )}
             </div>
-            {review && <p className="px-5 pb-4 text-center text-sm text-slate-600 md:hidden">Mobile verification required · No payment now</p>}
+            {review && <p className="px-5 pb-4 text-center text-sm text-slate-600 lg:hidden">Mobile verification required · No payment now</p>}
             </div>
             {!review && (
               <aside className="relative hidden rounded-br-3xl bg-[#172638] lg:block">
