@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { sendCustomerConfirmation, sendInquiryNotification, type BookingEmailData } from '@/lib/email'
 import { sendNewInquiryWhatsApp } from '@/lib/new-inquiry-notification'
@@ -448,7 +448,9 @@ export async function POST(req: Request) {
       orderId:     savedBooking?.id   ?? trackingId,
     }
 
-    // Send notification emails — awaited so Vercel doesn't terminate before they complete
+    // Notifications and the automatic quote run AFTER the response (Next's after() keeps the function alive
+    // until they finish). The booking is already saved, and waiting for them held customers on
+    // "Submitting…" for 20+ seconds (BDA-2027-0006, 2027-01-01).
     const inquiryData = {
       inquiryNumber:   trackingId,
       source:          bookingSource,
@@ -475,7 +477,7 @@ export async function POST(req: Request) {
       submittedAt: new Date().toISOString(),
     }
 
-    const emailResults = await Promise.allSettled([
+    const notifications = Promise.allSettled([
       // Customer confirmation (only if email provided)
       ...(customerEmail ? [sendCustomerConfirmation(emailData)] : []),
       // Admin inquiry notification to both info@ and aditya@ with full details
@@ -487,14 +489,14 @@ export async function POST(req: Request) {
       ackPromise,
       // Auto Estimate Quote — see lib/estimate-quote.ts
       estimatePromise,
-    ])
-    emailResults.forEach((r, i) => {
+    ]).then(results => results.forEach((r, i) => {
       if (r.status === 'rejected') {
         console.error(`[bookings] email[${i}] rejected:`, r.reason)
       } else {
         console.log(`[bookings] email[${i}] fulfilled`)
       }
-    })
+    }))
+    after(notifications)
 
     return NextResponse.json({ success: true, trackingId, id: savedBooking?.id })
   } catch (err) {
