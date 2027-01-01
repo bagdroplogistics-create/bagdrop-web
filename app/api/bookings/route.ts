@@ -127,7 +127,7 @@ export async function POST(req: Request) {
       ? (timeSlotObj.label + (timeSlotObj.range ? ' (' + timeSlotObj.range + ')' : ''))
       : (booking.timeSlotId ?? '')
 
-    const customerTitle: TitleId = TITLE_OPTIONS.includes(booking?.title) ? booking.title : DEFAULT_TITLE
+    let customerTitle: TitleId = TITLE_OPTIONS.includes(booking?.title) ? booking.title : DEFAULT_TITLE
     let customerName    = booking.name.trim()
     let nameNote        = ''   // set when the booking name is replaced by the Aadhaar-verified name
     const customerEmail = booking.email?.trim().toLowerCase() ?? ''
@@ -186,7 +186,7 @@ export async function POST(req: Request) {
 
     const trackingId = await nextTrackingId()
 
-    const { data: savedBooking, error: dbError } = await supabaseAdmin
+    const insertBooking = () => supabaseAdmin
       .from('bookings')
       .insert({
         ...gateExtra,
@@ -254,6 +254,15 @@ export async function POST(req: Request) {
       })
       .select()
       .single()
+
+    let { data: savedBooking, error: dbError } = await insertBooking()
+    // A title the database does not accept yet (e.g. 'Dr.' before 20270101_title_allow_dr.sql has
+    // been run) must never cost us the inquiry, as 'M/S' did on 2026-09-23: save with the default.
+    if (dbError?.message?.includes('title_check') && customerTitle !== DEFAULT_TITLE) {
+      console.error(`[Bookings] Title '${customerTitle}' rejected by the database, saving ${trackingId} as '${DEFAULT_TITLE}'`)
+      customerTitle = DEFAULT_TITLE
+      ;({ data: savedBooking, error: dbError } = await insertBooking())
+    }
 
     if (dbError || !savedBooking) {
       console.error('[Bookings] Supabase insert error:', dbError)

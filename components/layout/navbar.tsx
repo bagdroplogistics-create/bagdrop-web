@@ -16,7 +16,9 @@ const NAV_LINKS = [
   { label: 'My Booking', href: '/my-booking', hasDropdown: false },
 ]
 
-export function Navbar() {
+/** tone 'photo' = see-through over the booking page photo, navy once scrolled. Default is unchanged. */
+export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
+  const photo = tone === 'photo'
   const pathname = usePathname()
   const { scrollY } = useScroll()
   const [scrolled, setScrolled]         = React.useState(false)
@@ -36,7 +38,8 @@ export function Navbar() {
     <>
       <motion.header
         className={cn(
-          'fixed inset-x-0 top-0 z-50 bg-brand transition-all duration-300',
+          'fixed inset-x-0 top-0 z-50 transition-all duration-300',
+          !photo ? 'bg-brand' : scrolled || mobileOpen ? 'bg-[#172638]' : 'border-b border-white/20 bg-[#172638]/25',
           scrolled && 'shadow-lg shadow-black/20'
         )}
         initial={{ y: -80, opacity: 0 }}
@@ -65,7 +68,7 @@ export function Navbar() {
                       onMouseLeave={() => setServicesOpen(false)}
                     >
                       <button
-                        className="flex items-center gap-1 rounded-lg px-4 py-2 text-lg font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+                        className={cn('flex items-center gap-1 rounded-lg px-4 py-2 text-lg font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white', photo && 'text-[15px] text-white')}
                         aria-expanded={servicesOpen}
                         aria-haspopup="true"
                       >
@@ -106,6 +109,7 @@ export function Navbar() {
                       href={link.href}
                       className={cn(
                         'block rounded-lg px-4 py-2 text-lg font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white',
+                        photo && 'text-[15px] text-white',
                         pathname === link.href && 'text-white font-semibold'
                       )}
                     >
@@ -121,7 +125,7 @@ export function Navbar() {
               {/* Book — solid white pill */}
               <Link
                 href="/book"
-                className="inline-flex h-9 items-center rounded-lg bg-white px-4 text-lg font-semibold text-brand transition-all hover:bg-white/90 shadow-sm" onClick={() => { if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') { ;(window as any).gtag('event', 'conversion', { send_to: 'AW-17917128565/RUFPCJCb0IkcEPXext9C' }) } }}
+                className={cn('inline-flex h-9 items-center rounded-lg bg-white px-4 text-lg font-semibold text-brand transition-all hover:bg-white/90 shadow-sm', photo && 'h-10 bg-brand text-[15px] text-white hover:bg-brand-hover')} onClick={() => { if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') { ;(window as any).gtag('event', 'conversion', { send_to: 'AW-17917128565/RUFPCJCb0IkcEPXext9C' }) } }}
               >
                 Book Now
               </Link>

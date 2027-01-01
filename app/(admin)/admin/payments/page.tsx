@@ -240,7 +240,7 @@ function EditPaymentModal({ p, adminKey, onSaved, onClose }: { p: Payment; admin
             <label className="text-xs font-semibold text-gray-600">Title
               <select value={title} onChange={e => setTitle(e.target.value)} className={inp + ' mt-1'}>
                 <option value="">—</option>
-                {['Mr.', 'Mrs.', 'Ms.', 'M/S'].map(t => <option key={t} value={t}>{t}</option>)}
+                {['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'M/S'].map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             </label>
             <label className="text-xs font-semibold text-gray-600">Customer name

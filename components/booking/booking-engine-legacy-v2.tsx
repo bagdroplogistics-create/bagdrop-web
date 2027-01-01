@@ -9,7 +9,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import Image from 'next/image'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Send } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck, Luggage, MapPin, Route as RouteIcon, Send, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
@@ -22,14 +22,14 @@ import { BagsStep } from './v2/bags-step'
 import { DetailsStep } from './v2/details-step'
 import { ReviewStep, SidePass } from './v2/boarding-pass'
 
-const STEPS: { label: string; ok: (s: BookingState) => boolean }[] = [
-  { label: 'Service',  ok: s => !!s.serviceId },
-  { label: 'Route',    ok: isStep1Valid },
-  { label: 'Schedule', ok: s => !!(s.date && s.timeSlotId) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
-  { label: 'Bags',     ok: isStep2Valid },
-  { label: 'Address',  ok: isStep3Valid },
-  { label: 'Details',  ok: isStep4Valid },
-  { label: 'Review',   ok: () => true },
+const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => boolean }[] = [
+  { label: 'Service', icon: BriefcaseBusiness, ok: s => !!s.serviceId },
+  { label: 'Route', icon: RouteIcon, ok: isStep1Valid },
+  { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
+  { label: 'Bags', icon: Luggage, ok: isStep2Valid },
+  { label: 'Address', icon: MapPin, ok: isStep3Valid },
+  { label: 'Details', icon: UserRound, ok: isStep4Valid },
+  { label: 'Review', icon: ClipboardCheck, ok: () => true },
 ]
 const LAST = STEPS.length
 
@@ -126,36 +126,41 @@ export function LegacyBookingEngineV2() {
             <Image src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1920&q=85&auto=format&fit=crop" alt="" fill priority sizes="100vw" className="object-cover object-center" />
             <div className="absolute inset-0 bg-[#0d1b2a]/60" />
           </div>
-          <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 sm:pb-32 sm:pt-12">
-            <h1 className="text-balance font-display text-4xl font-black leading-[1.05] text-white lg:text-[56px]">Travel Light. We Handle Your Bags.</h1>
-            <p className="mt-4 max-w-xl text-base text-white/90 sm:text-lg">Door-to-airport, airport-to-door, or intercity — pick your service and book in under 2 minutes.</p>
+          <div className="section-container relative pb-28 pt-8 sm:pb-32 sm:pt-12">
+            <h1 className="text-balance font-display text-[28px] font-bold leading-tight text-white sm:text-[40px]">Travel Light. We Handle Your Bags.</h1>
+            <p className="mt-2 max-w-xl text-[15px] text-white/90 sm:text-base">Door-to-airport, airport-to-door, or intercity — pick your service and book in under 2 minutes.</p>
           </div>
         </section>
 
-        <div className={cn('relative z-10 mx-auto -mt-20 grid max-w-6xl items-start gap-6 px-4 pb-16 sm:px-6', !review && 'lg:grid-cols-[1fr_340px]')}>
-          <div ref={card} tabIndex={-1} className="min-w-0 rounded-3xl bg-white shadow-[0_20px_50px_rgba(13,27,42,0.18)] !outline-none">
-            {/* Seven-part progress bar. Finished parts can be tapped to go back. */}
-            <nav aria-label="Booking progress" className="border-b border-slate-200 px-5 pb-4 pt-5 sm:px-10 sm:pt-7">
-              <ol className="flex gap-1.5">
+        {/* One wide boarding pass, as wide as the site container: progress on top, form on the left,
+            the summary as a tear-off stub on the right. */}
+        <div className="section-container relative z-10 -mt-20 pb-16">
+          <div ref={card} tabIndex={-1} className="rounded-3xl bg-white shadow-[0_20px_50px_rgba(13,27,42,0.18)] !outline-none">
+            <nav aria-label="Booking progress" className="border-b border-slate-200 px-5 pb-4 pt-4 sm:px-8 sm:pt-5">
+              <ol className="flex gap-1.5 lg:gap-2.5">
                 {STEPS.map((s, i) => {
-                  const n = i + 1
+                  const n = i + 1, Icon = s.icon
                   return (
                     <li key={s.label} className="flex-1" aria-current={n === step ? 'step' : undefined}>
                       <button type="button" disabled={n >= step || submitting} onClick={() => dispatch({ type: 'GO', step: n })} aria-label={`Step ${n}: ${s.label}`}
-                        className="group block w-full rounded pb-1 pt-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                        <span className="block h-1.5 overflow-hidden rounded-full bg-slate-200">
+                        className="group block w-full rounded pt-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                        <span className={cn('mb-2.5 hidden items-center gap-2 text-sm sm:flex', n === step ? 'font-bold text-[#172638]' : n < step ? 'font-medium text-slate-700 group-hover:text-brand-dark' : 'text-slate-500')}>
+                          <Icon className={cn('hidden h-[18px] w-[18px] shrink-0 md:block', n <= step && 'text-brand')} strokeWidth={1.75} />{s.label}
+                        </span>
+                        <span className="block h-1 overflow-hidden rounded-full bg-slate-200">
                           <motion.span className="block h-full rounded-full bg-brand" initial={false} animate={{ width: n <= step ? '100%' : '0%' }} transition={{ duration: 0.4, ease: 'easeOut' }} />
                         </span>
-                        <span className={cn('mt-2 hidden text-sm sm:block', n === step ? 'font-bold text-[#172638]' : n < step ? 'font-medium text-slate-600 group-hover:text-brand' : 'text-slate-500')}>{s.label}</span>
                       </button>
                     </li>
                   )
                 })}
               </ol>
-              <p className="mt-1 text-sm font-semibold text-[#172638] sm:hidden" aria-live="polite">Step {step} of {LAST}: {STEPS[step - 1].label}</p>
+              <p className="mt-2 text-sm font-semibold text-[#172638] sm:hidden" aria-live="polite">Step {step} of {LAST}: {STEPS[step - 1].label}</p>
             </nav>
 
-            <div className="overflow-x-clip px-5 py-7 sm:px-10 sm:py-9">
+            <div className={cn('grid', !review && 'lg:grid-cols-[1fr_300px]')}>
+            <div className="flex min-w-0 flex-col">
+            <div className="relative flex-1 overflow-x-clip px-5 py-6 has-[[data-menu]]:z-30 sm:px-8 sm:py-8 lg:min-h-[420px]">
               <AnimatePresence mode="wait" initial={false} custom={dir}>
                 <motion.div key={step} custom={dir} variants={SLIDE} initial="enter" animate="centre" exit="exit" transition={{ duration: 0.24, ease: 'easeOut' }}>
                   {step === 1 && <ServiceStep {...props} />}
@@ -171,29 +176,37 @@ export function LegacyBookingEngineV2() {
             </div>
 
             {/* Actions stay at the bottom of the screen so Continue is always in reach */}
-            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 rounded-b-3xl border-t border-slate-200 bg-white px-5 py-4 sm:px-10">
+            <div className="sticky bottom-0 z-20 flex items-center justify-between gap-3 rounded-b-3xl border-t border-slate-200 bg-white px-5 py-3.5 sm:px-8">
               {step > 1 ? (
-                <Button type="button" variant="secondary" size="lg" disabled={submitting} onClick={() => dispatch({ type: 'GO', step: step - 1 })} className="px-5 text-base" aria-label="Back">
+                <Button type="button" variant="secondary" size="lg" disabled={submitting} onClick={() => dispatch({ type: 'GO', step: step - 1 })} className="px-5 text-[15px]" aria-label="Back">
                   <ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Back</span>
                 </Button>
               ) : <span className="hidden sm:block" />}
               {review ? (
                 <div className="flex min-w-0 flex-1 items-center justify-end gap-5">
                   <p className="hidden text-sm text-slate-600 md:block">Mobile verification required · No payment now</p>
-                  <Button type="button" variant="primary" size="lg" loading={submitting} onClick={handleBookingSubmit} className="h-14 min-w-0 flex-1 px-3 text-[15px] sm:flex-none sm:px-8 sm:text-base">
+                  <Button type="button" variant="primary" size="lg" loading={submitting} onClick={handleBookingSubmit} className="h-12 min-w-0 flex-1 px-3 text-[15px] sm:flex-none sm:px-7">
                     <Send className="hidden h-4 w-4 shrink-0 sm:block" /> Submit Booking Request
                   </Button>
                 </div>
               ) : (
-                <Button type="button" variant="primary" size="lg" disabled={!valid} onClick={next} className="group h-14 flex-1 px-8 text-base sm:min-w-[200px] sm:flex-none">
+                <Button type="button" variant="primary" size="lg" disabled={!valid} onClick={next} className="group h-12 flex-1 px-8 text-[15px] sm:min-w-[180px] sm:flex-none">
                   Continue <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Button>
               )}
             </div>
             {review && <p className="px-5 pb-4 text-center text-sm text-slate-600 md:hidden">Mobile verification required · No payment now</p>}
+            </div>
+            {!review && (
+              <aside className="relative hidden rounded-br-3xl bg-[#172638] lg:block">
+                <span className="absolute inset-y-4 left-0 border-l-2 border-dashed border-white/70" aria-hidden="true" />
+                <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-white" aria-hidden="true" />
+                <span className="absolute -bottom-3 -left-3 z-30 h-6 w-6 rounded-full bg-[#F4F6F9]" aria-hidden="true" />
+                <div className="sticky top-20"><SidePass state={booking} /></div>
+              </aside>
+            )}
+            </div>
           </div>
-
-          {!review && <aside className="sticky top-24 hidden lg:block"><SidePass state={booking} /></aside>}
         </div>
       </div>
     </MotionConfig>

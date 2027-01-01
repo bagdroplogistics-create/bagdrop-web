@@ -102,7 +102,7 @@ export function VerifyModal({ phone, countryIso2 = DEFAULT_COUNTRY_ISO2, onVerif
             <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"><X className="h-5 w-5" /></button>
           )}
           <Indicator status={status} filled={otp.length} />
-          <h2 id="otp-title" className="mt-4 font-display text-2xl font-bold text-white" aria-live="polite">{title}</h2>
+          <h2 id="otp-title" className="mt-4 font-display text-xl font-bold text-white" aria-live="polite">{title}</h2>
           <p className="mt-1.5 text-sm text-white/80">
             {status === 'sending' ? 'Sending a 6-digit OTP to your mobile.'
               : status === 'verified' ? 'Submitting your booking…'
@@ -117,7 +117,7 @@ export function VerifyModal({ phone, countryIso2 = DEFAULT_COUNTRY_ISO2, onVerif
             ) : status === 'error' ? (
               <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
                 <p role="alert" className="rounded-xl bg-red-50 p-4 text-center text-sm font-medium text-red-700">{error}</p>
-                <Button type="button" size="lg" className="h-14 w-full text-base" onClick={sendOtp}>Try again</Button>
+                <Button type="button" size="lg" className="h-12 w-full text-[15px]" onClick={sendOtp}>Try again</Button>
               </motion.div>
             ) : (
               <motion.div key="otp" exit={{ opacity: 0 }} className={cn('space-y-5 transition-opacity', status === 'sending' && 'opacity-40')}>
@@ -140,7 +140,7 @@ export function VerifyModal({ phone, countryIso2 = DEFAULT_COUNTRY_ISO2, onVerif
                       className="absolute inset-0 z-10 h-full w-full cursor-text border-0 bg-transparent text-base text-transparent caret-transparent outline-none focus:ring-0" />
                     <div className="grid grid-cols-6 gap-2" aria-hidden="true">
                       {Array.from({ length: 6 }, (_, i) => (
-                        <span key={i} className={cn('flex h-14 items-center justify-center rounded-xl border-2 font-mono text-2xl font-bold text-[#172638] transition-colors',
+                        <span key={i} className={cn('flex h-[52px] items-center justify-center rounded-lg border-2 font-mono text-xl font-bold text-[#172638] transition-colors',
                           error ? 'border-red-400 bg-red-50' : otp[i] ? 'border-brand bg-brand-light' : 'border-slate-300 bg-slate-50',
                           i === Math.min(otp.length, 5) && !busy && !error && 'group-focus-within:border-[#172638] group-focus-within:bg-white')}>
                           {otp[i] && <motion.span initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.14 }}>{otp[i]}</motion.span>}
@@ -152,7 +152,7 @@ export function VerifyModal({ phone, countryIso2 = DEFAULT_COUNTRY_ISO2, onVerif
                   {error && <p role="alert" className="mt-2 text-center text-sm font-semibold text-red-700">{error}</p>}
                 </div>
 
-                <Button type="button" size="lg" className="h-14 w-full text-base" disabled={busy || otp.length !== 6} onClick={verify}>
+                <Button type="button" size="lg" className="h-12 w-full text-[15px]" disabled={busy || otp.length !== 6} onClick={verify}>
                   <ShieldCheck className="h-5 w-5" /> Verify &amp; Submit Request
                 </Button>
                 <button type="button" onClick={sendOtp} disabled={busy || wait > 0}
@@ -176,14 +176,14 @@ function Indicator({ status, filled }: { status: Status; filled: number }) {
   const done = status === 'verified'
   const turning = status === 'sending' || status === 'verifying'
   return (
-    <div className="relative mx-auto h-20 w-20" aria-hidden="true">
+    <div className="relative mx-auto h-16 w-16" aria-hidden="true">
       <svg viewBox="0 0 80 80" className={cn('h-full w-full -rotate-90', turning && 'motion-safe:animate-spin')}>
         <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="5" />
         <motion.circle cx="40" cy="40" r="36" fill={done ? '#059669' : 'transparent'} stroke={done ? '#059669' : '#FF6300'} strokeWidth="5" strokeLinecap="round"
           initial={false} animate={{ pathLength: done ? 1 : turning ? 0.28 : Math.max(filled / 6, 0.001) }} transition={{ duration: 0.3, ease: 'easeOut' }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-white">
-        {done ? <Tick className="h-9 w-9" /> : <ShieldCheck className="h-8 w-8" strokeWidth={1.75} />}
+        {done ? <Tick className="h-7 w-7" /> : <ShieldCheck className="h-7 w-7" strokeWidth={1.75} />}
       </span>
     </div>
   )

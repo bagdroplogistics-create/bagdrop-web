@@ -312,7 +312,7 @@ export const ADDON_SERVICES = [
 // (there is no single normalized `customers` table in this schema).
 // Mirrored verbatim in admin-app/src/shared/constants.ts and
 // mobile-app/src/shared/constants.ts — keep all three in sync.
-export const TITLE_OPTIONS = ['Mr.', 'Mrs.', 'Ms.', 'M/S'] as const
+export const TITLE_OPTIONS = ['Mr.', 'Mrs.', 'Ms.', 'Dr.', 'M/S'] as const
 
 export type TitleId = (typeof TITLE_OPTIONS)[number]
 
@@ -408,7 +408,7 @@ export function guessTitleFromName(name: string): TitleId | null {
 // on that same field prepends a SECOND title on top, e.g. "Mr. Ms. Nidhi
 // Vasava". Stripping it here, at the start of every format, fixes every
 // existing bad record's display immediately without touching stored data.
-const EMBEDDED_TITLE_PATTERN = /^(mr|mrs|ms|m\/s)\.?\s+/i
+const EMBEDDED_TITLE_PATTERN = /^(mr|mrs|ms|dr|m\/s)\.?\s+/i
 
 export function stripEmbeddedTitle(name: string): string {
   return name.replace(EMBEDDED_TITLE_PATTERN, '').trim()
