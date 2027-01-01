@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams
   if (sp.get('view') === 'january') {
     // Every confirmed Mumbai booking arriving in January 2027, with whatever we know about its MGAS code.
-    const BK = 'id, tracking_id, title, customer_name, customer_phone, status, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, created_at'
+    const BK = 'id, tracking_id, title, customer_name, customer_phone, status, from_city, service_type, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, created_at'
     const { data: bks, error } = await supabaseAdmin.from('bookings').select(BK).eq('is_test', false).ilike('from_city', '%mumbai%')
       .gte('pickup_date', '2027-01-01').lte('pickup_date', '2027-01-31').in('status', MGAS_CONFIRMED_STATUSES).order('pickup_date', { ascending: false }).order('created_at', { ascending: false }).limit(500) // latest arrival date first
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

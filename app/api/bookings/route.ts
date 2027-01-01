@@ -12,6 +12,7 @@ import { generateAutoQuoteForLead } from '@/lib/auto-quote'
 import { calculatePrice } from '@/lib/pricing'
 import { flowQuote, zoneForCityId } from '@/lib/flow-pricing'
 import { useCaseById } from '@/lib/use-cases'
+import { T2_ARRIVAL_ERROR, asIst, hasArrivalTime, isMumbaiT2Arrival } from '@/lib/t2-arrival'
 import { getAuthUser, identityGateEnabled } from '@/lib/booking-session'
 
 // Defensive last line of defense for bookings.flight_datetime (timestamptz).
@@ -119,6 +120,14 @@ export async function POST(req: Request) {
       )
     }
 
+    // Mumbai T2 arrivals: no scheduled flight arrival time, no inquiry (needed for the MGAS code).
+    // Checked before a tracking number is used. Installed mobile apps have this as an optional field
+    // and cannot be updated at once, so those are accepted and flagged "Arrival time missing" in admin.
+    const t2Arrival = isMumbaiT2Arrival(booking.fromCity, booking.pickupAddress, booking.serviceId)
+    if (t2Arrival && booking?.source !== 'mobile-app' && !hasArrivalTime(booking.flightDateTime)) {
+      return NextResponse.json({ error: T2_ARRIVAL_ERROR, field: 'flightArrivalTime' }, { status: 400 })
+    }
+
     const serviceLabel  = SERVICE_TYPES.find((s: { id: string; label: string }) => s.id === booking.serviceId)?.label ?? booking.serviceId ?? 'Standard Delivery'
     const fromCityLabel = COVERAGE_CITIES.find((c: { id: string; label: string }) => c.id === booking.fromCity)?.label ?? booking.fromCity ?? ''
     const toCityLabel   = COVERAGE_CITIES.find((c: { id: string; label: string }) => c.id === booking.toCity)?.label   ?? booking.toCity   ?? ''
@@ -217,7 +226,8 @@ export async function POST(req: Request) {
         // but previously never persisted — needed for the "Driver Details
         // Shared" 4-hours-before-arrival automation (see lib/driver-details.ts).
         // Sanitized — see sanitizeFlightDateTime's comment above.
-        flight_datetime: sanitizeFlightDateTime(booking.flightDateTime),
+        // T2 arrivals are stored with their real zone (IST) so MGAS screens and messages show the time entered.
+        flight_datetime: t2Arrival && hasArrivalTime(booking.flightDateTime) ? asIst(booking.flightDateTime) : sanitizeFlightDateTime(booking.flightDateTime),
         total_bags:     pricing?.totalBags     ?? booking.bags ?? 1,
         bag_details:    (() => {
           const base = booking.bagDetails ?? null

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { isMumbaiT2Arrival } from '@/lib/t2-arrival'
 import { requireAdminAuth } from '@/lib/admin-auth'
 
 // ── Source attachment ───────────────────────────────────────────────────
@@ -36,6 +37,18 @@ async function attachLeadSource<T extends { id: string }>(bookings: T[]): Promis
     if (row.booking_id) sourceByBookingId.set(row.booking_id, row.source ?? null)
   }
   return bookings.map(b => ({ ...b, source: sourceByBookingId.get(b.id) ?? null }))
+}
+
+// Mumbai T2 arrivals only: attach the existing MGAS record (read only, best effort).
+async function attachMgas<T extends { id: string }>(rows: T[]): Promise<T[]> {
+  const ids = rows.filter(r => {
+    const b = r as T & { from_city?: string | null; pickup_address?: string | null; service_type?: string | null }
+    return isMumbaiT2Arrival(b.from_city, b.pickup_address, b.service_type)
+  }).map(r => r.id)
+  if (!ids.length) return rows
+  const { data } = await supabaseAdmin.from('mgas_requests').select('booking_id, gen_status, wa_status, codes').in('booking_id', ids)
+  const map = new Map((data ?? []).map(m => [m.booking_id as string, m]))
+  return rows.map(r => (ids.includes(r.id) ? { ...r, mgas: map.get(r.id) ?? null } : r))
 }
 
 export async function GET(req: NextRequest) {
@@ -103,7 +116,7 @@ export async function GET(req: NextRequest) {
 
     // Attach the real acquisition source (see attachLeadSource below) so
     // this branch stays consistent with the main list.
-    const withSource = data ? (await attachLeadSource([data as { id: string }]))[0] : null
+    const withSource = data ? (await attachMgas(await attachLeadSource([data as { id: string }])))[0] : null
     return NextResponse.json({ booking: withSource, bookings: withSource ? [withSource] : [], total: withSource ? 1 : 0 })
   }
 
@@ -208,7 +221,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  const bookingsWithSource = await attachLeadSource(data ?? [])
+  const bookingsWithSource = await attachMgas(await attachLeadSource(data ?? []))
 
   return NextResponse.json({ bookings: bookingsWithSource, total: count, page, limit })
 }

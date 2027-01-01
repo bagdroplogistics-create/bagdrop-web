@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { asIst, hasArrivalTime, isMumbaiT2Arrival } from '@/lib/t2-arrival'
 import { requireAdmin } from '@/lib/admin-auth'
 import { SERVICE_TYPES, COVERAGE_CITIES, TIME_SLOTS, TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from '@/lib/constants'
 import { isValidPhoneForCountry, toE164 } from '@/lib/phone-format'
@@ -70,7 +71,9 @@ function flattenRawBookingPayload(raw: { booking?: Record<string, unknown>; pric
     delivery_date:  (booking.deliveryDate as string) ?? undefined,
     pickup_time:    timeSlotLabel || undefined,
     flight_number:  (booking.flightNumber as string) ?? undefined,
-    flight_datetime: sanitizeFlightDateTime(booking.flightDateTime) ?? undefined,
+    // Mumbai T2 arrivals are stored in IST, same as app/api/bookings/route.ts
+    flight_datetime: (isMumbaiT2Arrival(booking.fromCity as string, booking.pickupAddress as string, booking.serviceId as string) && hasArrivalTime(booking.flightDateTime as string)
+      ? asIst(booking.flightDateTime as string) : sanitizeFlightDateTime(booking.flightDateTime)) ?? undefined,
     total_bags:     totalBags,
     notes:          (booking.notes as string)?.trim() || undefined,
   }

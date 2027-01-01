@@ -3,12 +3,15 @@
 // progress tracker, alcohol warning, help. Payment / documents arrive in the next phases.
 import { useCallback, useEffect, useState } from 'react'
 import { supabaseBrowser } from '@/lib/supabase-browser'
+import { arrivalTimeLabel, isMumbaiT2Arrival } from '@/lib/t2-arrival'
+import { SITE } from '@/lib/constants'
 
 type Booking = {
   id: string; tracking_id: string; status: string; customer_name: string; service_label: string | null
   from_city: string | null; to_city: string | null; pickup_address: string | null; drop_address: string | null
   pickup_date: string | null; delivery_date: string | null; total_bags: number | null; created_at: string
   payment_status?: string | null
+  service_type?: string | null; flight_number?: string | null; flight_datetime?: string | null
 }
 type Doc = { status: string; id_type: string | null; rejection_reason: string | null; original_name: string | null; uploaded_at: string }
 type Quote = { quote_number: string | null; status: string; base_price: number; cgst: number; sgst: number; total_amount: number; valid_until: string | null; notes: string | null; expired: boolean }
@@ -205,6 +208,15 @@ export default function MyBookingPage() {
         <div style={{ marginTop: 8, lineHeight: 1.7, fontSize: 14 }}>
           {sel.service_label}<br />Route: {sel.from_city} → {sel.to_city}<br />
           Pickup: {sel.pickup_address ?? '—'} {sel.pickup_date ? `(${sel.pickup_date})` : ''}<br />
+          {isMumbaiT2Arrival(sel.from_city, sel.pickup_address, sel.service_type) && (
+            <>
+              Flight arrival at Mumbai T2: <b>{arrivalTimeLabel(sel.flight_datetime) ?? 'Not provided'}</b>{sel.flight_number ? ` (${sel.flight_number.trim().toUpperCase()})` : ''}{' · '}
+              <a style={{ color: '#c2410c', fontWeight: 600, textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer"
+                href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi! My flight arrival time has changed for Bagdrop booking ${sel.tracking_id}. The new arrival time is: `)}`}>
+                {sel.flight_datetime ? 'Time changed? Tell us' : 'Tell us your arrival time'}
+              </a><br />
+            </>
+          )}
           Delivery: {sel.drop_address ?? '—'} {sel.delivery_date ? `(${sel.delivery_date})` : ''}<br />
           Bags: {sel.total_bags ?? '—'} · Submitted: {new Date(sel.created_at).toLocaleDateString('en-IN')}
         </div>

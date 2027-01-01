@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
     .select(
       'id, tracking_id, status, customer_name, customer_email, customer_phone, ' +
       'service_type, service_label, from_city, to_city, pickup_address, drop_address, ' +
-      'pickup_date, delivery_date, time_slot, flight_number, notes, total_bags, bag_details, total_amount, ' +
+      'pickup_date, delivery_date, time_slot, flight_number, flight_datetime, notes, total_bags, bag_details, total_amount, ' +
       'currency, payment_status, payment_reference, status_history, created_at, updated_at'
     )
     .order('created_at', { ascending: false })

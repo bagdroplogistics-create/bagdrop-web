@@ -18,6 +18,8 @@ import ReviewPanel from '@/components/admin/ReviewPanel'
 import CancelBookingPanel from '@/components/admin/CancelBookingPanel'
 import CancelConfirmedBookingPanel from '@/components/admin/CancelConfirmedBookingPanel'
 import { resolveSource } from '@/lib/lead-source'
+import { T2ArrivalTime, isT2, mgasLabel, type MgasInfo } from '@/components/admin/T2ArrivalTime'
+import { arrivalTimeLabel, istParts } from '@/lib/t2-arrival'
 // 2026-08-24 fix: import from lib/booking-status.ts (zero imports, client-safe)
 // rather than lib/lifecycle-notifications.ts (which imports supabaseAdmin —
 // unsafe to bundle into a 'use client' file). Aliased because this file
@@ -40,6 +42,10 @@ interface Booking {
   pickup_date: string | null
   pickup_address: string | null
   drop_address: string | null
+  service_type?: string | null
+  flight_number?: string | null
+  flight_datetime?: string | null
+  mgas?: MgasInfo | null // attached by GET /api/admin/bookings for Mumbai T2 arrivals
   // Manual override for which calendar month this completed booking
   // reports under in Dashboard Analytics — see
   // COMPLETED_MONTH_OVERRIDE_MIGRATION.sql. Only meaningful once status
@@ -314,6 +320,7 @@ interface OpsBookingRow {
   pickup_date: string | null; delivery_date: string | null
   pickup_address: string | null; total_bags: number | null
   driver_name: string | null
+  service_type?: string | null; flight_datetime?: string | null
 }
 interface OpsData {
   upcoming_bookings: OpsBookingRow[]
@@ -472,6 +479,7 @@ interface EditForm {
   title: string; customer_name: string; customer_phone: string; customer_phone_country_iso2: string; customer_email: string
   total_bags: string; pickup_date: string; pickup_address: string
   drop_address: string; notes: string
+  arrival_time: string // HH:MM IST, Mumbai T2 arrivals only
 }
 
 function EditModal({ booking, adminKey, onSaved, onClose }: {
@@ -493,7 +501,9 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
     pickup_address: booking.pickup_address ?? '',
     drop_address:   booking.drop_address ?? '',
     notes:          booking.notes ?? '',
+    arrival_time:   istParts(booking.flight_datetime).time,
   })
+  const t2 = isT2({ ...booking, pickup_address: form.pickup_address })
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const isLocked = STATUS_CONFIG[booking.status]?.locked === true
@@ -535,6 +545,15 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
 
   function set(key: keyof EditForm, val: string) { setForm(f => ({ ...f, [key]: val })) }
 
+  // Mumbai T2 arrivals: send the flight arrival time only when it really changed.
+  function arrivalPatch(): { flight_datetime?: string } {
+    if (!t2 || !form.arrival_time) return {}
+    const saved = istParts(booking.flight_datetime)
+    const date = saved.date && saved.date !== booking.pickup_date?.slice(0, 10) ? saved.date : form.pickup_date
+    if (!date || (date === saved.date && form.arrival_time === saved.time)) return {}
+    return { flight_datetime: `${date}T${form.arrival_time}:00+05:30` }
+  }
+
   async function handleSave() {
     setSaving(true); setSaveError(null)
     try {
@@ -553,6 +572,7 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
           pickup_address: form.pickup_address.trim(),
           drop_address:   form.drop_address.trim(),
           notes:          form.notes.trim(),
+          ...arrivalPatch(),
         }),
       })
       const data = await res.json()
@@ -654,6 +674,15 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
                 onChange={e => set('pickup_date', e.target.value)}
                 className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400 disabled:bg-gray-50 disabled:text-gray-500" />
             </div>
+            {t2 && (
+              <div className="col-span-2 space-y-1 rounded-lg border border-sky-200 bg-sky-50 p-3">
+                <label htmlFor="edit-arrival-time" className="block text-xs font-semibold uppercase tracking-wide text-sky-900">Flight Arrival Time (Mumbai T2, IST)</label>
+                <input id="edit-arrival-time" type="time" value={form.arrival_time} disabled={isLocked}
+                  onChange={e => set('arrival_time', e.target.value)}
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400 disabled:bg-gray-50 disabled:text-gray-500" />
+                {!form.arrival_time && <p className="text-xs font-semibold text-red-700">Missing. Needed for the MGAS code, please ask the customer.</p>}
+              </div>
+            )}
             <div className="col-span-2 space-y-1">
               <label className="block text-xs font-semibold uppercase tracking-wide text-gray-500">Pickup Address</label>
               <input type="text" value={form.pickup_address} disabled={isLocked}
@@ -2016,7 +2045,7 @@ export default function AdminDashboard() {
                         <td className="whitespace-nowrap px-3 py-2 text-sm font-medium text-gray-900">{b.customer_name || '—'}</td>
                         <td className="whitespace-nowrap px-3 py-2 font-mono text-xs font-bold text-orange-600">{b.tracking_id}</td>
                         <td className="whitespace-nowrap px-3 py-2 text-sm text-gray-600">{b.service_label || '—'}</td>
-                        <td className="whitespace-nowrap px-3 py-2 text-sm text-gray-600">{formatDateOnly(b.pickup_date)}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-sm text-gray-600">{formatDateOnly(b.pickup_date)}<div><T2ArrivalTime b={b} /></div></td>
                         <td className="whitespace-nowrap px-3 py-2 text-sm text-gray-600">{formatDateOnly(b.delivery_date)}</td>
                         <td className="whitespace-nowrap px-3 py-2 text-sm text-gray-600">{b.from_city} &rarr; {b.to_city}</td>
                         <td className="whitespace-nowrap px-3 py-2"><StatusBadge status={b.status} /></td>
@@ -2281,7 +2310,7 @@ export default function AdminDashboard() {
                           })()}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600">{b.service_label}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{formatDateOnly(b.pickup_date)}</td>
+                        <td className="px-4 py-3 text-sm text-gray-600">{formatDateOnly(b.pickup_date)}<div><T2ArrivalTime b={b} /></div></td>
                         <td className="px-4 py-3 text-sm font-semibold text-gray-900">{b.total_bags}</td>
                         <td className="px-4 py-3"><StatusBadge status={b.status} /></td>
                       </tr>
@@ -2296,6 +2325,19 @@ export default function AdminDashboard() {
                                 <DetailRow icon={<Mail className="h-3.5 w-3.5 text-orange-500" />}        label="Email"      val={b.customer_email || 'Not provided'} />
                                 <DetailRow icon={<Clock className="h-3.5 w-3.5 text-orange-500" />}       label="Time Slot"  val={b.time_slot || 'Not specified'} />
                                 <DetailRow icon={<Hash className="h-3.5 w-3.5 text-orange-500" />}        label="Booking ID" val={b.id.slice(0, 8) + '...'} />
+                                {isT2(b) && (
+                                  <>
+                                    <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2">
+                                      <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-900">Flight arrival, Mumbai T2</p>
+                                      {arrivalTimeLabel(b.flight_datetime)
+                                        ? <p className="text-base font-bold text-sky-950">{arrivalTimeLabel(b.flight_datetime)}</p>
+                                        : <p className="text-sm font-bold text-red-700">Arrival time missing</p>}
+                                      <p className="text-xs text-sky-900">{formatDateOnly(istParts(b.flight_datetime).date || b.pickup_date)}</p>
+                                    </div>
+                                    <DetailRow icon={<Hash className="h-3.5 w-3.5 text-orange-500" />} label="Flight number" val={b.flight_number?.trim().toUpperCase() || 'Not provided'} />
+                                    <DetailRow icon={<Hash className="h-3.5 w-3.5 text-orange-500" />} label="MGAS code" val={mgasLabel(b.mgas)} />
+                                  </>
+                                )}
                                 {b.pickup_address && <DetailRow icon={<MapPin className="h-3.5 w-3.5 text-orange-500" />}   label="Pickup"   val={b.pickup_address} />}
                                 {b.drop_address   && <DetailRow icon={<MapPin className="h-3.5 w-3.5 text-orange-500" />}   label="Drop"     val={b.drop_address} />}
                                 {b.notes          && <DetailRow icon={<Calendar className="h-3.5 w-3.5 text-orange-500" />} label="Notes"    val={b.notes} />}

@@ -5,10 +5,11 @@
 // or opened as a WhatsApp Web draft for staff (international numbers).
 // The indemnity bond is shown for information only and never blocks a code.
 
+import { T2ArrivalTime, isT2 } from '@/components/admin/T2ArrivalTime'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, RefreshCw, AlertTriangle, Send, CheckCircle2, Plane, Luggage } from 'lucide-react'
 
-interface Booking { id?: string; tracking_id: string; title: string | null; customer_name: string | null; customer_phone: string | null; status: string; pickup_address: string | null; pickup_date: string | null; flight_number: string | null; flight_datetime: string | null; total_bags: number | null }
+interface Booking { id?: string; from_city?: string | null; service_type?: string | null; tracking_id: string; title: string | null; customer_name: string | null; customer_phone: string | null; status: string; pickup_address: string | null; pickup_date: string | null; flight_number: string | null; flight_datetime: string | null; total_bags: number | null }
 interface Req {
   id: string; booking_id: string; confirmed_at: string | null; generate_at: string | null; gen_status: string; generated_at: string | null
   codes: string[]; wa_status: string; wa_method: string | null; wa_sent_at: string | null; wa_error: string | null; wa_attempts: number
@@ -174,7 +175,8 @@ export default function MgasPage() {
               <div className="text-xs text-slate-500">{b.customer_phone}</div>
             </div>
             <div className="text-xs text-slate-700 min-w-[170px]">
-              <div>Arrival <b>{istDate(b.pickup_date)}</b>{flightTime(b.flight_datetime) ? ` · ${flightTime(b.flight_datetime)}` : ''}</div>
+              <div>Arrival <b>{istDate(b.pickup_date)}</b>{!isT2(b) && flightTime(b.flight_datetime) ? ` · ${flightTime(b.flight_datetime)}` : ''}</div>
+              <div className="mb-1"><T2ArrivalTime b={b} /></div>
               <div>Flight {b.flight_number ? <b>{b.flight_number.trim()}</b> : <b className="text-amber-700">Not provided</b>} · Bags <b>{b.total_bags ?? '—'}</b></div>
             </div>
             <div className="flex-1 min-w-[200px]">
@@ -292,7 +294,7 @@ export default function MgasPage() {
                   <div className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full mt-2 ${statusOf(r).cls}`}>{statusOf(r).label}</div>
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2.5">
                     {[
-                      ['Arrival', `${istDate(b?.pickup_date ?? null)}${flightTime(b?.flight_datetime ?? null) ? ' · ' + flightTime(b?.flight_datetime ?? null) : ''}`],
+                      ['Arrival', <span key="a">{istDate(b?.pickup_date ?? null)}<br /><T2ArrivalTime b={{ from_city: 'Mumbai T2', flight_datetime: b?.flight_datetime }} /></span>],
                       ['Flight', b?.flight_number ? b.flight_number.trim() : null],
                       ['Bags', String(b?.total_bags ?? '—')],
                       ['Terminal', 'Mumbai T2'],

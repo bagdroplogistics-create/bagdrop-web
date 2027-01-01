@@ -27,6 +27,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { T2ArrivalTime } from '@/components/admin/T2ArrivalTime'
 import Link from 'next/link'
 import {
   AlertTriangle, RefreshCw, Loader2, Calendar, Link2, Unlink,
@@ -48,6 +49,7 @@ interface BookingLike {
   payment_status: string | null
   driver_name: string | null; driver_phone: string | null
   notes: string | null; pickup_instructions: string | null
+  flight_number?: string | null; flight_datetime?: string | null
   created_at: string
 }
 interface OverdueBooking extends BookingLike {
@@ -361,7 +363,7 @@ export default function OperationsCenterPage() {
                           <td className="px-4 py-3 font-mono text-xs text-red-600">{b.tracking_id}</td>
                           <td className="px-4 py-3 text-xs text-gray-600">{b.from_city ?? '—'} → {b.to_city ?? '—'}</td>
                           <td className="px-4 py-3"><span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">{statusLabel(b.status)}</span></td>
-                          <td className="px-4 py-3 text-xs text-gray-600">{fmtDate(b.pickup_date)}</td>
+                          <td className="px-4 py-3 text-xs text-gray-600">{fmtDate(b.pickup_date)}<div><T2ArrivalTime b={b} /></div></td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-1">
                               {b.overdue_reasons.map(r => (
@@ -573,7 +575,7 @@ export default function OperationsCenterPage() {
                           <td className="px-4 py-3 font-mono text-xs text-orange-600">{b.tracking_id}</td>
                           <td className="px-4 py-3 text-xs text-gray-600">{b.service_label ?? b.service_type ?? '—'}</td>
                           <td className="px-4 py-3 text-xs text-gray-600">
-                            {fmtDate(b.pickup_date)}
+                            {fmtDate(b.pickup_date)}<div><T2ArrivalTime b={b} /></div>
                             {b.time_slot && <div className="text-[11px] text-gray-400">{b.time_slot}</div>}
                           </td>
                           <td className="px-4 py-3 text-xs text-gray-600" title={b.pickup_address ?? undefined}>{truncate(b.pickup_address)}</td>
