@@ -205,7 +205,7 @@ export default function MgasPage() {
   )
 
   return (
-    <div className="p-4 md:p-6 max-w-6xl">
+    <div className="p-4 md:p-6 w-full">
       {/* Travel-themed hero: navy sky with an orange flight path */}
       <div className="relative overflow-hidden rounded-2xl mb-4 text-white bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-5 py-4">
         <div className="absolute -right-6 -top-6 w-40 h-40 rounded-full bg-orange-500/20" />
@@ -307,7 +307,7 @@ export default function MgasPage() {
                       </div>
                     ))}
                   </div>
-                  {r.review_reason && <div className="text-xs text-amber-700 mt-2">Review: {r.review_reason}</div>}
+                  {r.review_reason && r.gen_status !== 'generated' && <div className="text-xs text-amber-700 mt-2">Review: {r.review_reason}</div>}
                   {(r.wa_error || r.sheet_error || r.last_error) && <div className="text-xs text-red-600 mt-2">{[r.last_error, r.wa_error && `WhatsApp: ${r.wa_error}`, r.sheet_error && `Sheet: ${r.sheet_error}`].filter(Boolean).join(' · ')}</div>}
                   {r.gen_status === 'scheduled' && (!b?.flight_number || !b?.flight_datetime) && <div className="text-xs text-amber-700 mt-2">Flight / arrival time missing — the message will say &quot;Not provided&quot;. Please ask the customer.</div>}
                 </div>
