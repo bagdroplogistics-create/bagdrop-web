@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ArrowLeftRight, Minus, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCaseById } from '@/lib/use-cases'
+import { T2_ARRIVAL_HELP, T2_ARRIVAL_LABEL, flightFixups, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import {
   FLOW_CITIES, FLOW_AIRPORTS, FLOW_SLOTS, MODE_COPY, MIN_PIECES, slotLabel, zoneForCityId,
 } from '@/lib/flow-pricing'
@@ -206,8 +207,15 @@ export function FlowWhen({ state, onChange }: { state: BookingState; onChange: (
             <input className="input-base" placeholder={copy.refPlaceholder} autoCapitalize="characters" value={state.travelReference ?? ''} onChange={e => setRef(e.target.value)} />
           </Field>
         )}
+        {isT2ArrivalForm(state) && (
+          <Field label={`${T2_ARRIVAL_LABEL} *`}>
+            <input type="time" className="input-base" required value={(state.flightDateTime ?? '').slice(11, 16)} disabled={!state.date}
+              onChange={e => onChange({ flightDateTime: e.target.value ? `${state.date}T${e.target.value}` : '' })} />
+            <small className="mt-1 block text-xs text-text-muted">{T2_ARRIVAL_HELP}</small>
+          </Field>
+        )}
         <Field label="Travel date">
-          <input type="date" className="input-base" min={tomorrow} value={state.date} onChange={e => onChange({ date: e.target.value })} />
+          <input type="date" className="input-base" min={tomorrow} value={state.date} onChange={e => onChange({ date: e.target.value, ...flightFixups(state, { ...state, date: e.target.value }) })} />
         </Field>
       </div>
       <div className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900"><b>{copy.check}</b> · {copy.checkBody}</div>
@@ -238,7 +246,7 @@ export function FlowWhen({ state, onChange }: { state: BookingState; onChange: (
 }
 
 export function whenValid(state: BookingState): boolean {
-  return !!state.date && !!state.flowSlot
+  return !!state.date && !!state.flowSlot && !t2ArrivalTimeMissing(state)
 }
 
 // ───────────────────────── BAGS ─────────────────────────

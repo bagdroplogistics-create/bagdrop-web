@@ -578,6 +578,11 @@ export async function PATCH(
     }
   }
 
+  // Flight arrival time changes are kept in the existing MGAS history table (old value, new value, who).
+  const flightBefore = updates.flight_datetime !== undefined
+    ? (await supabaseAdmin.from('bookings').select('flight_datetime').eq('id', id).maybeSingle()).data
+    : null
+
   const { data, error } = await supabaseAdmin
     .from('bookings')
     .update(updates)
@@ -586,6 +591,14 @@ export async function PATCH(
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  if (flightBefore && data && flightBefore.flight_datetime !== data.flight_datetime) {
+    const { error: auditErr } = await supabaseAdmin.from('mgas_audit').insert({
+      booking_id: id, action: 'flight_arrival_changed', actor: role ?? 'admin',
+      detail: { from: flightBefore.flight_datetime, to: data.flight_datetime },
+    })
+    if (auditErr) console.error('[booking patch] flight arrival audit failed:', auditErr.message)
+  }
 
   // BagDrop Operational Baggage Tag System (Phase 1) — "Only generate
   // baggage tags after a booking is confirmed." Individual bookings have

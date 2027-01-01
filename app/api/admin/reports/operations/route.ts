@@ -115,7 +115,7 @@ function addDaysIST(base: Date, days: number): string {
   return dateOnly(new Date(base.getTime() + days * 24 * 60 * 60 * 1000))
 }
 
-const BOOKING_SELECT = 'id, tracking_id, status, status_history, title, customer_name, customer_phone, customer_email, service_type, service_label, from_city, to_city, pickup_address, drop_address, pickup_date, delivery_date, time_slot, total_bags, total_amount, payment_status, driver_name, driver_phone, driver_details_sent_at, notes, pickup_instructions, created_at, updated_at'
+const BOOKING_SELECT = 'id, tracking_id, status, status_history, title, customer_name, customer_phone, customer_email, service_type, service_label, from_city, to_city, pickup_address, drop_address, pickup_date, delivery_date, time_slot, flight_number, flight_datetime, total_bags, total_amount, payment_status, driver_name, driver_phone, driver_details_sent_at, notes, pickup_instructions, created_at, updated_at'
 
 // Operations Center scope, per founder spec (2026-08-22): "confirmed and
 // upcoming" only. Derived from STATUS_ORDER (lib/lifecycle-notifications.ts)

@@ -11,6 +11,7 @@ import { StepReview }       from './step-review'
 import { BookingOtpModal }  from './booking-otp-modal'
 import { INITIAL_BOOKING_STATE } from '@/lib/booking-types'
 import { calculatePrice } from '@/lib/pricing'
+import { flightFixups } from '@/lib/t2-arrival'
 import type { BookingState } from '@/lib/booking-types' // still needed for reducer type
 
 type Action =
@@ -24,7 +25,10 @@ const INITIAL: EngineState = { step: 1, booking: INITIAL_BOOKING_STATE }
 
 function reducer(state: EngineState, action: Action): EngineState {
   switch (action.type) {
-    case 'PATCH':      return { ...state, booking: { ...state.booking, ...action.payload } }
+    case 'PATCH': {
+      const booking = { ...state.booking, ...action.payload }
+      return { ...state, booking: { ...booking, ...flightFixups(state.booking, booking) } }
+    }
     case 'NEXT_STEP':  return { ...state, step: Math.min(state.step + 1, 4) }
     case 'PREV_STEP':  return { ...state, step: Math.max(state.step - 1, 1) }
     case 'RESET':      return INITIAL
@@ -125,7 +129,7 @@ export function LegacyBookingEngine() {
             <StepBags key="step-bags" state={booking} onChange={patch} onNext={next} onBack={back} />
           )}
           {step === 3 && (
-            <StepSchedule key="step-schedule" state={booking} onChange={patch} onNext={next} onBack={back} showDeliveryTimeline />
+            <StepSchedule key="step-schedule" state={booking} onChange={patch} onNext={next} onBack={back} showDeliveryTimeline requireT2ArrivalTime />
           )}
           {step === 4 && (
             <StepReview
