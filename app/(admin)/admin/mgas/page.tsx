@@ -7,6 +7,7 @@
 
 import { T2ArrivalTime, isT2 } from '@/components/admin/T2ArrivalTime'
 import { arrivalDateIst } from '@/lib/mgas-confirm-core'
+import { arrivalTimeLabel, istParts } from '@/lib/t2-arrival'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, RefreshCw, AlertTriangle, Send, CheckCircle2, Plane, Luggage } from 'lucide-react'
 
@@ -45,12 +46,23 @@ function remaining(to: string | null, now: number) {
 const BOND_LABEL = (b: Req['bond']) => !b ? 'Bond not started' : b.status === 'approved' ? 'Bond verified' : b.status === 'rejected' ? 'Bond rejected' : b.status === 'resubmission_requested' ? 'Replacement required' : b.signed ? 'Bond received – not verified' : 'Bond pending'
 const BOND_STYLE = (b: Req['bond']) => b?.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : (b?.status === 'rejected' || b?.status === 'resubmission_requested') ? 'bg-red-100 text-red-800' : b?.signed ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
 
-function ArrivalInput({ busy, onSave }: { busy: boolean; onSave: (time: string) => void }) {
-  const [t, setT] = useState('')
+// Add or correct the flight arrival. The 12-hour reading beside the box makes an AM/PM slip visible before saving.
+function ArrivalInput({ b, busy, onSave }: { b: Booking; busy: boolean; onSave: (date: string, time: string) => void }) {
+  const saved = istParts(b.flight_datetime)
+  const [open, setOpen] = useState(!saved.time)
+  const [date, setDate] = useState(saved.date || b.pickup_date || '')
+  const [time, setTime] = useState(saved.time)
+  // After a save or refresh, go back to what is stored.
+  useEffect(() => { const s = istParts(b.flight_datetime); setDate(s.date || b.pickup_date || ''); setTime(s.time); setOpen(!s.time) }, [b.flight_datetime, b.pickup_date])
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="ml-1.5 text-xs font-medium text-sky-800 underline">Edit</button>
+  const reads = time ? arrivalTimeLabel(`2027-01-01T${time}:00+05:30`) : null
   return (
-    <span className="mt-1 flex items-center gap-1.5">
-      <input type="time" aria-label="Flight arrival time (IST)" value={t} onChange={e => setT(e.target.value)} className="rounded border px-1.5 py-1 text-xs" />
-      <button type="button" disabled={!t || busy} onClick={() => onSave(t)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40">Save</button>
+    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+      <input type="date" aria-label="Flight arrival date" value={date} onChange={e => setDate(e.target.value)} className="rounded border px-1.5 py-1 text-xs" />
+      <input type="time" aria-label="Flight arrival time (IST)" value={time} onChange={e => setTime(e.target.value)} className="rounded border px-1.5 py-1 text-xs" />
+      {reads && <b className={`rounded px-1.5 py-0.5 text-xs ${reads.endsWith('AM') ? 'bg-indigo-100 text-indigo-900' : 'bg-amber-100 text-amber-900'}`}>{reads}</b>}
+      <button type="button" disabled={!date || !time || busy} onClick={() => onSave(date, time)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40">Save</button>
+      {saved.time && <button type="button" onClick={() => { setDate(saved.date); setTime(saved.time); setOpen(false) }} className="text-xs text-slate-500 underline">Cancel</button>}
     </span>
   )
 }
@@ -139,8 +151,7 @@ export default function MgasPage() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
 
   // Saves on the booking itself, exactly like the arrival time field in Dashboard & Bookings.
-  async function saveArrival(bookingId: string, date: string | null, time: string) {
-    if (!date || !time) { setMsg('Arrival date is missing on this booking. Please set the pickup date first.'); return }
+  async function saveArrival(bookingId: string, date: string, time: string) {
     setBusy(bookingId); setMsg(null)
     const r = await fetch(`/api/admin/bookings/${bookingId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ flight_datetime: `${date}T${time}:00+05:30` }) })
     const d = await r.json().catch(() => ({}))
@@ -231,7 +242,7 @@ export default function MgasPage() {
             </div>
             <div className="text-xs text-slate-700 min-w-[170px]">
               <div>Arrival <b>{istDate(arrivalDateIst(b))}</b>{!isT2(b) && flightTime(b.flight_datetime) ? ` · ${flightTime(b.flight_datetime)}` : ''}</div>
-              <div className="mb-1"><T2ArrivalTime b={b} />{isT2(b) && !b.flight_datetime && <ArrivalInput busy={busy === b.id} onSave={t => saveArrival(b.id, arrivalDateIst(b), t)} />}</div>
+              <div className="mb-1"><T2ArrivalTime b={b} />{isT2(b) && <ArrivalInput b={b} busy={busy === b.id} onSave={(d, t) => saveArrival(b.id, d, t)} />}</div>
               <div>Flight {b.flight_number ? <b>{b.flight_number.trim()}</b> : <b className="text-amber-700">Not provided</b>} · Bags <b>{b.total_bags ?? '—'}</b></div>
             </div>
             <div className="flex-1 min-w-[200px]">
@@ -353,7 +364,7 @@ export default function MgasPage() {
                   <div className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full mt-2 ${statusOf(r).cls}`}>{statusOf(r).label}</div>
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2.5">
                     {[
-                      ['Arrival', <span key="a">{istDate(b ? arrivalDateIst(b) : null)}<br /><T2ArrivalTime b={{ from_city: 'Mumbai T2', flight_datetime: b?.flight_datetime }} />{b && !b.flight_datetime && <ArrivalInput busy={busy === r.booking_id} onSave={t => saveArrival(r.booking_id, arrivalDateIst(b), t)} />}</span>],
+                      ['Arrival', <span key="a">{istDate(b ? arrivalDateIst(b) : null)}<br /><T2ArrivalTime b={{ from_city: 'Mumbai T2', flight_datetime: b?.flight_datetime }} />{b && <ArrivalInput b={b} busy={busy === r.booking_id} onSave={(d, t) => saveArrival(r.booking_id, d, t)} />}</span>],
                       ['Flight', b?.flight_number ? b.flight_number.trim() : null],
                       ['Bags', String(b?.total_bags ?? '—')],
                       ['Terminal', 'Mumbai T2'],

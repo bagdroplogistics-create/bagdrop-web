@@ -301,10 +301,11 @@ function ItemSearchLocal({ value, onTextChange, onSelect }: {
 }
 
 // ── DateTimeSelect ─────────────────────────────────────────────────────
-function DateTimeSelect({ label, dateValue, timeValue, onDateChange, onTimeChange, required, readOnly }: {
+function DateTimeSelect({ label, dateValue, timeValue, onDateChange, onTimeChange, required, readOnly, exactTime }: {
   label: string; dateValue: string; timeValue: string
   onDateChange: (v: string) => void; onTimeChange: (v: string) => void
   required?: boolean; readOnly?: boolean
+  exactTime?: boolean // any minute, for flights; pickups stay on the half-hour list
 }) {
   return (
     <div>
@@ -313,13 +314,13 @@ function DateTimeSelect({ label, dateValue, timeValue, onDateChange, onTimeChang
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px' }}>
         <input type="date" value={dateValue} onChange={e => onDateChange(e.target.value)}
           readOnly={readOnly} className={readOnly ? inpRO : inp} />
-        <select value={timeValue} onChange={e => onTimeChange(e.target.value)}
+        {exactTime ? <input type="time" aria-label={`${label} time`} value={timeValue} onChange={e => onTimeChange(e.target.value)} readOnly={readOnly} style={{ width: '128px' }} className={readOnly ? inpRO : inp} /> : <select value={timeValue} onChange={e => onTimeChange(e.target.value)}
           disabled={readOnly}
           style={{ width: '128px' }}
           className={readOnly ? inpRO : inp}>
           <option value="">-- Time --</option>
           {TIME_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
+        </select>}
       </div>
     </div>
   )
@@ -627,7 +628,7 @@ function QuotePageInner() {
       setDeliveryDate(toLocalDate(d.delivery_date))
       if (d.flight_time) {
         const ft = d.flight_time.includes('T') ? d.flight_time : d.flight_time.replace(' ', 'T')
-        setFlightDate(ft.slice(0, 10)); setFlightTime(toLocalTime(d.flight_time))
+        setFlightDate(ft.slice(0, 10)); setFlightTime(ft.slice(11, 16)) // exact, never rounded: MGAS needs the real arrival time
       }
       setPickupAddr(d.pickup_address ?? '')
       setDropAddr(d.drop_address ?? '')
@@ -2019,7 +2020,7 @@ function QuotePageInner() {
             </div>
             {/* Row 3: INTL Flight Date+Time (full left) / Flight Number + PNR (right) */}
             <div className="grid grid-cols-2 gap-3">
-              <DateTimeSelect label="INTL Flight Time (Arr/Dep)" dateValue={flightDate} timeValue={flightTime} onDateChange={setFlightDate} onTimeChange={setFlightTime} />
+              <DateTimeSelect exactTime label="INTL Flight Time (Arr/Dep)" dateValue={flightDate} timeValue={flightTime} onDateChange={setFlightDate} onTimeChange={setFlightTime} />
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={lbl}>Flight Number</label>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { istParts, isMumbaiT2Arrival } from '@/lib/t2-arrival'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getAdminRole, requireAdminAuth } from '@/lib/admin-auth'
 import { confirmationGate } from '@/lib/confirmation-gate'
@@ -598,6 +599,12 @@ export async function PATCH(
       detail: { from: flightBefore.flight_datetime, to: data.flight_datetime },
     })
     if (auditErr) console.error('[booking patch] flight arrival audit failed:', auditErr.message)
+    // Keep the quotation's flight time the same (it stores Indian wall-clock time), so the two never disagree.
+    const at = istParts(data.flight_datetime)
+    if (at.time && isMumbaiT2Arrival(data.from_city, data.pickup_address, data.service_type)) {
+      const { error: lErr } = await supabaseAdmin.from('leads').update({ flight_time: `${at.date}T${at.time}:00` }).eq('booking_id', id)
+      if (lErr) console.error('[booking patch] quotation flight time sync failed:', lErr.message)
+    }
   }
 
   // BagDrop Operational Baggage Tag System (Phase 1) — "Only generate

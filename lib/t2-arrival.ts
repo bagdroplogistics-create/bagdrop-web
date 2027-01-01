@@ -83,8 +83,7 @@ export function asIst(flightDateTime: string): string {
 /**
  * Flight time typed in a quotation → what to store on its booking (Mumbai T2 arrivals only), or null for "leave it".
  * `typed` and `before` are leads.flight_time: Indian wall-clock time, labelled UTC by the database.
- * The quotation only offers half-hour times, so an exact time already on the booking is replaced only
- * when staff really changed the quotation's time.
+ * A time already on the booking is replaced only when staff really changed the quotation's time.
  */
 export function quoteFlightForBooking(typed: string | null | undefined, before: string | null | undefined,
   booking: { from_city?: string | null; pickup_address?: string | null; service_type?: string | null; flight_datetime?: string | null }): string | null {
