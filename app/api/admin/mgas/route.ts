@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       .gte('pickup_date', '2027-01-01').in('status', MGAS_CONFIRMED_STATUSES).order('pickup_date', { ascending: false }).order('created_at', { ascending: false }).limit(500) // latest arrival date first
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     const ids = (bks ?? []).map(b => b.id as string)
-    const { data: reqs } = ids.length ? await supabaseAdmin.from('mgas_requests').select('id, booking_id, gen_status, codes, wa_status, wa_method, eligibility_note, review_approved_at').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
+    const { data: reqs } = ids.length ? await supabaseAdmin.from('mgas_requests').select('id, booking_id, gen_status, generate_at, codes, wa_status, wa_method, eligibility_note, review_approved_at').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
     const { data: bonds } = ids.length ? await supabaseAdmin.from('indemnity_bonds').select('booking_id, document_status, signed_at').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
     const rmap = new Map((reqs ?? []).map(r => [r.booking_id as string, r as Record<string, unknown>]))
     const bondMap = new Map((bonds ?? []).map(b => [b.booking_id as string, b as Record<string, unknown>]))
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
         booking: b, international: isInternationalNumber(b.customer_phone as string),
         confirmed: isConfirmedStatus(b.status as string),
         listing: mgasListing({ ...b, status_history } as unknown as MgasBooking, gl?.value as string | undefined, !!r?.review_approved_at),
-        req: r ? { id: r.id, gen_status: r.gen_status, codes: (r.codes as string[]) ?? [], wa_status: r.wa_status, wa_method: r.wa_method, marked: String(r.eligibility_note ?? '').startsWith('Marked already sent') } : null,
+        req: r ? { id: r.id, gen_status: r.gen_status, generate_at: r.generate_at, codes: (r.codes as string[]) ?? [], wa_status: r.wa_status, wa_method: r.wa_method, marked: String(r.eligibility_note ?? '').startsWith('Marked already sent') } : null,
         sheetCodes: sheetMap.get(key(b.tracking_id as string)) ?? [],
         bond: bond ? { status: bond.document_status, signed: !!bond.signed_at, source: null } : null,
       }

@@ -80,6 +80,20 @@ export function asIst(flightDateTime: string): string {
   return /(z|[+-]\d{2}:?\d{2})$/i.test(v.slice(10)) ? v : `${v.slice(0, 16)}:00+05:30`
 }
 
+/**
+ * Flight time typed in a quotation → what to store on its booking (Mumbai T2 arrivals only), or null for "leave it".
+ * `typed` and `before` are leads.flight_time: Indian wall-clock time, labelled UTC by the database.
+ * The quotation only offers half-hour times, so an exact time already on the booking is replaced only
+ * when staff really changed the quotation's time.
+ */
+export function quoteFlightForBooking(typed: string | null | undefined, before: string | null | undefined,
+  booking: { from_city?: string | null; pickup_address?: string | null; service_type?: string | null; flight_datetime?: string | null }): string | null {
+  const wall = (v: string | null | undefined) => (v ?? '').slice(0, 16).replace(' ', 'T')
+  if (!hasArrivalTime(typed) || !isMumbaiT2Arrival(booking.from_city, booking.pickup_address, booking.service_type)) return null
+  if (booking.flight_datetime && wall(typed) === wall(before)) return null
+  return asIst(wall(typed))
+}
+
 /** Saved timestamp → "6:05 PM" in IST, or null when missing. */
 export function arrivalTimeLabel(saved: string | null | undefined): string | null {
   if (!saved || Number.isNaN(Date.parse(saved))) return null

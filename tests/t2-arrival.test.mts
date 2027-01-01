@@ -57,3 +57,16 @@ test('time is saved and shown as Indian time', () => {
   assert.equal(arrivalTimeLabel(null), null)
   assert.equal(hasArrivalTime('2027-01-20T00:30'), true)
 })
+
+{
+  const { quoteFlightForBooking: q } = await import('../lib/t2-arrival.ts')
+  const t2 = { from_city: 'Mumbai Airport (T2)', pickup_address: '', service_type: 'airport-to-doorstep', flight_datetime: null as string | null }
+  const eq = (a: unknown, b: unknown) => { if (a !== b) throw new Error(`${a} !== ${b}`) }
+  eq(q('2027-01-02 04:00', null, t2), '2027-01-02T04:00:00+05:30')
+  eq(q('2027-01-02 04:00', '2027-01-02T04:00:00+00:00', t2), '2027-01-02T04:00:00+05:30')      // saved earlier, booking still empty
+  eq(q('2027-01-02 04:00', '2027-01-02T04:00:00+00:00', { ...t2, flight_datetime: '2027-01-01T22:35:00+00:00' }), null) // exact time kept
+  eq(q('2027-01-02 05:00', '2027-01-02T04:00:00+00:00', { ...t2, flight_datetime: '2027-01-01T22:35:00+00:00' }), '2027-01-02T05:00:00+05:30')
+  eq(q('2027-01-02', null, t2), null)
+  eq(q('2027-01-02 04:00', null, { ...t2, service_type: 'doorstep-to-airport' }), null)
+  console.log('quotation flight time -> booking: ok')
+}

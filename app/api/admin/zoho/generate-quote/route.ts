@@ -54,6 +54,7 @@ import { findRouteMatch }            from '@/lib/city-normalize'
 import { getSetting }                from '@/lib/booking-session'
 import { nextTrackingId, nextQuoteNumber } from '@/lib/number-series'
 import { recomputeBookingPaymentStatus }   from '@/lib/payment-status'
+import { quoteFlightForBooking }           from '@/lib/t2-arrival'
 
 const GST_PCT = 5   // 5% total GST (2.5% CGST + 2.5% SGST)
 
@@ -694,6 +695,15 @@ export async function POST(req: NextRequest) {
     }
     if (!canUpdateStatus) {
       console.log(`[generate-quote] Preserved booking status '${currentStatus}' — not downgraded to quote_created`)
+    }
+  }
+  // Mumbai T2 arrivals: copy the flight arrival time to the booking too (the MGAS code needs it there).
+  if (bookingId && flightDtOverride) {
+    const { data: bk } = await supabaseAdmin.from('bookings').select('from_city, pickup_address, service_type, flight_datetime').eq('id', bookingId).maybeSingle()
+    const ft = bk && quoteFlightForBooking(flightDtOverride, lead.flight_time, bk)
+    if (ft) {
+      const { error: ftErr } = await supabaseAdmin.from('bookings').update({ flight_datetime: ft }).eq('id', bookingId)
+      if (ftErr) console.warn('[generate-quote] flight time sync non-fatal:', ftErr.message)
     }
   }
   // Recompute payment_status now that billing_type/total_amount are set —

@@ -6,6 +6,7 @@ import { TITLE_OPTIONS } from '@/lib/constants'
 import { STATUS_ORDER } from '@/lib/lifecycle-notifications'
 import { recomputeBookingPaymentStatus } from '@/lib/payment-status'
 import { generateEstimateForLead } from '@/lib/estimate-quote'
+import { quoteFlightForBooking } from '@/lib/t2-arrival'
 
 // Statuses at/after 'accepted' in STATUS_ORDER — i.e. the customer has
 // acted on the quote (accepted, paid, or further along). 'cancelled' and
@@ -224,6 +225,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
   }
 
+  const flightTimeBefore = updates.flight_time
+    ? (await supabaseAdmin.from('leads').select('flight_time').eq('id', id).maybeSingle()).data?.flight_time as string | null | undefined
+    : null
+
   // ── Update lead record ────────────────────────────────────────────
   const { data: lead, error: leadErr } = await supabaseAdmin
     .from('leads')
@@ -276,6 +281,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if ('bags_count' in updates)     bookingUpdates.total_bags     = lead.bags_count
     if ('notes' in updates)          bookingUpdates.notes          = lead.notes
     if ('flight_number' in updates)  bookingUpdates.flight_number  = lead.flight_number
+    // Mumbai T2 arrivals: the MGAS code needs the flight arrival time, which lives on the booking.
+    if (updates.flight_time) {
+      const { data: bk } = await supabaseAdmin.from('bookings').select('from_city, pickup_address, service_type, flight_datetime').eq('id', lead.booking_id).maybeSingle()
+      const ft = bk && quoteFlightForBooking(updates.flight_time as string, flightTimeBefore, { ...bk, ...bookingUpdates })
+      if (ft) bookingUpdates.flight_datetime = ft
+    }
     // Keep the linked booking's total in sync when a quote is edited (incl. custom/manual routes)
     if ('quote_total' in updates)    bookingUpdates.total_amount   = lead.quote_total
     // FOC (Free of Charge) — Founder spec 2026-09-08: keep the booking's

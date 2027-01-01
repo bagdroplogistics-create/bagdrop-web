@@ -24,7 +24,7 @@ interface JanRow {
   booking: Booking & { id: string }; international: boolean; sheetCodes: string[]; bond: Req['bond']
   confirmed: boolean
   listing: { needsCode: boolean; confirmedAt: string | null; joinsQueue: boolean; reason: string }
-  req: { id: string; gen_status: string; codes: string[]; wa_status: string; wa_method: string | null; marked: boolean } | null
+  req: { id: string; gen_status: string; generate_at: string | null; codes: string[]; wa_status: string; wa_method: string | null; marked: boolean } | null
 }
 interface Cfg { autogen: boolean; next: string; max: string; left: number | null; goLive: string; template: string; sheetUrl: string }
 
@@ -99,14 +99,14 @@ export default function MgasPage() {
     const t = setTimeout(() => findAll(q.trim()).then(x => { if (live) setFound(x) }), 400)
     return () => { live = false; clearTimeout(t) }
   }, [q, findAll])
-  async function janAct(action: string, j: JanRow, extra: Record<string, unknown> = {}) {
+  async function janAct(action: string, j: Pick<JanRow, 'booking'>, extra: Record<string, unknown> = {}) {
     setBusy(j.booking.id); setMsg(null)
     const r = await fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action, booking_id: j.booking.id, ...extra }) })
     const d = await r.json().catch(() => ({}))
     setMsg(r.ok ? 'Done' : (d.error ?? 'Failed')); setBusy(null); loadJan(); load()
     if (searching) findAll(q.trim()).then(setFound)
   }
-  function createNow(j: JanRow) {
+  function createNow(j: Pick<JanRow, 'booking' | 'international'>) {
     if (window.confirm(`Create the MGAS code for ${j.booking.tracking_id} now?\n${j.international ? 'A WhatsApp draft will be ready for your team to send.' : 'WhatsApp will be sent to the customer within about 10 minutes.'}`)) janAct('queue_now', j)
   }
   function markDone(j: JanRow) {
@@ -223,7 +223,7 @@ export default function MgasPage() {
                   {codes.map(c => <span key={c} className="font-mono text-xs font-bold bg-slate-900 text-white px-2 py-0.5 rounded">{c}</span>)}
                 </div>
               ) : queued ? (
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">In automatic queue</span>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">In automatic queue · {Date.parse(j.req?.generate_at ?? '') > now ? `code on ${ist(j.req!.generate_at)}` : 'code within about 10 minutes'}</span>
               ) : (
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-800">No code yet</span>
               )}
@@ -236,6 +236,7 @@ export default function MgasPage() {
                   <button disabled={busy === b.id} onClick={() => createNow(j)} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>
                 </>
               )}
+              {queued && Date.parse(j.req?.generate_at ?? '') > now && <button disabled={busy === b.id} onClick={() => createNow(j)} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>}
               {done && j.req?.marked && <button disabled={busy === b.id} onClick={() => { if (window.confirm('Undo "already sent" for this booking?')) janAct('undo_done', j) }} className="text-xs px-3 py-1.5 rounded-lg border bg-white">Undo</button>}
             </div>
           </div>
@@ -371,6 +372,9 @@ export default function MgasPage() {
                   {r.wa_sent_at && <div className="text-[11px] text-slate-500">Sent {ist(r.wa_sent_at)}</div>}
 
                   <div className="flex flex-wrap items-center gap-2 mt-auto">
+                    {r.gen_status === 'scheduled' && b?.id && Date.parse(r.generate_at ?? '') > now && (
+                      <button disabled={busy === r.booking_id} onClick={() => createNow({ booking: { ...b, id: r.booking_id }, international: r.international })} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>
+                    )}
                     {r.jan && r.codes.length === 0 && r.jan.confirmed && (
                       <>
                         <button disabled={busy === r.booking_id} onClick={() => markDone(r.jan!)} className="text-xs px-3 py-1.5 rounded-lg border bg-white flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Mark already sent</button>
