@@ -63,9 +63,8 @@ function reducer(state: EngineState, a: Action): EngineState {
   return { ...state, step, dir: step >= state.step ? 1 : -1, editing: a.editing ?? (step !== LAST && state.editing) }
 }
 
-// Opening or refreshing the page always starts an empty form (owner's rule). The one exception: the phone's
-// browser itself dropped the tab from memory while the customer was in another app; then their entries come back.
-// Kept in this browser tab only and cleared once the booking is sent.
+// A half-filled form survives a reload of this tab (phones often reload it after a trip to WhatsApp).
+// Kept in this browser tab only, gone when the tab closes, and cleared once the booking is sent.
 const DRAFT = 'bagdrop_booking_draft'
 
 function readDraft(): { booking: BookingState; step: number } | null {
@@ -132,9 +131,7 @@ export function LegacyBookingEngineV2() {
   const [showT2Error, setShowT2Error] = useState(false)
 
   useEffect(() => {
-    const dropped = (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true
-    const d = dropped ? readDraft() : null
-    if (!d) { try { sessionStorage.removeItem(DRAFT) } catch { /* storage blocked */ } }
+    const d = readDraft()
     if (d) dispatch({ type: 'RESTORE', ...d })
   }, [])
   useEffect(() => {
@@ -173,6 +170,8 @@ export function LegacyBookingEngineV2() {
     if (submitLock.current) return
     submitLock.current = true
     setSubmitting(true)
+    // Empty the saved form as soon as the inquiry is sent, so a refresh never shows a submitted booking again.
+    try { sessionStorage.removeItem(DRAFT) } catch { /* storage blocked */ }
     try {
       const res = await fetch('/api/bookings', {
         method: 'POST',
@@ -181,10 +180,11 @@ export function LegacyBookingEngineV2() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Booking failed')
-      sessionStorage.removeItem(DRAFT)
-      sessionStorage.setItem('bagdrop_booking', JSON.stringify({ booking, trackingId: data.trackingId }))
+      try { sessionStorage.setItem('bagdrop_booking', JSON.stringify({ booking, trackingId: data.trackingId })) } catch { /* storage blocked */ }
       router.push('/book/confirmation?id=' + data.trackingId + '&v2=1')
     } catch (err) {
+      // Not sent: keep the customer's entries.
+      try { sessionStorage.setItem(DRAFT, JSON.stringify({ booking, step })) } catch { /* storage blocked */ }
       setShowOtpModal(false)
       setSubmitError(err instanceof Error ? err.message : 'Booking failed. Please try again.')
       submitLock.current = false
