@@ -11,7 +11,7 @@ function FacebookIcon({ className }: { className?: string }) {
   )
 }
 
-const FOOTER_LINKS = {
+export const FOOTER_LINKS = {
   Services: [
     { label: 'Airport Delivery',     href: '/airport-delivery' },
     { label: 'Door-to-Door',         href: '/door-to-door' },
@@ -51,7 +51,7 @@ const FOOTER_LINKS = {
   ],
 }
 
-const SOCIAL_LINKS = [
+export const SOCIAL_LINKS = [
   { label: 'Instagram', href: 'https://www.instagram.com/bagdropofficial', Icon: Instagram },
   { label: 'Facebook',  href: 'https://www.facebook.com/profile.php?id=61579334791456', Icon: FacebookIcon },
   { label: 'LinkedIn',  href: 'https://www.linkedin.com/in/adizworld/', Icon: Linkedin },

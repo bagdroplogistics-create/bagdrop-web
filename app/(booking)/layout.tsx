@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { Navbar } from '@/components/layout/navbar'
-import { BookingNavbar } from '@/components/booking/v2/booking-navbar'
+import { BookingFooter, BookingNavbar } from '@/components/booking/v2/booking-chrome'
 import { Footer } from '@/components/layout/footer'
 
 export default function BookingLayout({
@@ -12,7 +12,7 @@ export default function BookingLayout({
     <>
       <Suspense fallback={<Navbar />}><BookingNavbar /></Suspense>
       <main>{children}</main>
-      <Footer />
+      <Suspense fallback={<Footer />}><BookingFooter /></Suspense>
     </>
   )
 }
