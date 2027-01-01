@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     // Every confirmed Mumbai booking arriving in January 2027, with whatever we know about its MGAS code.
     const BK = 'id, tracking_id, title, customer_name, customer_phone, status, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, created_at'
     const { data: bks, error } = await supabaseAdmin.from('bookings').select(BK).eq('is_test', false).ilike('from_city', '%mumbai%')
-      .gte('pickup_date', '2027-01-01').lte('pickup_date', '2027-01-31').in('status', MGAS_CONFIRMED_STATUSES).order('created_at', { ascending: false }).limit(500) // newest inquiry first
+      .gte('pickup_date', '2027-01-01').lte('pickup_date', '2027-01-31').in('status', MGAS_CONFIRMED_STATUSES).order('pickup_date', { ascending: false }).order('created_at', { ascending: false }).limit(500) // latest arrival date first
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     const ids = (bks ?? []).map(b => b.id as string)
     const { data: reqs } = ids.length ? await supabaseAdmin.from('mgas_requests').select('id, booking_id, gen_status, codes, wa_status, wa_method, eligibility_note').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
