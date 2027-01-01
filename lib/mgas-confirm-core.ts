@@ -8,6 +8,7 @@
 // Replaces the old arrival-date rule in lib/mgas-core.ts (kept only for history).
 
 import { STATUS_ORDER } from './booking-status'
+import { istParts } from './t2-arrival'
 
 export const MGAS_GENERATE_DELAY_MS = 24 * 60 * 60 * 1000
 
@@ -101,13 +102,19 @@ export interface CodeBooking {
   to_city: string | null
 }
 
+/** Arrival date given to the customer and MGAS: the flight's own date in IST. Older bookings without a flight time use the pickup date. */
+export function arrivalDateIst(b: Pick<CodeBooking, 'flight_datetime' | 'pickup_date'>): string | null {
+  const d = istParts(b.flight_datetime).date || b.pickup_date
+  return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
+}
+
 /** Template variables for bagdrop_mgas_code_customer_v5: {{1}} name … {{7}} codes. Client-entered details are used as saved. */
 export function customerVariables(b: CodeBooking, codes: string[]): string[] {
   return [
     clean(b.customerName) || 'Customer',
     clean(b.tracking_id),
     clean(b.flight_number ?? '') || NA,
-    b.pickup_date && /^\d{4}-\d{2}-\d{2}$/.test(b.pickup_date) ? longDate(b.pickup_date) : NA,
+    arrivalDateIst(b) ? longDate(arrivalDateIst(b)!) : NA,
     arrivalTimeIst(b.flight_datetime),
     `${b.total_bags ?? codes.length}`,
     formatCodes(codes),
@@ -125,7 +132,7 @@ export function sheetRows(b: CodeBooking, codes: string[], assignedOn: Date = ne
   return codes.map((code, i) => ({
     code, dateAssigned, customerName: clean(b.customerName), mobile: clean(b.phone ?? ''), bookingId: clean(b.tracking_id),
     bagNo: i + 1, totalBags: i === 0 ? codes.length : '', flight: clean(b.flight_number ?? ''),
-    arrivalDate: b.pickup_date && /^\d{4}-\d{2}-\d{2}$/.test(b.pickup_date) ? ddmmyyyy(b.pickup_date) : '',
+    arrivalDate: arrivalDateIst(b) ? ddmmyyyy(arrivalDateIst(b)!) : '',
     arrivalTime: arrivalTimeIst(b.flight_datetime) === NA ? '' : arrivalTimeIst(b.flight_datetime),
     destination: clean(b.to_city ?? ''),
   }))

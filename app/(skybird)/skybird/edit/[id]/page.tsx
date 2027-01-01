@@ -9,6 +9,7 @@ import { COVERAGE_CITIES } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE } from '@/lib/booking-types'
 import type { BookingState, AddonId } from '@/lib/booking-types'
 import { TITLE_OPTIONS, DEFAULT_TITLE } from '@/lib/constants'
+import { istParts, isMumbaiT2Arrival } from '@/lib/t2-arrival'
 
 // ============================================================================
 // SKYBIRD PARTNER DASHBOARD — Edit an existing booking
@@ -79,7 +80,9 @@ function mapBookingToState(b: BookingRow): BookingState {
     pickupAddress:   b.pickup_address ?? '',
     dropAddress:     b.drop_address   ?? '',
     flightNumber:    b.flight_number ?? '',
-    flightDateTime:  b.flight_datetime ?? '',
+    // Mumbai T2 arrivals are stored in IST: show the agent the same local time they entered.
+    flightDateTime:  b.flight_datetime && isMumbaiT2Arrival(b.from_city, b.pickup_address, b.service_type)
+      ? `${istParts(b.flight_datetime).date}T${istParts(b.flight_datetime).time}` : (b.flight_datetime ?? ''),
     weddingGuests:              isWedding ? (Number(weddingInfo?.weddingGuests) || null) : null,
     weddingEventType:           isWedding ? ((weddingInfo?.weddingEventType as BookingState['weddingEventType']) ?? '') : '',
     weddingEventDate:           isWedding ? ((weddingInfo?.weddingEventDate as string) ?? '') : '',

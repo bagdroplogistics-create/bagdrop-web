@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { t2FlightForDb } from '@/lib/t2-arrival'
 import { sendCustomerConfirmation, sendInquiryNotification, type BookingEmailData } from '@/lib/email'
 import { sendNewInquiryWhatsApp } from '@/lib/new-inquiry-notification'
 import { sendLeadAcknowledgment } from '@/lib/lead-acknowledgment'
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
         delivery_date:  booking.deliveryDate   || null,
         time_slot:      timeSlotLabel,
         flight_number:  booking.flightNumber   ?? null,
-        flight_datetime: sanitizeFlightDateTime(booking.flightDateTime),
+        flight_datetime: t2FlightForDb(booking) ?? sanitizeFlightDateTime(booking.flightDateTime), // Mumbai T2 arrivals: stored in IST for MGAS
         total_bags:     pricing?.totalBags     ?? booking.bags ?? 1,
         bag_details:    (() => {
           const base = booking.bagDetails ?? null

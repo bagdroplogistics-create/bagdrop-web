@@ -13,7 +13,7 @@ import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck,
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
-import { flightFixups, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { flightFixups, pickupBeforeLanding, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { SERVICE_TYPES, SITE } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
@@ -30,7 +30,7 @@ const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => 
   { label: 'Route', icon: RouteIcon, ok: isStep1Valid },
   { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
   { label: 'Bags', icon: Luggage, ok: isStep2Valid },
-  { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) },
+  { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) && !pickupBeforeLanding(s) },
   { label: 'Details', icon: UserRound, ok: isStep4Valid },
   { label: 'Review', icon: ClipboardCheck, ok: () => true },
 ]
@@ -111,8 +111,8 @@ export function LegacyBookingEngineV2() {
 
   const pricing = useMemo(() => calculatePrice(booking), [booking])
   const patch = (payload: Partial<BookingState>) => dispatch({ type: 'PATCH', payload })
-  // Only the T2 arrival time is missing on this screen: keep Continue active so a tap explains why.
-  const t2Blocks = STEPS[step - 1].label === 'Address' && isStep3Valid(booking) && t2ArrivalTimeMissing(booking)
+  // Only a T2 flight detail is wrong on this screen: keep Continue active so a tap explains why.
+  const t2Blocks = STEPS[step - 1].label === 'Address' && isStep3Valid(booking) && (t2ArrivalTimeMissing(booking) || !!pickupBeforeLanding(booking))
   const valid = STEPS[step - 1].ok(booking) || t2Blocks
   const [showT2Error, setShowT2Error] = useState(false)
 
@@ -126,7 +126,7 @@ export function LegacyBookingEngineV2() {
   }, [booking, step])
 
   function next() {
-    if (t2Blocks) { setShowT2Error(true); const el = document.getElementById(booking.flightDateTime ? 't2-arrival-time' : 't2-arrival-date'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
+    if (t2Blocks) { setShowT2Error(true); const el = document.getElementById(pickupBeforeLanding(booking) ? 't2-too-early' : booking.flightDateTime ? 't2-arrival-time' : 't2-arrival-date'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
     if (!editing) return dispatch({ type: 'GO', step: step + 1 })
     // After an edit from Review, go straight back there unless the edit left something to fix.
     const broken = STEPS.findIndex(s => !s.ok(booking))
@@ -236,7 +236,7 @@ export function LegacyBookingEngineV2() {
                   {step === 2 && <RouteStep {...props} />}
                   {step === 3 && <ScheduleStep {...props} />}
                   {step === 4 && <BagsStep {...props} />}
-                  {step === 5 && <AddressStep {...props} showT2Error={showT2Error} />}
+                  {step === 5 && <AddressStep {...props} showT2Error={showT2Error} onFixPickup={() => dispatch({ type: 'GO', step: 3 })} />}
                   {step === 6 && <DetailsStep {...props} />}
                   {step === 7 && <ReviewStep state={booking} onEdit={n => dispatch({ type: 'GO', step: n, editing: true })} />}
                 </motion.div>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
+import { t2FlightForDb } from '@/lib/t2-arrival'
 import { SERVICE_TYPES, COVERAGE_CITIES } from '@/lib/constants'
 import { isValidPhoneForCountry, toE164 } from '@/lib/phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from '@/lib/phone-countries'
@@ -166,7 +167,7 @@ export async function PATCH(
       delivery_date:  booking.deliveryDate  || null,
       time_slot:      timeSlotLabel,
       flight_number:  booking.flightNumber  ?? null,
-      flight_datetime: sanitizeFlightDateTime(booking.flightDateTime),
+      flight_datetime: t2FlightForDb(booking) ?? sanitizeFlightDateTime(booking.flightDateTime), // Mumbai T2 arrivals: stored in IST for MGAS
       total_bags:     pricing?.totalBags    ?? booking.bags ?? 1,
       bag_details:    bagDetails,
       total_amount:   pricing?.total        ?? existing.total_amount ?? 0,

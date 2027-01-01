@@ -67,6 +67,13 @@ t('customer variables follow template v5 order, client details as saved', () => 
   const m = M.customerVariables({ ...bk, flight_number: '', flight_datetime: null }, ['MG452'])
   assert.equal(m[2], 'Not provided'); assert.equal(m[4], 'Not provided')
 })
+t('arrival date is the flight date in IST, not the pickup date; no flight = pickup date', () => {
+  const late = { ...bk, flight_datetime: '2027-01-05T17:30:00Z', pickup_date: '2027-01-06' } // lands 11:00 PM on 5 Jan, collected on 6 Jan
+  assert.deepEqual(M.customerVariables(late, ['MG1']).slice(3, 5), ['5 Jan 2027', '11:00 PM'])
+  assert.deepEqual([M.sheetRows(late, ['MG1'])[0].arrivalDate, M.sheetRows(late, ['MG1'])[0].arrivalTime, M.sheetRows(late, ['MG1'])[0].flight], ['05-01-2027', '11:00 PM', 'Etihad Airways 206'])
+  assert.equal(M.customerVariables({ ...bk, flight_datetime: '2027-01-05T19:00:00Z' }, ['MG1'])[3], '6 Jan 2027') // 12:30 AM IST
+  assert.equal(M.customerVariables({ ...bk, flight_datetime: null }, ['MG1'])[3], '6 Jan 2027')
+})
 t('sheet rows: one per bag, total only on first, no money fields', () => {
   const r = M.sheetRows(bk, ['MG452','MG453','MG454'], new Date('2026-12-31T05:00:00Z'))
   assert.equal(r.length, 3); assert.equal(r[0].totalBags, 3); assert.equal(r[1].totalBags, '')

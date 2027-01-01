@@ -6,6 +6,7 @@
 // The indemnity bond is shown for information only and never blocks a code.
 
 import { T2ArrivalTime, isT2 } from '@/components/admin/T2ArrivalTime'
+import { arrivalDateIst } from '@/lib/mgas-confirm-core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, RefreshCw, AlertTriangle, Send, CheckCircle2, Plane, Luggage } from 'lucide-react'
 
@@ -175,7 +176,7 @@ export default function MgasPage() {
               <div className="text-xs text-slate-500">{b.customer_phone}</div>
             </div>
             <div className="text-xs text-slate-700 min-w-[170px]">
-              <div>Arrival <b>{istDate(b.pickup_date)}</b>{!isT2(b) && flightTime(b.flight_datetime) ? ` · ${flightTime(b.flight_datetime)}` : ''}</div>
+              <div>Arrival <b>{istDate(arrivalDateIst(b))}</b>{!isT2(b) && flightTime(b.flight_datetime) ? ` · ${flightTime(b.flight_datetime)}` : ''}</div>
               <div className="mb-1"><T2ArrivalTime b={b} /></div>
               <div>Flight {b.flight_number ? <b>{b.flight_number.trim()}</b> : <b className="text-amber-700">Not provided</b>} · Bags <b>{b.total_bags ?? '—'}</b></div>
             </div>
@@ -294,7 +295,7 @@ export default function MgasPage() {
                   <div className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full mt-2 ${statusOf(r).cls}`}>{statusOf(r).label}</div>
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2.5">
                     {[
-                      ['Arrival', <span key="a">{istDate(b?.pickup_date ?? null)}<br /><T2ArrivalTime b={{ from_city: 'Mumbai T2', flight_datetime: b?.flight_datetime }} /></span>],
+                      ['Arrival', <span key="a">{istDate(b ? arrivalDateIst(b) : null)}<br /><T2ArrivalTime b={{ from_city: 'Mumbai T2', flight_datetime: b?.flight_datetime }} /></span>],
                       ['Flight', b?.flight_number ? b.flight_number.trim() : null],
                       ['Bags', String(b?.total_bags ?? '—')],
                       ['Terminal', 'Mumbai T2'],
