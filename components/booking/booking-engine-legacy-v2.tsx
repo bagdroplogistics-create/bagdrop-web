@@ -63,8 +63,9 @@ function reducer(state: EngineState, a: Action): EngineState {
   return { ...state, step, dir: step >= state.step ? 1 : -1, editing: a.editing ?? (step !== LAST && state.editing) }
 }
 
-// A half-filled form survives a reload of this tab (phones often reload it after a trip to WhatsApp).
-// Kept in this browser tab only, gone when the tab closes, and cleared once the booking is sent.
+// Opening or refreshing the page always starts an empty form (owner's rule). The one exception: the phone's
+// browser itself dropped the tab from memory while the customer was in another app; then their entries come back.
+// Kept in this browser tab only and cleared once the booking is sent.
 const DRAFT = 'bagdrop_booking_draft'
 
 function readDraft(): { booking: BookingState; step: number } | null {
@@ -131,7 +132,9 @@ export function LegacyBookingEngineV2() {
   const [showT2Error, setShowT2Error] = useState(false)
 
   useEffect(() => {
-    const d = readDraft()
+    const dropped = (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true
+    const d = dropped ? readDraft() : null
+    if (!d) { try { sessionStorage.removeItem(DRAFT) } catch { /* storage blocked */ } }
     if (d) dispatch({ type: 'RESTORE', ...d })
   }, [])
   useEffect(() => {
