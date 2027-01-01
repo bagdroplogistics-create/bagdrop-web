@@ -12,6 +12,7 @@ Mail,
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { SuccessScreen } from '@/components/booking/v2/success-screen'
 
 function ConfirmationContent() {
 const params = useSearchParams()
@@ -33,6 +34,9 @@ if (raw) setBooking(JSON.parse(raw))
 // ignore
 }
 }, [])
+
+// Redesigned success screen (only reached from the ?v2=1 journey). Conversion tracking above is shared.
+if (params.get('v2') === '1') return <SuccessScreen trackingId={trackingId} booking={booking?.booking ?? null} />
 
 const customerEmail = booking?.booking?.email ?? 'your email'
 

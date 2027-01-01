@@ -2,7 +2,7 @@
 
 // BAGDROP — redesigned booking journey (preview via ?v2=1).
 // Seven airline-style screens instead of the live form's four, collecting exactly the same fields
-// with the same services, validation rules, pricing (calculatePrice), OTP modal and
+// with the same services, validation rules, pricing (calculatePrice), OTP endpoints and
 // POST /api/bookings payload. The live step files are not imported or changed.
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
-import { BookingOtpModal } from './booking-otp-modal'
+import { VerifyModal } from './v2/verify-modal'
 import { ServiceStep, RouteStep } from './v2/service-route'
 import { ScheduleStep, AddressStep } from './v2/schedule-address'
 import { BagsStep } from './v2/bags-step'
@@ -81,13 +81,13 @@ export function LegacyBookingEngineV2() {
   }, [step])
 
   // Same as the live form: Submit opens the OTP modal; the booking is sent only after OTP verifies.
+  // The modal stays open while sending (progress animation) and closes only if sending fails.
   function handleBookingSubmit() {
     if (!STEPS.every(s => s.ok(booking)) || submitLock.current) return
     setSubmitError(null)
     setShowOtpModal(true)
   }
   async function handleOtpVerified() {
-    setShowOtpModal(false)
     if (submitLock.current) return
     submitLock.current = true
     setSubmitting(true)
@@ -100,8 +100,9 @@ export function LegacyBookingEngineV2() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Booking failed')
       sessionStorage.setItem('bagdrop_booking', JSON.stringify({ booking, trackingId: data.trackingId }))
-      router.push('/book/confirmation?id=' + data.trackingId)
+      router.push('/book/confirmation?id=' + data.trackingId + '&v2=1')
     } catch (err) {
+      setShowOtpModal(false)
       setSubmitError(err instanceof Error ? err.message : 'Booking failed. Please try again.')
       submitLock.current = false
       setSubmitting(false)
@@ -115,7 +116,7 @@ export function LegacyBookingEngineV2() {
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {showOtpModal && (
-          <BookingOtpModal phone={booking.phone} countryIso2={booking.countryIso2} onVerified={handleOtpVerified} onClose={() => setShowOtpModal(false)} />
+          <VerifyModal phone={booking.phone} countryIso2={booking.countryIso2} onVerified={handleOtpVerified} onClose={() => setShowOtpModal(false)} />
         )}
       </AnimatePresence>
 
@@ -132,7 +133,7 @@ export function LegacyBookingEngineV2() {
         </section>
 
         <div className={cn('relative z-10 mx-auto -mt-20 grid max-w-6xl items-start gap-6 px-4 pb-16 sm:px-6', !review && 'lg:grid-cols-[1fr_340px]')}>
-          <div ref={card} tabIndex={-1} className="min-w-0 rounded-3xl bg-white shadow-[0_20px_50px_rgba(13,27,42,0.18)] outline-none">
+          <div ref={card} tabIndex={-1} className="min-w-0 rounded-3xl bg-white shadow-[0_20px_50px_rgba(13,27,42,0.18)] !outline-none">
             {/* Seven-part progress bar. Finished parts can be tapped to go back. */}
             <nav aria-label="Booking progress" className="border-b border-slate-200 px-5 pb-4 pt-5 sm:px-10 sm:pt-7">
               <ol className="flex gap-1.5">

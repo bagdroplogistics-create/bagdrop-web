@@ -3,7 +3,7 @@
 // Shared building blocks for the redesigned booking journey (presentation only).
 
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plane } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { COVERAGE_CITIES, BOOKING_LOCATIONS } from '@/lib/constants'
@@ -56,13 +56,14 @@ export function Address({ id, label, placeholder, value, onChange }: { id: strin
 
 /** Dashed flight path. The plane flies to the middle once both ends are set. Decorative. */
 export function RouteLine({ ready = true }: { ready?: boolean }) {
+  const duration = useReducedMotion() ? 0 : 0.9
   return (
     <div className="relative flex h-6 items-center" aria-hidden="true">
       <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white" />
       <span className="relative mx-2 h-6 flex-1">
         <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-white/25" />
-        <motion.span className="absolute left-0 top-1/2 border-t-2 border-dashed border-brand" initial={{ width: '0%' }} animate={{ width: ready ? '100%' : '0%' }} transition={{ duration: 0.9, ease: 'easeOut' }} />
-        <motion.span className="absolute top-0 -ml-4 flex h-6 w-8 items-center justify-center bg-[#172638] text-brand" initial={{ left: '8%' }} animate={{ left: ready ? '50%' : '8%' }} transition={{ duration: 0.9, ease: 'easeOut' }}>
+        <motion.span className="absolute left-0 top-1/2 border-t-2 border-dashed border-brand" initial={{ width: '0%' }} animate={{ width: ready ? '100%' : '0%' }} transition={{ duration, ease: 'easeOut' }} />
+        <motion.span className="absolute top-0 -ml-4 flex h-6 w-8 items-center justify-center bg-[#172638] text-brand" initial={{ left: '8%' }} animate={{ left: ready ? '50%' : '8%' }} transition={{ duration, ease: 'easeOut' }}>
           <Plane className="h-5 w-5 rotate-45" fill="currentColor" strokeWidth={0} />
         </motion.span>
       </span>
