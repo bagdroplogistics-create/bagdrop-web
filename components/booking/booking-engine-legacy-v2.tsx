@@ -9,7 +9,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import Image from 'next/image'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck, Luggage, MapPin, MessageCircle, Route as RouteIcon, Send, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck, Clock, Luggage, MapPin, MessageCircle, Route as RouteIcon, Send, ShieldCheck, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
@@ -66,6 +66,28 @@ function helpLink(b: BookingState, label: string): string {
   const route = b.fromCity && b.toCity ? `${cityLabel(b.fromCity)} to ${cityLabel(b.toCity)}` : ''
   const about = [service, route].filter(Boolean).join(', ')
   return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi! I need help with my booking on the Bagdrop website. I'm on the ${label} step${about ? ` (${about})` : ''}.`)}`
+}
+
+// Same three claims as the live page header. They drift a few pixels, slowly and out of step with
+// each other; the drift is off when the visitor prefers reduced motion (MotionConfig below).
+const TRUST = [
+  { label: 'Fully Insured',            icon: ShieldCheck, tone: 'text-emerald-700', place: 'xl:mr-16' },
+  { label: '2–5 Working Day Delivery', icon: Clock,       tone: 'text-brand-dark',  place: '' },
+  { label: '12,000+ Bags Delivered',   icon: Luggage,     tone: 'text-sky-700',     place: 'xl:mr-28' },
+]
+function TrustBadges() {
+  return (
+    <ul className="mt-5 flex flex-wrap gap-2 xl:mt-0 xl:shrink-0 xl:flex-col xl:items-end xl:gap-3" role="list">
+      {TRUST.map(({ label, icon: Icon, tone, place }, i) => (
+        <motion.li key={label} className={place} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.45, ease: 'easeOut' }}>
+          <motion.span animate={{ y: [0, -6, 0] }} transition={{ duration: 4.5 + i * 0.7, delay: i * 0.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-semibold max-sm:gap-1.5 max-sm:px-2.5 max-sm:py-1.5 max-sm:text-xs text-[#172638] shadow-[0_8px_24px_rgba(13,27,42,0.28)] xl:px-4 xl:py-2.5 xl:text-sm">
+            <Icon className={cn('h-4 w-4 shrink-0 xl:h-[18px] xl:w-[18px]', tone)} strokeWidth={2} />{label}
+          </motion.span>
+        </motion.li>
+      ))}
+    </ul>
+  )
 }
 
 // Forward slides in from the right, back slides in from the left.
@@ -162,9 +184,12 @@ export function LegacyBookingEngineV2() {
             <Image src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1920&q=85&auto=format&fit=crop" alt="" fill priority sizes="100vw" className="object-cover object-center" />
             <div className="absolute inset-0 bg-[#0d1b2a]/60" />
           </div>
-          <div className="section-container relative pb-28 pt-8 sm:pb-32 sm:pt-12">
+          <div className="section-container relative pb-28 pt-8 sm:pb-32 sm:pt-12 xl:flex xl:items-center xl:justify-between xl:gap-10">
+            <div>
             <h1 className="text-balance font-display text-[28px] font-bold leading-tight text-white sm:text-[40px]">Travel Light. We Handle Your Bags.</h1>
             <p className="mt-2 max-w-xl text-[15px] text-white/90 sm:text-base">Door-to-airport, airport-to-door, or intercity — pick your service and book in under 2 minutes.</p>
+            </div>
+            <TrustBadges />
           </div>
         </section>
 
