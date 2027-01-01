@@ -8,10 +8,12 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-export default function BookingPage() {
+export default async function BookingPage({ searchParams }: { searchParams: Promise<{ v2?: string }> }) {
+  const { v2 } = await searchParams
+  // ?v2=1 preview: the redesigned engine draws its own header, so the old hero is skipped.
   return (
     <>
-      <BookingHero />
+      {v2 !== '1' && <BookingHero />}
       <BookingEngine />
     </>
   )
