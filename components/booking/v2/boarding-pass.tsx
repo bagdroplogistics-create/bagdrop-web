@@ -9,7 +9,8 @@ import { Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ADDON_SERVICES, BAG_TYPES, SERVICE_TYPES } from '@/lib/constants'
 import type { BookingState } from '@/lib/booking-types'
-import { Heading, RouteLine, cityLabel, longDate, timeLabel } from './shared'
+import { isT2ArrivalForm } from '@/lib/t2-arrival'
+import { Heading, RouteLine, cityLabel, longDate, timeLabel, timeText } from './shared'
 
 /** Tear-off stub of the big pass: fills in beside the form as the customer goes. */
 export function SidePass({ state }: { state: BookingState }) {
@@ -27,6 +28,7 @@ export function SidePass({ state }: { state: BookingState }) {
         <Slot k="Time" v={timeLabel(state.timeSlotId)} />
         {state.deliveryDate && <Slot k="Delivery date" v={longDate(state.deliveryDate)} />}
         {state.flightNumber && <Slot k="Flight" v={state.flightNumber.toUpperCase()} />}
+        {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={timeText(state.flightDateTime.slice(11, 16))} />}
       </dl>
       <dl className="mt-5 grid grid-cols-[1.4fr_1fr] gap-x-3 gap-y-4 border-t border-white/15 pt-5">
         {bags.length ? bags.map(b => <Slot key={b.type} k={BAG_TYPES[b.type].label} v={'×' + b.quantity} />) : <Slot k="Bags" />}
@@ -75,6 +77,7 @@ export function ReviewStep({ state, onEdit }: { state: BookingState; onEdit: (st
                 <Slot k="Pickup address" v={state.pickupAddress} />
                 <Slot k="Drop address" v={state.dropAddress} />
                 {state.flightNumber && <Slot k="Flight" v={state.flightNumber.toUpperCase()} />}
+                {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={timeText(state.flightDateTime.slice(11, 16))} />}
                 {addons.map(a => <Slot key={a.id} k={a.label} v="Added" />)}
               </dl>
               <Edit onClick={() => onEdit(5)} what="addresses" />

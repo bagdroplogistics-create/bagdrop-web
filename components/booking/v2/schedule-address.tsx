@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { ADDON_SERVICES } from '@/lib/constants'
 import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
+import { T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, T2_ARRIVAL_LABEL, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { isLongRoute, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
 import type { AddonId, BookingState } from '@/lib/booking-types'
 import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, minDate, type StepProps } from './shared'
@@ -70,7 +71,9 @@ export function ScheduleStep({ state, onChange }: StepProps) {
   )
 }
 
-export function AddressStep({ state, onChange }: StepProps) {
+export function AddressStep({ state, onChange, showT2Error }: StepProps & { showT2Error?: boolean }) {
+  const t2 = isT2ArrivalForm(state) // Mumbai T2 arrival: flight arrival time is mandatory (MGAS code)
+  const t2Bad = !!showT2Error && t2ArrivalTimeMissing(state)
   const isAirportService = ['airport-delivery', 'door-to-airport'].includes(state.serviceId ?? '')
   // A time picked before a date is held here, never sent alone (see BDA-2026-0175 in step-schedule.tsx).
   const [pendingTime, setPendingTime] = useState('')
@@ -99,7 +102,7 @@ export function AddressStep({ state, onChange }: StepProps) {
         <Address id="drop-address" label="Drop address" placeholder="Delivery address" value={state.dropAddress} onChange={v => onChange({ dropAddress: v })} />
       </div>
 
-      {isAirportService && (
+      {(isAirportService || t2) && (
         <section className="rounded-xl border border-slate-300">
           <h3 className="flex items-center gap-2.5 rounded-t-[15px] bg-[#172638] px-5 py-3 text-[15px] font-bold text-white">
             <Plane className="h-[18px] w-[18px] rotate-45 text-brand" fill="currentColor" strokeWidth={0} /> Flight details
@@ -112,6 +115,19 @@ export function AddressStep({ state, onChange }: StepProps) {
               <p className={HINT}>Enter your IATA flight number (e.g. AI302) or PNR from your ticket.</p>
             </div>
             <div className="border-t-2 border-dashed border-slate-300 p-5 lg:border-l-2 lg:border-t-0">
+              {t2 ? (
+                <div className="space-y-2">
+                  <label htmlFor="t2-arrival-time" className={LABEL}>{T2_ARRIVAL_LABEL}<Req /></label>
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+                    <input id="t2-arrival-time" type="time" required value={flightTime} aria-invalid={t2Bad} aria-describedby="t2-arrival-help"
+                      onChange={e => onChange({ flightDateTime: e.target.value ? `${flightDate || state.date}T${e.target.value}` : flightDate || state.date })}
+                      className={cn(INPUT, 'font-medium', t2Bad && 'border-red-500 ring-4 ring-red-500/15')} />
+                    <p className="flex h-12 items-center text-[13px] font-medium text-slate-600">{longDate(flightDate || state.date)}</p>
+                  </div>
+                  {t2Bad && <p role="alert" className="text-sm font-semibold text-red-700">{T2_ARRIVAL_ERROR}</p>}
+                  <p id="t2-arrival-help" className={HINT}>{T2_ARRIVAL_HELP}</p>
+                </div>
+              ) : (<>
               <div className="grid items-start gap-3 sm:grid-cols-[1fr_136px]">
                 <DateField id="flight-date" clearable value={flightDate} onChange={pickFlightDate} label={<>Flight date &amp; time</>} />
                 <div className="sm:mt-7">
@@ -119,6 +135,7 @@ export function AddressStep({ state, onChange }: StepProps) {
                 </div>
               </div>
               <p className={cn(HINT, 'mt-2')}>(optional — helps us time your pickup)</p>
+              </>)}
             </div>
           </div>
         </section>

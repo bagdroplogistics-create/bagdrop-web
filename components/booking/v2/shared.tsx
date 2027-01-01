@@ -25,6 +25,11 @@ export function minDate(): string {
 export const cityLabel = (id: string | null): string =>
   BOOKING_LOCATIONS.find(c => c.id === id)?.label ?? COVERAGE_CITIES.find(c => c.id === id)?.label ?? id ?? ''
 export const timeLabel = (v: string | null): string => TIME_OPTIONS.find(t => t.value === v)?.label ?? v ?? ''
+/** '18:05' → '06:05 PM' for any minute (TIME_OPTIONS only has half hours). */
+export function timeText(v: string): string {
+  const [h, m] = v.split(':').map(Number)
+  return v ? `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : ''
+}
 export const longDate = (v: string): string =>
   v ? new Date(v + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : ''
 
