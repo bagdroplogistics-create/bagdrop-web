@@ -10,8 +10,8 @@ import type { SheetRow } from './mgas-confirm-core'
 export interface SheetResult { ok: boolean; error?: string; results?: { code: string; result: string }[]; cancelled?: number; items?: { code: string; bookingId: string }[] }
 
 async function call(payload: Record<string, unknown>): Promise<SheetResult> {
-  const url = process.env.MGAS_SHEET_URL
-  const secret = process.env.MGAS_SHEET_SECRET
+  const url = process.env.MGAS_SHEET_URL?.trim()
+  const secret = process.env.MGAS_SHEET_SECRET?.trim() // a pasted space or line break must not break the match
   if (!url || !secret) return { ok: false, error: 'MGAS_SHEET_URL / MGAS_SHEET_SECRET not set' }
   try {
     const res = await fetch(url, {
