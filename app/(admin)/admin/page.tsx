@@ -18,6 +18,7 @@ import ReviewPanel from '@/components/admin/ReviewPanel'
 import CancelBookingPanel from '@/components/admin/CancelBookingPanel'
 import CancelConfirmedBookingPanel from '@/components/admin/CancelConfirmedBookingPanel'
 import { resolveSource } from '@/lib/lead-source'
+import { TimeAmPm } from '@/components/admin/TimeAmPm'
 import { T2ArrivalTime, isT2, mgasLabel, type MgasInfo } from '@/components/admin/T2ArrivalTime'
 import { arrivalTimeLabel, istParts } from '@/lib/t2-arrival'
 // 2026-08-24 fix: import from lib/booking-status.ts (zero imports, client-safe)
@@ -677,9 +678,7 @@ function EditModal({ booking, adminKey, onSaved, onClose }: {
             {t2 && (
               <div className="col-span-2 space-y-1 rounded-lg border border-sky-200 bg-sky-50 p-3">
                 <label htmlFor="edit-arrival-time" className="block text-xs font-semibold uppercase tracking-wide text-sky-900">Flight Arrival Time (Mumbai T2, IST)</label>
-                <input id="edit-arrival-time" type="time" value={form.arrival_time} disabled={isLocked}
-                  onChange={e => set('arrival_time', e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-1 focus:ring-orange-400 disabled:bg-gray-50 disabled:text-gray-500" />
+                <TimeAmPm id="edit-arrival-time" value={form.arrival_time} disabled={isLocked} onChange={v => set('arrival_time', v)} className="text-sm" />
                 {!form.arrival_time && <p className="text-xs font-semibold text-red-700">Missing. Needed for the MGAS code, please ask the customer.</p>}
               </div>
             )}

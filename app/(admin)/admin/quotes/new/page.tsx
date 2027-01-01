@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { TimeAmPm } from '@/components/admin/TimeAmPm'
 import Link from 'next/link'
 import {
   ArrowLeft, FileText, ExternalLink, CheckCircle, AlertTriangle,
@@ -314,7 +315,7 @@ function DateTimeSelect({ label, dateValue, timeValue, onDateChange, onTimeChang
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px' }}>
         <input type="date" value={dateValue} onChange={e => onDateChange(e.target.value)}
           readOnly={readOnly} className={readOnly ? inpRO : inp} />
-        {exactTime ? <input type="time" aria-label={`${label} time`} value={timeValue} onChange={e => onTimeChange(e.target.value)} readOnly={readOnly} style={{ width: '128px' }} className={readOnly ? inpRO : inp} /> : <select value={timeValue} onChange={e => onTimeChange(e.target.value)}
+        {exactTime ? <TimeAmPm value={timeValue} onChange={onTimeChange} disabled={readOnly} className="text-sm" /> : <select value={timeValue} onChange={e => onTimeChange(e.target.value)}
           disabled={readOnly}
           style={{ width: '128px' }}
           className={readOnly ? inpRO : inp}>

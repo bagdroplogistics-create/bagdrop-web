@@ -70,3 +70,11 @@ test('time is saved and shown as Indian time', () => {
   eq(q('2027-01-02 04:00', null, { ...t2, service_type: 'doorstep-to-airport' }), null)
   console.log('quotation flight time -> booking: ok')
 }
+
+{
+  const { from24, to24 } = await import('../lib/time-ampm.ts')
+  for (let i = 0; i < 1440; i++) { const v = `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`; if (to24(from24(v)) !== v) throw new Error(v) }
+  const ok = to24({ h: '1', m: '30', p: 'PM' }) === '13:30' && to24({ h: '12', m: '05', p: 'AM' }) === '00:05' && to24({ h: '12', m: '05', p: 'PM' }) === '12:05' && to24({ h: '1', m: '30', p: '' }) === ''
+  if (!ok) throw new Error('AM/PM')
+  console.log('AM/PM picker: ok')
+}

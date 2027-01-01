@@ -7,6 +7,7 @@
 
 import { T2ArrivalTime, isT2 } from '@/components/admin/T2ArrivalTime'
 import { arrivalDateIst } from '@/lib/mgas-confirm-core'
+import { TimeAmPm } from '@/components/admin/TimeAmPm'
 import { arrivalTimeLabel, istParts } from '@/lib/t2-arrival'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, RefreshCw, AlertTriangle, Send, CheckCircle2, Plane, Luggage } from 'lucide-react'
@@ -59,7 +60,7 @@ function ArrivalInput({ b, busy, onSave }: { b: Booking; busy: boolean; onSave: 
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1.5">
       <input type="date" aria-label="Flight arrival date" value={date} onChange={e => setDate(e.target.value)} className="rounded border px-1.5 py-1 text-xs" />
-      <input type="time" aria-label="Flight arrival time (IST)" value={time} onChange={e => setTime(e.target.value)} className="rounded border px-1.5 py-1 text-xs" />
+      <TimeAmPm value={time} onChange={setTime} />
       {reads && <b className={`rounded px-1.5 py-0.5 text-xs ${reads.endsWith('AM') ? 'bg-indigo-100 text-indigo-900' : 'bg-amber-100 text-amber-900'}`}>{reads}</b>}
       <button type="button" disabled={!date || !time || busy} onClick={() => onSave(date, time)} className="rounded bg-slate-900 px-2 py-1 text-xs text-white disabled:opacity-40">Save</button>
       {saved.time && <button type="button" onClick={() => { setDate(saved.date); setTime(saved.time); setOpen(false) }} className="text-xs text-slate-500 underline">Cancel</button>}
