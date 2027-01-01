@@ -37,20 +37,21 @@ interface FormState { serviceId?: string | null; fromCity?: string | null; picku
 export const isT2ArrivalForm = (s: FormState) => isMumbaiT2Arrival(s.fromCity, s.pickupAddress, s.serviceId)
 export const t2ArrivalTimeMissing = (s: FormState) => isT2ArrivalForm(s) && !hasArrivalTime(s.flightDateTime)
 
-const human = (date: string, time: string) => {
-  const d = new Date(`${date}T${time}:00Z`)
-  return `${d.toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s+/g, ' ')} on ${d.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })}`
-}
-
 /**
- * Mumbai T2 arrivals: bags cannot be collected before the flight lands. Returns the message, or null when fine.
+ * Mumbai T2 arrivals: the pickup follows the flight (owner's rule). When it is set before landing, or for a
+ * different day than the flight, it moves to the first half-hour after landing. The customer is never stopped
+ * for this; the team confirms the time by phone. Null = nothing to move.
  * Only an exact pickup time ("13:00") can be compared; older range slots are left alone.
  */
-export function pickupBeforeLanding(s: FormState): string | null {
+export function pickupAfterLanding(s: FormState): { date: string; timeSlotId: string } | null {
   if (!isT2ArrivalForm(s) || !hasArrivalTime(s.flightDateTime) || !s.date || !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.timeSlotId ?? '')) return null
   const lands = s.flightDateTime!.slice(0, 16).replace(' ', 'T')
-  if (`${s.date}T${s.timeSlotId}` >= lands) return null
-  return `Your flight lands at ${human(lands.slice(0, 10), lands.slice(11))}, but pickup is set for ${human(s.date, s.timeSlotId!)}. Please choose a pickup after your flight lands.`
+  const half = 30 * 60000
+  const next = new Date(Math.ceil(Date.parse(lands + ':00Z') / half) * half).toISOString()
+  // A landing just before midnight rolls into the next day, so that day counts as matching too.
+  const sameDay = s.date === lands.slice(0, 10) || s.date === next.slice(0, 10)
+  if (sameDay && `${s.date}T${s.timeSlotId}` >= lands) return null
+  return { date: next.slice(0, 10), timeSlotId: next.slice(11, 16) }
 }
 
 /** What to store in bookings.flight_datetime for a T2 arrival, or null when this rule does not apply. */

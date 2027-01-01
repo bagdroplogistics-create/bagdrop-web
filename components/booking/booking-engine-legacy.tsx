@@ -12,6 +12,7 @@ import { BookingOtpModal }  from './booking-otp-modal'
 import { INITIAL_BOOKING_STATE } from '@/lib/booking-types'
 import { calculatePrice } from '@/lib/pricing'
 import { flightFixups } from '@/lib/t2-arrival'
+import { adjustPickup } from '@/lib/pickup-adjust'
 import type { BookingState } from '@/lib/booking-types' // still needed for reducer type
 
 type Action =
@@ -29,7 +30,7 @@ function reducer(state: EngineState, action: Action): EngineState {
       const booking = { ...state.booking, ...action.payload }
       return { ...state, booking: { ...booking, ...flightFixups(state.booking, booking) } }
     }
-    case 'NEXT_STEP':  return { ...state, step: Math.min(state.step + 1, 4) }
+    case 'NEXT_STEP':  return { booking: adjustPickup(state.booking) ?? state.booking, step: Math.min(state.step + 1, 4) }
     case 'PREV_STEP':  return { ...state, step: Math.max(state.step - 1, 1) }
     case 'RESET':      return INITIAL
     default:           return state

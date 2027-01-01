@@ -13,7 +13,8 @@ import { ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, ClipboardCheck,
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
-import { flightFixups, pickupBeforeLanding, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { flightFixups, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { adjustPickup } from '@/lib/pickup-adjust'
 import { SERVICE_TYPES, SITE } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
@@ -30,22 +31,35 @@ const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => 
   { label: 'Route', icon: RouteIcon, ok: isStep1Valid },
   { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
   { label: 'Bags', icon: Luggage, ok: isStep2Valid },
-  { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) && !pickupBeforeLanding(s) },
+  { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) },
   { label: 'Details', icon: UserRound, ok: isStep4Valid },
   { label: 'Review', icon: ClipboardCheck, ok: () => true },
 ]
 const LAST = STEPS.length
 
 type Action = { type: 'RESTORE'; booking: BookingState; step: number } | { type: 'PATCH'; payload: Partial<BookingState> } | { type: 'GO'; step: number; editing?: boolean }
-interface EngineState { step: number; dir: number; editing: boolean; booking: BookingState }
+/** The pickup the customer chose, kept while the form has moved it to after a T2 landing. Correcting the flight time restores it. */
+type Wanted = Pick<BookingState, 'date' | 'timeSlotId' | 'deliveryDate'>
+interface EngineState { step: number; dir: number; editing: boolean; booking: BookingState; wanted: Wanted | null }
+
+function settlePickup(state: EngineState): EngineState {
+  const asked: BookingState = { ...state.booking, ...state.wanted }
+  const moved = adjustPickup(asked)
+  if (!moved) return { ...state, booking: asked, wanted: null }
+  return { ...state, booking: moved, wanted: { date: asked.date, timeSlotId: asked.timeSlotId, deliveryDate: asked.deliveryDate } }
+}
 
 function reducer(state: EngineState, a: Action): EngineState {
-  if (a.type === 'RESTORE') return { step: a.step, dir: 1, editing: false, booking: a.booking }
+  if (a.type === 'RESTORE') return { step: a.step, dir: 1, editing: false, booking: a.booking, wanted: null }
   if (a.type === 'PATCH') {
     const booking = { ...state.booking, ...a.payload }
-    return { ...state, booking: { ...booking, ...flightFixups({ ...state.booking, date: booking.date }, booking) } }
+    const fixed = { ...booking, ...flightFixups({ ...state.booking, date: booking.date }, booking) }
+    // A new pickup chosen by the customer replaces the remembered one (checked when they leave the screen).
+    if (['date', 'timeSlotId', 'deliveryDate'].some(k => k in a.payload)) return { ...state, booking: fixed, wanted: null }
+    return settlePickup({ ...state, booking: fixed })
   }
   const step = Math.min(LAST, Math.max(1, a.step))
+  state = settlePickup(state)
   return { ...state, step, dir: step >= state.step ? 1 : -1, editing: a.editing ?? (step !== LAST && state.editing) }
 }
 
@@ -103,7 +117,7 @@ const SLIDE = {
 
 export function LegacyBookingEngineV2() {
   const router = useRouter()
-  const [{ step, dir, editing, booking }, dispatch] = useReducer(reducer, { step: 1, dir: 1, editing: false, booking: INITIAL_BOOKING_STATE })
+  const [{ step, dir, editing, booking, wanted }, dispatch] = useReducer(reducer, { step: 1, dir: 1, editing: false, booking: INITIAL_BOOKING_STATE, wanted: null })
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [showOtpModal, setShowOtpModal] = useState(false)
@@ -111,8 +125,8 @@ export function LegacyBookingEngineV2() {
 
   const pricing = useMemo(() => calculatePrice(booking), [booking])
   const patch = (payload: Partial<BookingState>) => dispatch({ type: 'PATCH', payload })
-  // Only a T2 flight detail is wrong on this screen: keep Continue active so a tap explains why.
-  const t2Blocks = STEPS[step - 1].label === 'Address' && isStep3Valid(booking) && (t2ArrivalTimeMissing(booking) || !!pickupBeforeLanding(booking))
+  // Only a T2 flight detail is missing on this screen: keep Continue active so a tap explains why.
+  const t2Blocks = STEPS[step - 1].label === 'Address' && isStep3Valid(booking) && t2ArrivalTimeMissing(booking)
   const valid = STEPS[step - 1].ok(booking) || t2Blocks
   const [showT2Error, setShowT2Error] = useState(false)
 
@@ -126,7 +140,7 @@ export function LegacyBookingEngineV2() {
   }, [booking, step])
 
   function next() {
-    if (t2Blocks) { setShowT2Error(true); const el = document.getElementById(pickupBeforeLanding(booking) ? 't2-too-early' : booking.flightDateTime ? 't2-arrival-time' : 't2-arrival-date'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
+    if (t2Blocks) { setShowT2Error(true); const el = document.getElementById(booking.flightDateTime ? 't2-arrival-time' : 't2-arrival-date'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
     if (!editing) return dispatch({ type: 'GO', step: step + 1 })
     // After an edit from Review, go straight back there unless the edit left something to fix.
     const broken = STEPS.findIndex(s => !s.ok(booking))
@@ -236,7 +250,7 @@ export function LegacyBookingEngineV2() {
                   {step === 2 && <RouteStep {...props} />}
                   {step === 3 && <ScheduleStep {...props} />}
                   {step === 4 && <BagsStep {...props} />}
-                  {step === 5 && <AddressStep {...props} showT2Error={showT2Error} onFixPickup={() => dispatch({ type: 'GO', step: 3 })} />}
+                  {step === 5 && <AddressStep {...props} showT2Error={showT2Error} pickupMoved={!!wanted} />}
                   {step === 6 && <DetailsStep {...props} />}
                   {step === 7 && <ReviewStep state={booking} onEdit={n => dispatch({ type: 'GO', step: n, editing: true })} />}
                 </motion.div>

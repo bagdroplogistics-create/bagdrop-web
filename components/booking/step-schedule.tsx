@@ -13,7 +13,7 @@ import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
 import { AddressAutocomplete } from './address-autocomplete'
 import type { BookingState, AddonId } from '@/lib/booking-types'
-import { T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, T2_ARRIVAL_LABEL, isT2ArrivalForm, pickupBeforeLanding, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, T2_ARRIVAL_LABEL, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { isStep3Valid, isLongRoute, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
 
 const ADDON_ICONS: Record<string, React.ElementType> = {
@@ -52,7 +52,6 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
   const isAirportService = ['airport-delivery', 'door-to-airport'].includes(state.serviceId ?? '')
   const t2Arrival        = requireT2ArrivalTime && isT2ArrivalForm(state)
   const t2Missing        = t2Arrival && t2ArrivalTimeMissing(state)
-  const tooEarly         = t2Arrival ? pickupBeforeLanding(state) : null
   const [showT2Error, setShowT2Error] = useState(false)
   const visibleAddons     = ADDON_SERVICES.filter(a => !hiddenAddonIds.includes(a.id))
 
@@ -62,7 +61,6 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
   const [pendingTime, setPendingTime] = useState('')
 
   function handleNext() {
-    if (tooEarly) { document.getElementById('t2-arrival-time')?.scrollIntoView({ block: 'center' }); return }
     if (t2Missing) { setShowT2Error(true); const el = document.getElementById('t2-arrival-time'); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center' }); return }
     onNext()
   }
@@ -241,7 +239,6 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
                 />
               </div>
               {showT2Error && t2Missing && <p role="alert" className="text-sm font-medium text-red-600">{T2_ARRIVAL_ERROR}</p>}
-              {tooEarly && <p role="alert" className="text-sm font-medium text-red-600">{tooEarly}</p>}
               <p id="t2-arrival-help" className="text-xs text-text-muted">{T2_ARRIVAL_HELP}</p>
             </div>
           ) : (

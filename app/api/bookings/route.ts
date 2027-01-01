@@ -12,7 +12,8 @@ import { generateAutoQuoteForLead } from '@/lib/auto-quote'
 import { calculatePrice } from '@/lib/pricing'
 import { flowQuote, zoneForCityId } from '@/lib/flow-pricing'
 import { useCaseById } from '@/lib/use-cases'
-import { T2_ARRIVAL_ERROR, asIst, hasArrivalTime, isMumbaiT2Arrival, pickupBeforeLanding } from '@/lib/t2-arrival'
+import { T2_ARRIVAL_ERROR, asIst, hasArrivalTime, isMumbaiT2Arrival } from '@/lib/t2-arrival'
+import { adjustPickup } from '@/lib/pickup-adjust'
 import { getAuthUser, identityGateEnabled } from '@/lib/booking-session'
 
 // Defensive last line of defense for bookings.flight_datetime (timestamptz).
@@ -127,8 +128,8 @@ export async function POST(req: Request) {
     if (t2Arrival && booking?.source !== 'mobile-app' && !hasArrivalTime(booking.flightDateTime)) {
       return NextResponse.json({ error: T2_ARRIVAL_ERROR, field: 'flightArrivalTime' }, { status: 400 })
     }
-    const tooEarly = booking?.source !== 'mobile-app' ? pickupBeforeLanding(booking) : null
-    if (tooEarly) return NextResponse.json({ error: tooEarly, field: 'pickupTime' }, { status: 400 })
+    // Never reject an inquiry over a pickup set before landing: move it to just after (the form already does this).
+    if (booking?.source !== 'mobile-app') Object.assign(booking, adjustPickup(booking) ?? {})
 
     const serviceLabel  = SERVICE_TYPES.find((s: { id: string; label: string }) => s.id === booking.serviceId)?.label ?? booking.serviceId ?? 'Standard Delivery'
     const fromCityLabel = COVERAGE_CITIES.find((c: { id: string; label: string }) => c.id === booking.fromCity)?.label ?? booking.fromCity ?? ''

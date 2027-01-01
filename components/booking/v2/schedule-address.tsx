@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils'
 import { ADDON_SERVICES } from '@/lib/constants'
 import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
-import { T2_ARRIVAL_DATE_ERROR, T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, isT2ArrivalForm, pickupBeforeLanding, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { T2_ARRIVAL_DATE_ERROR, T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { isLongRoute, minDeliveryDate, minDeliveryGapDays } from '@/lib/booking-types'
 import type { AddonId, BookingState } from '@/lib/booking-types'
-import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, minDate, today, type StepProps } from './shared'
+import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, minDate, timeText, today, type StepProps } from './shared'
 import { Select } from './select'
 
 export function ScheduleStep({ state, onChange }: StepProps) {
@@ -71,8 +71,7 @@ export function ScheduleStep({ state, onChange }: StepProps) {
   )
 }
 
-export function AddressStep({ state, onChange, showT2Error, onFixPickup }: StepProps & { showT2Error?: boolean; onFixPickup: () => void }) {
-  const tooEarly = pickupBeforeLanding(state)
+export function AddressStep({ state, onChange, showT2Error, pickupMoved }: StepProps & { showT2Error?: boolean; pickupMoved?: boolean }) {
   const t2 = isT2ArrivalForm(state) // Mumbai T2 arrival: flight arrival time is mandatory (MGAS code)
   const t2Bad = !!showT2Error && t2ArrivalTimeMissing(state)
   const isAirportService = ['airport-delivery', 'door-to-airport'].includes(state.serviceId ?? '')
@@ -127,11 +126,11 @@ export function AddressStep({ state, onChange, showT2Error, onFixPickup }: StepP
                     </div>
                   </div>
                   {t2Bad && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{flightDate ? T2_ARRIVAL_ERROR : T2_ARRIVAL_DATE_ERROR}</p>}
-                  {tooEarly && (
-                    <div id="t2-too-early" role="alert" className="mt-3 rounded-lg bg-red-50 p-3.5 text-sm font-medium leading-snug text-red-800">
-                      {tooEarly}
-                      <button type="button" onClick={onFixPickup} className="mt-2 flex h-10 items-center rounded-lg bg-white px-3.5 font-semibold text-red-800 ring-1 ring-red-300 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600">Change pickup date or time</button>
-                    </div>
+                  {pickupMoved && (
+                    <p role="status" className="mt-3 flex items-start gap-2.5 rounded-lg bg-sky-50 p-3.5 text-[13px] font-medium leading-snug text-sky-950">
+                      <Clock className="mt-px h-4 w-4 shrink-0 text-sky-700" strokeWidth={2} />
+                      <span>Pickup updated to <b>{timeText(state.timeSlotId ?? '')}, {longDate(state.date)}</b>, just after your flight lands. Our team will confirm it with you by phone.</span>
+                    </p>
                   )}
                   <p id="t2-arrival-help" className={cn(HINT, 'mt-2')}>{T2_ARRIVAL_HELP}</p>
                 </div>

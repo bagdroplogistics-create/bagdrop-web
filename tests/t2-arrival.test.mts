@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isMumbaiT2Arrival, hasArrivalTime, t2ArrivalTimeMissing, flightFixups, asIst, arrivalTimeLabel, istParts, pickupBeforeLanding, t2FlightForDb } from '../lib/t2-arrival.ts'
+import { isMumbaiT2Arrival, hasArrivalTime, t2ArrivalTimeMissing, flightFixups, asIst, arrivalTimeLabel, istParts, pickupAfterLanding, t2FlightForDb } from '../lib/t2-arrival.ts'
 
 const T2 = { serviceId: 'airport-delivery', fromCity: 'mumbai-airport-t2', toCity: 'baroda', pickupAddress: 'Arrivals', date: '2027-01-20', flightDateTime: '', flightNumber: '' }
 
@@ -34,11 +34,17 @@ test('5/6. changing the selection updates the rule and the stored time', () => {
   assert.deepEqual(flightFixups(filled, { ...filled, date: '2027-01-22' }), { flightDateTime: '2027-01-22T18:05' })
   assert.deepEqual(flightFixups(other, { ...other, date: '2027-01-22' }), {})
 })
-test('pickup must be after landing, T2 arrivals only', () => {
-  const s = { ...T2, date: '2027-01-06', timeSlotId: '13:00', flightDateTime: '2027-01-06T20:05' }
-  assert.equal(pickupBeforeLanding(s), 'Your flight lands at 8:05 PM on 6 Jan 2027, but pickup is set for 1:00 PM on 6 Jan 2027. Please choose a pickup after your flight lands.')
-  for (const ok of [{ timeSlotId: '20:30' }, { timeSlotId: '20:05' }, { date: '2027-01-07' }, { flightDateTime: '2027-01-05T23:00' }, { fromCity: 'delhi-airport-t3' }, { fromCity: 'baroda', pickupAddress: 'Home' }, { timeSlotId: '08:00 – 10:00' }, { flightDateTime: '' }]) assert.equal(pickupBeforeLanding({ ...s, ...ok }), null, JSON.stringify(ok))
-  assert.ok(pickupBeforeLanding({ ...s, timeSlotId: '23:30', flightDateTime: '2027-01-07T00:30' }))
+test('pickup set before landing moves to just after it, T2 arrivals only', () => {
+  const s = { ...T2, date: '2027-01-06', timeSlotId: '20:00', flightDateTime: '2027-01-06T20:05' }
+  assert.deepEqual(pickupAfterLanding(s), { date: '2027-01-06', timeSlotId: '20:30' })
+  assert.deepEqual(pickupAfterLanding({ ...s, timeSlotId: '13:00', flightDateTime: '2027-01-06T20:00' }), { date: '2027-01-06', timeSlotId: '20:00' })
+  assert.deepEqual(pickupAfterLanding({ ...s, flightDateTime: '2027-01-06T23:45' }), { date: '2027-01-07', timeSlotId: '00:00' })
+  assert.deepEqual(pickupAfterLanding({ ...s, flightDateTime: '2027-01-08T02:10' }), { date: '2027-01-08', timeSlotId: '02:30' })
+  // different day than the flight, earlier or later: follows the flight
+  assert.deepEqual(pickupAfterLanding({ ...s, date: '2027-01-07' }), { date: '2027-01-06', timeSlotId: '20:30' })
+  assert.deepEqual(pickupAfterLanding({ ...s, timeSlotId: '09:00', flightDateTime: '2027-01-05T23:00' }), { date: '2027-01-05', timeSlotId: '23:00' })
+  assert.equal(pickupAfterLanding({ ...s, date: '2027-01-07', timeSlotId: '00:30', flightDateTime: '2027-01-06T23:45' }), null) // rolled past midnight: fine
+  for (const ok of [{ timeSlotId: '20:30' }, { timeSlotId: '20:05' }, { timeSlotId: '23:30' }, { fromCity: 'delhi-airport-t3' }, { fromCity: 'baroda', pickupAddress: 'Home' }, { timeSlotId: '08:00 – 10:00' }, { flightDateTime: '' }]) assert.equal(pickupAfterLanding({ ...s, ...ok }), null, JSON.stringify(ok))
   assert.equal(t2FlightForDb(s), '2027-01-06T20:05:00+05:30')
   assert.equal(t2FlightForDb({ ...s, fromCity: 'baroda' }), null)
 })
