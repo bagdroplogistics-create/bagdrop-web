@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Instagram, Linkedin } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { BagdropLogo } from '@/components/ui/logo'
 
 // Facebook SVG (lucide doesn't include it)
@@ -11,7 +12,7 @@ function FacebookIcon({ className }: { className?: string }) {
   )
 }
 
-export const FOOTER_LINKS = {
+const FOOTER_LINKS = {
   Services: [
     { label: 'Airport Delivery',     href: '/airport-delivery' },
     { label: 'Door-to-Door',         href: '/door-to-door' },
@@ -51,85 +52,61 @@ export const FOOTER_LINKS = {
   ],
 }
 
-export const SOCIAL_LINKS = [
+const SOCIAL_LINKS = [
   { label: 'Instagram', href: 'https://www.instagram.com/bagdropofficial', Icon: Instagram },
   { label: 'Facebook',  href: 'https://www.facebook.com/profile.php?id=61579334791456', Icon: FacebookIcon },
   { label: 'LinkedIn',  href: 'https://www.linkedin.com/in/adizworld/', Icon: Linkedin },
 ]
 
-export function Footer() {
-  const year = new Date().getFullYear()
+// Site footer, used on every public page. Long lists run in two columns; the legal links sit at the
+// bottom left, clear of the floating WhatsApp button.
 
+type FooterLink = { label: string; href: string; external?: boolean }
+
+const support: FooterLink[] = FOOTER_LINKS.Support.filter(l => l.label !== 'Refund Policy')
+const COMPANY: FooterLink[] = [...FOOTER_LINKS.Company.filter(l => l.label !== 'Contact Us'), ...support]
+const LEGAL: FooterLink[] = [...FOOTER_LINKS.Legal, ...FOOTER_LINKS.Support.filter(l => l.label === 'Refund Policy')]
+
+const LINK = 'rounded text-white/75 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-0'
+
+function Item({ link, className }: { link: FooterLink; className?: string }) {
+  return link.external
+    ? <a href={link.href} target="_blank" rel="noopener noreferrer" className={cn(LINK, className)}>{link.label}</a>
+    : <Link href={link.href} className={cn(LINK, className)}>{link.label}</Link>
+}
+
+function Group({ title, links, wide }: { title: string; links: FooterLink[]; wide?: boolean }) {
   return (
-    <footer className="border-t border-border bg-white" aria-label="Site footer">
-      <div className="section-container py-16">
-        <div className="grid grid-cols-2 gap-8 lg:grid-cols-6">
+    <div>
+      <h3 className="text-sm font-semibold text-white">{title}</h3>
+      <ul className={cn('mt-2 gap-x-6 text-sm', wide ? 'columns-2' : 'max-sm:columns-2')} role="list">
+        {links.map(l => <li key={l.label} className="break-inside-avoid"><Item link={l} className="inline-block py-1.5 leading-5 lg:py-1" /></li>)}
+      </ul>
+    </div>
+  )
+}
 
-          {/* Brand column */}
-          <div className="col-span-2 lg:col-span-1 space-y-4">
-            <Link href="/" aria-label="Bagdrop — Home">
-              <BagdropLogo variant="default" />
-            </Link>
-            <p className="text-sm leading-relaxed text-text-muted max-w-[220px]">
-              The Baggage Infrastructure Layer for Modern Travel.
-            </p>
-            <div className="flex items-center gap-3">
+export function Footer() {
+  return (
+    <footer className="bg-[#172638]" aria-label="Site footer">
+      <div className="section-container pb-5 pt-9">
+        <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-[220px_1.5fr_1.1fr_0.7fr]">
+          <div>
+            <Link href="/" aria-label="Bagdrop — Home" className="inline-block"><BagdropLogo variant="light" /></Link>
+            <p className="mt-2 text-sm leading-relaxed text-white/75">The Baggage Infrastructure Layer for Modern Travel.</p>
+            <div className="-ml-2.5 mt-2 flex">
               {SOCIAL_LINKS.map(({ label, href, Icon }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={label}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted transition-colors hover:border-gray-400 hover:text-gray-900"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className={cn(LINK, 'flex h-10 w-10 items-center justify-center')}><Icon className="h-[18px] w-[18px]" /></a>
               ))}
             </div>
           </div>
-
-          {/* Link columns */}
-          {Object.entries(FOOTER_LINKS).map(([groupLabel, links]) => (
-            <div key={groupLabel} className="space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-text-secondary">
-                {groupLabel}
-              </h3>
-              <ul className="space-y-3" role="list">
-                {links.map(link => (
-                  <li key={link.label}>
-                    {'external' in link && link.external ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-text-muted transition-colors hover:text-gray-900"
-                      >
-                        {link.label}
-                      </a>
-                    ) : (
-                      <Link
-                        href={link.href}
-                        className="text-sm text-text-muted transition-colors hover:text-gray-900"
-                      >
-                        {link.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <Group title="Services" links={FOOTER_LINKS.Services} wide />
+          <Group title="Locations" links={FOOTER_LINKS.Locations} wide />
+          <Group title="Company" links={COMPANY} />
         </div>
-
-        {/* Bottom bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
-          <p className="text-xs text-text-muted">
-            © {year} Bagdrop Logistics Solutions Pvt. Ltd. All rights reserved.
-          </p>
-          <span className="text-xs text-text-muted">
-            Operating in Mumbai · Delhi · Goa · Gujarat · Rajasthan · Hyderabad · Bangalore
-          </span>
+        <div className="mt-7 flex flex-col gap-2 border-t border-white/15 pt-4 text-[13px] lg:flex-row lg:items-center lg:gap-x-8">
+          <p className="text-white/75">© {new Date().getFullYear()} Bagdrop Logistics Solutions Pvt. Ltd. All rights reserved.</p>
+          <ul className="flex flex-wrap gap-x-5" role="list">{LEGAL.map(l => <li key={l.label}><Item link={l} className="inline-block py-1" /></li>)}</ul>
         </div>
       </div>
     </footer>
