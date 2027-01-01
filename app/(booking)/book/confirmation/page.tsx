@@ -35,7 +35,7 @@ if (raw) setBooking(JSON.parse(raw))
 }
 }, [])
 
-// Redesigned success screen (only reached from the ?v2=1 journey). Conversion tracking above is shared.
+// Redesigned success screen (reached from the redesigned /book form). Conversion tracking above is shared.
 if (params.get('v2') === '1') return <SuccessScreen trackingId={trackingId} booking={booking?.booking ?? null} />
 
 const customerEmail = booking?.booking?.email ?? 'your email'

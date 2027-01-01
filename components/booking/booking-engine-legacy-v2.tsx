@@ -1,6 +1,6 @@
 'use client'
 
-// BAGDROP — redesigned booking journey (preview via ?v2=1).
+// BAGDROP — redesigned booking journey, the live form at /book.
 // Seven airline-style screens instead of the live form's four, collecting exactly the same fields
 // with the same services, validation rules, pricing (calculatePrice), OTP endpoints and
 // POST /api/bookings payload. The live step files are not imported or changed.
