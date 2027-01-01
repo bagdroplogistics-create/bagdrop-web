@@ -18,9 +18,12 @@ interface Req {
   booking: Booking | null; international: boolean
   bond: { status: string | null; signed: boolean; source: string | null } | null
   draft: { phone: string; text: string } | null
+  jan?: JanRow // confirmed booking that is not in the automatic queue
 }
 interface JanRow {
   booking: Booking & { id: string }; international: boolean; sheetCodes: string[]; bond: Req['bond']
+  confirmed: boolean
+  listing: { needsCode: boolean; confirmedAt: string | null; joinsQueue: boolean; reason: string }
   req: { id: string; gen_status: string; codes: string[]; wa_status: string; wa_method: string | null; marked: boolean } | null
 }
 interface Cfg { autogen: boolean; next: string; max: string; left: number | null; goLive: string; template: string; sheetUrl: string }
@@ -52,6 +55,7 @@ export default function MgasPage() {
   const [missing, setMissing] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('india')
   const [q, setQ] = useState('')
+  const [found, setFound] = useState<JanRow[]>([]) // search results from every booking
   const [showPast, setShowPast] = useState(false)
   const [mode, setMode] = useState<'queue' | 'january'>('queue')
   const [jan, setJan] = useState<JanRow[]>([])
@@ -80,12 +84,30 @@ export default function MgasPage() {
     else { setJan(j.rows ?? []); setJanInfo({ sheetOk: !!j.sheetOk, sheetError: j.sheetError ?? null }) }
     setJanLoading(false)
   }, [])
-  useEffect(() => { if (mode === 'january') loadJan() }, [mode, loadJan])
+  // The main list also shows confirmed bookings that are not in the queue, so this loads in both views.
+  useEffect(() => { loadJan() }, [loadJan])
+  const searching = q.trim().length >= 3
+  const findAll = useCallback(async (text: string) => {
+    const r = await fetch(`/api/admin/mgas?view=january&q=${encodeURIComponent(text)}`, { headers: { 'x-admin-key': key() } })
+    const j = await r.json().catch(() => ({}))
+    return (r.ok ? j.rows ?? [] : []) as JanRow[]
+  }, [])
+  useEffect(() => {
+    setFound([])
+    if (q.trim().length < 3) return
+    let live = true
+    const t = setTimeout(() => findAll(q.trim()).then(x => { if (live) setFound(x) }), 400)
+    return () => { live = false; clearTimeout(t) }
+  }, [q, findAll])
   async function janAct(action: string, j: JanRow, extra: Record<string, unknown> = {}) {
     setBusy(j.booking.id); setMsg(null)
     const r = await fetch('/api/admin/mgas', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key() }, body: JSON.stringify({ action, booking_id: j.booking.id, ...extra }) })
     const d = await r.json().catch(() => ({}))
     setMsg(r.ok ? 'Done' : (d.error ?? 'Failed')); setBusy(null); loadJan(); load()
+    if (searching) findAll(q.trim()).then(setFound)
+  }
+  function createNow(j: JanRow) {
+    if (window.confirm(`Create the MGAS code for ${j.booking.tracking_id} now?\n${j.international ? 'A WhatsApp draft will be ready for your team to send.' : 'WhatsApp will be sent to the customer within about 10 minutes.'}`)) janAct('queue_now', j)
   }
   function markDone(j: JanRow) {
     const typed = window.prompt(`${j.booking.tracking_id}: type the MGAS codes already given to this customer (for example MG435-MG437).\nLeave empty if you are not sure of the codes, then press OK.`)
@@ -94,6 +116,16 @@ export default function MgasPage() {
   }
   const janCodes = (j: JanRow) => (j.req?.codes?.length ? j.req.codes : j.sheetCodes)
   const janDone = (j: JanRow) => janCodes(j).length > 0 || j.req?.gen_status === 'generated'
+  // Queue + every other confirmed Mumbai T2 arrival from January, so a booking is listed as soon as it is confirmed.
+  const allRows = useMemo<Req[]>(() => {
+    const have = new Set(rows.map(r => r.booking_id))
+    return [...rows, ...[...jan.filter(j => j.listing.needsCode), ...found.filter(f => !jan.some(j => j.listing.needsCode && j.booking.id === f.booking.id))].filter(j => !have.has(j.booking.id)).map((j): Req => ({
+      id: `b-${j.booking.id}`, booking_id: j.booking.id, confirmed_at: j.listing.confirmedAt, generate_at: null, gen_status: 'not_queued', generated_at: null,
+      codes: janCodes(j), wa_status: 'not_sent', wa_method: null, wa_sent_at: null, wa_error: null, wa_attempts: 0,
+      sheet_status: 'pending', sheet_error: null, last_error: null, review_reason: null,
+      booking: j.booking, international: j.international, bond: j.bond, draft: null, jan: j,
+    }))]
+  }, [rows, jan, found])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
 
   async function act(action: string, id: string, confirmText?: string) {
@@ -123,13 +155,17 @@ export default function MgasPage() {
   const tabCount = useMemo(() => {
     const c: Record<Tab, number> = { india: 0, intl: 0 }
     if (mode === 'january') { for (const j of jan) if (!janDone(j)) c[j.international ? 'intl' : 'india']++; return c }
-    for (const r of rows) if (isUpcoming(r)) c[r.international ? 'intl' : 'india']++
+    for (const r of allRows) if (isUpcoming(r)) c[r.international ? 'intl' : 'india']++
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, now, showPast, mode, jan])
+  }, [allRows, now, showPast, mode, jan])
 
   // One plain status per booking: what has happened and what staff must do.
   function statusOf(r: Req): { label: string; cls: string } {
+    if (r.jan) return r.codes.length ? { label: 'Code already in the sheet', cls: 'bg-emerald-100 text-emerald-800' }
+      : !r.jan.confirmed ? { label: `Not confirmed — status is ${r.jan.booking.status.replace(/_/g, ' ')}`, cls: 'bg-red-100 text-red-800' }
+      : r.jan.listing.joinsQueue ? { label: 'Confirmed — joining the automatic queue', cls: 'bg-blue-100 text-blue-800' }
+      : { label: `Confirmed — no code yet · ${r.jan.listing.reason}`, cls: 'bg-amber-100 text-amber-900' }
     if (needsAttention(r)) return { label: 'Needs attention', cls: 'bg-red-100 text-red-800' }
     if (r.wa_status === 'manual_sent') return { label: 'Sent manually on WhatsApp Web', cls: 'bg-emerald-100 text-emerald-800' }
     if (r.wa_status === 'sent') return { label: 'Sent automatically on WhatsApp', cls: 'bg-emerald-100 text-emerald-800' }
@@ -139,9 +175,9 @@ export default function MgasPage() {
     return due ? { label: 'Code due now', cls: 'bg-blue-100 text-blue-800' } : { label: `Scheduled — code in ${remaining(r.generate_at, now)}`, cls: 'bg-slate-100 text-slate-700' }
   }
 
-  const shown = [...rows].sort((a, b) => (b.booking?.pickup_date ?? '').localeCompare(a.booking?.pickup_date ?? '') || Date.parse(b.confirmed_at ?? '') - Date.parse(a.confirmed_at ?? '') || 0).filter(r => {
-    if ((tab === 'intl') !== r.international) return false
-    if (!isUpcoming(r)) return false
+  const shown = [...allRows].sort((a, b) => (b.booking?.pickup_date ?? '').localeCompare(a.booking?.pickup_date ?? '') || Date.parse(b.confirmed_at ?? '') - Date.parse(a.confirmed_at ?? '') || 0).filter(r => {
+    if (!searching && (tab === 'intl') !== r.international) return false
+    if (!searching && !isUpcoming(r)) return false
     if (q.trim()) {
       const hay = `${r.booking?.tracking_id} ${r.booking?.customer_name} ${r.booking?.customer_phone} ${r.codes.join(' ')}`.toLowerCase()
       if (!hay.includes(q.trim().toLowerCase())) return false
@@ -149,9 +185,9 @@ export default function MgasPage() {
     return true
   })
 
-  const janShown = jan.filter(j => {
-    if ((tab === 'intl') !== j.international) return false
-    if (hideDone && janDone(j)) return false
+  const janShown = [...jan, ...found.filter(f => !jan.some(j => j.booking.id === f.booking.id))].filter(j => {
+    if (!searching && (tab === 'intl') !== j.international) return false
+    if (!searching && hideDone && janDone(j)) return false
     if (q.trim()) {
       const hay = `${j.booking.tracking_id} ${j.booking.customer_name} ${j.booking.customer_phone} ${janCodes(j).join(' ')}`.toLowerCase()
       if (!hay.includes(q.trim().toLowerCase())) return false
@@ -193,10 +229,11 @@ export default function MgasPage() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {!done && !queued && (
+              {!done && !queued && !j.confirmed && <span className="text-xs text-red-700">Not confirmed yet. Set it to Payment Received first.</span>}
+              {!done && !queued && j.confirmed && (
                 <>
                   <button disabled={busy === b.id} onClick={() => markDone(j)} className="text-xs px-3 py-1.5 rounded-lg border bg-white flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Mark already sent</button>
-                  <button disabled={busy === b.id} onClick={() => { if (window.confirm(`Create the MGAS code for ${b.tracking_id} now?\n${j.international ? 'A WhatsApp draft will be ready for your team to send.' : 'WhatsApp will be sent to the customer within about 10 minutes.'}`)) janAct('queue_now', j) }} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>
+                  <button disabled={busy === b.id} onClick={() => createNow(j)} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>
                 </>
               )}
               {done && j.req?.marked && <button disabled={busy === b.id} onClick={() => { if (window.confirm('Undo "already sent" for this booking?')) janAct('undo_done', j) }} className="text-xs px-3 py-1.5 rounded-lg border bg-white">Undo</button>}
@@ -219,7 +256,7 @@ export default function MgasPage() {
             <h1 className="text-xl font-bold leading-tight text-white" style={{ color: '#ffffff' }}>MGAS Baggage Codes</h1>
             <p style={{ color: '#cbd5e1' }} className="text-xs flex items-center gap-1.5 mt-0.5"><Plane className="w-3.5 h-3.5 text-orange-400" /> Mumbai Terminal 2 arrivals · code generated exactly 24 hours after payment is received</p>
           </div>
-          <button onClick={() => { load(); if (mode === 'january') loadJan() }} className="ml-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20"><RefreshCw className="w-4 h-4" /> Refresh</button>
+          <button onClick={() => { load(); loadJan() }} className="ml-auto flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20"><RefreshCw className="w-4 h-4" /> Refresh</button>
         </div>
         {cfg && (
           <div className="relative flex flex-wrap items-center gap-2 mt-3 text-xs">
@@ -259,8 +296,8 @@ export default function MgasPage() {
 
       <div className="flex flex-wrap items-center gap-2 mb-3 text-sm">
         <span className="text-slate-500">Show:</span>
-        <button onClick={() => setMode('queue')} className={`px-3 py-1.5 rounded-lg border ${mode === 'queue' ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>Automatic queue</button>
-        <button onClick={() => setMode('january')} className={`px-3 py-1.5 rounded-lg border ${mode === 'january' ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>All January confirmed inquiries</button>
+        <button onClick={() => setMode('queue')} className={`px-3 py-1.5 rounded-lg border ${mode === 'queue' ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>MGAS codes</button>
+        <button onClick={() => setMode('january')} className={`px-3 py-1.5 rounded-lg border ${mode === 'january' ? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-50'}`}>All Confirmed inquiries</button>
       </div>
       <div className="flex flex-wrap gap-2 mb-3 text-sm">
         {TABS.map(t => (
@@ -278,7 +315,9 @@ export default function MgasPage() {
 
       {mode === 'january' ? janView : loading ? <div className="py-10 text-center"><Loader2 className="w-5 h-5 animate-spin inline" /></div> : (
         <div className="space-y-2">
-          {shown.length === 0 && <div className="text-sm text-slate-500 py-8 text-center">No bookings here.</div>}
+          {janLoading && <div className="text-xs text-slate-500 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading other confirmed bookings…</div>}
+          {janInfo && !janInfo.sheetOk && shown.some(r => r.jan) && <div className="text-xs rounded-lg bg-amber-50 text-amber-800 px-3 py-2">The Google Sheet could not be checked, so &quot;no code yet&quot; may be wrong for codes written only in the sheet. Please check the sheet before creating a code.</div>}
+          {shown.length === 0 && !janLoading && <div className="text-sm text-slate-500 py-8 text-center">No bookings here.</div>}
           {shown.map(r => {
             const b = r.booking
             const name = [b?.title, b?.customer_name].filter(Boolean).join(' ')
@@ -300,7 +339,7 @@ export default function MgasPage() {
                       ['Bags', String(b?.total_bags ?? '—')],
                       ['Terminal', 'Mumbai T2'],
                       ['Confirmed', ist(r.confirmed_at)],
-                      ['Code due', `${ist(r.generate_at)}${r.gen_status === 'scheduled' ? ` (${remaining(r.generate_at, now)})` : ''}`],
+                      ['Code due', r.jan ? '—' : `${ist(r.generate_at)}${r.gen_status === 'scheduled' ? ` (${remaining(r.generate_at, now)})` : ''}`],
                       ['Generated', ist(r.generated_at)],
                       ['Pickup', b?.pickup_address ?? '—'],
                     ].map(([k, v]) => (
@@ -321,17 +360,23 @@ export default function MgasPage() {
                   {r.codes.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">{r.codes.map(c => <span key={c} className="font-mono text-sm font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">{c}</span>)}</div>
                   ) : (
-                    <div className="text-xs text-slate-500 border border-dashed border-slate-300 rounded-lg px-3 py-2 bg-white/60">Code will be created {r.generate_at ? `on ${ist(r.generate_at)}` : 'automatically'}</div>
+                    <div className="text-xs text-slate-500 border border-dashed border-slate-300 rounded-lg px-3 py-2 bg-white/60">{r.jan && !r.jan.listing.joinsQueue ? 'No code yet' : <>Code will be created {r.generate_at ? `on ${ist(r.generate_at)}` : 'automatically'}</>}</div>
                   )}
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  {!r.jan && <div className="flex flex-wrap gap-1.5 text-[11px]">
                     <span className={`px-2 py-0.5 rounded-full ${r.wa_status === 'failed' ? 'bg-red-100 text-red-800' : ['sent', 'manual_sent'].includes(r.wa_status) ? 'bg-emerald-100 text-emerald-800' : r.wa_status === 'manual_pending' ? 'bg-amber-100 text-amber-800' : 'bg-white text-slate-600 border'}`}>
                       WhatsApp: {r.wa_status.replace('_', ' ')}{r.wa_method ? ` (${r.wa_method})` : ''}
                     </span>
                     <span className={`px-2 py-0.5 rounded-full ${r.sheet_status === 'filled' ? 'bg-emerald-100 text-emerald-800' : r.sheet_status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-white text-slate-600 border'}`}>Sheet: {r.sheet_status}</span>
-                  </div>
+                  </div>}
                   {r.wa_sent_at && <div className="text-[11px] text-slate-500">Sent {ist(r.wa_sent_at)}</div>}
 
                   <div className="flex flex-wrap items-center gap-2 mt-auto">
+                    {r.jan && r.codes.length === 0 && r.jan.confirmed && (
+                      <>
+                        <button disabled={busy === r.booking_id} onClick={() => markDone(r.jan!)} className="text-xs px-3 py-1.5 rounded-lg border bg-white flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Mark already sent</button>
+                        <button disabled={busy === r.booking_id} onClick={() => createNow(r.jan!)} className="text-xs px-3 py-1.5 rounded-lg bg-orange-500 text-white">Create code now</button>
+                      </>
+                    )}
                     {r.draft && r.wa_status === 'manual_pending' && (
                       <>
                         <button onClick={() => openDraft(r)} className="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 text-white flex items-center gap-1"><Send className="w-3 h-3" /> Open WhatsApp draft</button>

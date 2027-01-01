@@ -35,6 +35,15 @@ export function generateAt(confirmedAtIso: string): string {
   return new Date(Date.parse(confirmedAtIso) + MGAS_GENERATE_DELAY_MS).toISOString()
 }
 
+/** Payment received or later, not cancelled. */
+export const isConfirmedStatus = (status: string): boolean => {
+  const i = STATUS_ORDER.indexOf(status)
+  return i >= CONFIRM_IDX && i <= COMPLETED_IDX
+}
+
+/** Note saved when staff press "Create code now": that code is due at once, without the 24-hour wait. */
+export const MANUAL_QUEUE_NOTE = 'Queued by'
+
 export type GenAction = 'wait' | 'generate' | 'review' | 'cancel' | 'skip'
 export interface GenPlan { action: GenAction; reason: string; confirmedAt: string | null; generateAt: string | null }
 
@@ -43,6 +52,7 @@ export interface GenInput {
   isTest?: boolean | null
   statusHistory: unknown
   alreadyGenerated: boolean
+  manual?: boolean // staff pressed "Create code now"
 }
 
 /** Decides what to do with one booking at time `now`. Idempotent: a generated booking is always 'skip'. */
@@ -55,6 +65,7 @@ export function planGeneration(b: GenInput, now: Date = new Date()): GenPlan {
   const idx = STATUS_ORDER.indexOf(b.status)
   if (idx < CONFIRM_IDX) return mk('skip', 'Not confirmed yet')
   const c = confirmationTimestamp(b.statusHistory)
+  if (b.manual) return mk('generate', 'Requested by staff', c)
   if (!c) return mk('review', 'No confirmation timestamp in history — admin must confirm')
   return Date.parse(generateAt(c)) <= now.getTime() ? mk('generate', 'Due', c) : mk('wait', 'Waiting 24 hours', c)
 }

@@ -13,7 +13,7 @@
 import { supabaseAdmin } from './supabase'
 import { sendWhatsAppTemplate } from './notifications'
 import { classifyEligibility, MGAS_CONFIRMED_STATUSES, customerDisplayName, istDateStr, normalizeIndianMobile, type MgasBooking } from './mgas-core'
-import { confirmationTimestamp, generateAt, planGeneration, isInternationalNumber, customerVariables, sheetRows, type CodeBooking } from './mgas-confirm-core'
+import { MANUAL_QUEUE_NOTE, confirmationTimestamp, generateAt, planGeneration, isInternationalNumber, customerVariables, sheetRows, type CodeBooking } from './mgas-confirm-core'
 import { sheetAssign, sheetCancel } from './mgas-sheet'
 
 const COLS = 'id, tracking_id, status, title, customer_name, customer_phone, from_city, to_city, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, service_type, service_label, is_test, status_history'
@@ -84,13 +84,13 @@ export async function runMgasAuto(now: Date = new Date()): Promise<AutoOutcome> 
   }
 
   // ── 2. generate due codes ───────────────────────────────────────────────
-  const { data: due } = await supabaseAdmin.from('mgas_requests').select('id, booking_id')
+  const { data: due } = await supabaseAdmin.from('mgas_requests').select('id, booking_id, eligibility_note')
     .eq('gen_status', 'scheduled').lte('generate_at', now.toISOString()).order('generate_at').limit(25)
   for (const r of due ?? []) {
     const { data: bk } = await supabaseAdmin.from('bookings').select(COLS).eq('id', r.booking_id).maybeSingle()
     const b = bk as unknown as Row | null
     if (!b) continue
-    const plan = planGeneration({ status: b.status, isTest: b.is_test, statusHistory: b.status_history, alreadyGenerated: false }, now)
+    const plan = planGeneration({ status: b.status, isTest: b.is_test, statusHistory: b.status_history, alreadyGenerated: false, manual: String(r.eligibility_note ?? '').startsWith(MANUAL_QUEUE_NOTE) }, now)
     if (plan.action === 'cancel') { await supabaseAdmin.from('mgas_requests').update({ gen_status: 'cancelled' }).eq('id', r.id); await audit(r.id, b.id, 'auto_cancelled'); out.cancelled++; continue }
     if (plan.action !== 'generate') continue
     const bags = Math.max(1, Math.min(100, b.total_bags ?? 0))

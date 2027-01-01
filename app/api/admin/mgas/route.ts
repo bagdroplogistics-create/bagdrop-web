@@ -7,9 +7,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminAuth, getAdminRole } from '@/lib/admin-auth'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getMgasConfig, syncRequests, sendRequests } from '@/lib/mgas'
-import { parseMgasCodes, istDateStr, customerDisplayName, MGAS_CONFIRMED_STATUSES } from '@/lib/mgas-core'
+import { parseMgasCodes, istDateStr, customerDisplayName, mgasListing, MGAS_CONFIRMED_STATUSES, type MgasBooking } from '@/lib/mgas-core'
 import { sheetList } from '@/lib/mgas-sheet'
-import { customerVariables, draftMessageText, isInternationalNumber } from '@/lib/mgas-confirm-core'
+import { MANUAL_QUEUE_NOTE, customerVariables, draftMessageText, isConfirmedStatus, isInternationalNumber } from '@/lib/mgas-confirm-core'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,13 +18,18 @@ export async function GET(req: NextRequest) {
   if (!requireAdminAuth(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const sp = req.nextUrl.searchParams
   if (sp.get('view') === 'january') {
-    // Every confirmed Mumbai booking arriving in January 2027, with whatever we know about its MGAS code.
-    const BK = 'id, tracking_id, title, customer_name, customer_phone, status, from_city, service_type, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, created_at'
-    const { data: bks, error } = await supabaseAdmin.from('bookings').select(BK).eq('is_test', false).ilike('from_city', '%mumbai%')
-      .gte('pickup_date', '2027-01-01').lte('pickup_date', '2027-01-31').in('status', MGAS_CONFIRMED_STATUSES).order('pickup_date', { ascending: false }).order('created_at', { ascending: false }).limit(500) // latest arrival date first
+    // Every confirmed Mumbai booking arriving from January 2027 onwards, with whatever we know about its MGAS code.
+    const BK = 'id, tracking_id, title, customer_name, customer_phone, status, from_city, to_city, service_type, service_label, is_test, pickup_address, pickup_date, flight_number, flight_datetime, total_bags, created_at, status_history'
+    // With ?q= it finds ANY booking by name, mobile or ID, so staff can see why one is not in the confirmed list.
+    const q = (sp.get('q') ?? '').replace(/[^\p{L}\p{N}+ -]/gu, '').trim()
+    if (sp.has('q') && q.length < 3) return NextResponse.json({ rows: [], sheetOk: true, sheetError: null })
+    const { data: bks, error } = q
+      ? await supabaseAdmin.from('bookings').select(BK).or(`customer_name.ilike.%${q}%,customer_phone.ilike.%${q}%,tracking_id.ilike.%${q}%`).order('created_at', { ascending: false }).limit(20)
+      : await supabaseAdmin.from('bookings').select(BK).not('is_test', 'is', true).ilike('from_city', '%mumbai%')
+      .gte('pickup_date', '2027-01-01').in('status', MGAS_CONFIRMED_STATUSES).order('pickup_date', { ascending: false }).order('created_at', { ascending: false }).limit(500) // latest arrival date first
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     const ids = (bks ?? []).map(b => b.id as string)
-    const { data: reqs } = ids.length ? await supabaseAdmin.from('mgas_requests').select('id, booking_id, gen_status, codes, wa_status, wa_method, eligibility_note').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
+    const { data: reqs } = ids.length ? await supabaseAdmin.from('mgas_requests').select('id, booking_id, gen_status, codes, wa_status, wa_method, eligibility_note, review_approved_at').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
     const { data: bonds } = ids.length ? await supabaseAdmin.from('indemnity_bonds').select('booking_id, document_status, signed_at').in('booking_id', ids) : { data: [] as Record<string, unknown>[] }
     const rmap = new Map((reqs ?? []).map(r => [r.booking_id as string, r as Record<string, unknown>]))
     const bondMap = new Map((bonds ?? []).map(b => [b.booking_id as string, b as Record<string, unknown>]))
@@ -33,11 +38,14 @@ export async function GET(req: NextRequest) {
     const sheet = await sheetList()
     const sheetMap = new Map<string, string[]>()
     for (const it of sheet.items ?? []) { const k = key(it.bookingId); sheetMap.set(k, [...(sheetMap.get(k) ?? []), it.code]) }
-    const rows = (bks ?? []).map(b => {
+    const { data: gl } = await supabaseAdmin.from('settings').select('value').eq('key', 'mgas_golive_at').maybeSingle()
+    const rows = (bks ?? []).map(({ status_history, ...b }) => {
       const r = rmap.get(b.id as string) ?? null
       const bond = bondMap.get(b.id as string)
       return {
         booking: b, international: isInternationalNumber(b.customer_phone as string),
+        confirmed: isConfirmedStatus(b.status as string),
+        listing: mgasListing({ ...b, status_history } as unknown as MgasBooking, gl?.value as string | undefined, !!r?.review_approved_at),
         req: r ? { id: r.id, gen_status: r.gen_status, codes: (r.codes as string[]) ?? [], wa_status: r.wa_status, wa_method: r.wa_method, marked: String(r.eligibility_note ?? '').startsWith('Marked already sent') } : null,
         sheetCodes: sheetMap.get(key(b.tracking_id as string)) ?? [],
         bond: bond ? { status: bond.document_status, signed: !!bond.signed_at, source: null } : null,
@@ -100,7 +108,7 @@ export async function POST(req: NextRequest) {
     case 'mark_done': case 'queue_now': case 'undo_done': {
       const bookingId = String((body as { booking_id?: string }).booking_id ?? '')
       if (!bookingId) return NextResponse.json({ error: 'booking_id required' }, { status: 400 })
-      const { data: bk } = await supabaseAdmin.from('bookings').select('id, tracking_id, pickup_date').eq('id', bookingId).maybeSingle()
+      const { data: bk } = await supabaseAdmin.from('bookings').select('id, tracking_id, pickup_date, status').eq('id', bookingId).maybeSingle()
       if (!bk) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
       const { data: cur } = await supabaseAdmin.from('mgas_requests').select('id, gen_status, codes, eligibility_note').eq('booking_id', bookingId).maybeSingle()
       const now = new Date().toISOString()
@@ -116,10 +124,11 @@ export async function POST(req: NextRequest) {
 
       if (body.action === 'queue_now') {
         // Put an older confirmed booking into the automatic flow: code + WhatsApp (Indian) / draft (international) + sheet.
-        const patch = { arrival_date: bk.pickup_date, confirmed_at: now, generate_at: now, gen_status: 'scheduled', updated_at: now }
+        if (!isConfirmedStatus(bk.status as string)) return NextResponse.json({ error: `${bk.tracking_id} is not confirmed yet. Set it to Payment Received first.` }, { status: 400 })
+        const patch = { eligibility_note: `${MANUAL_QUEUE_NOTE} ${actor}`, arrival_date: bk.pickup_date, confirmed_at: now, generate_at: now, gen_status: 'scheduled', updated_at: now }
         let rid = cur?.id as string | undefined
         if (cur) await supabaseAdmin.from('mgas_requests').update(patch).eq('id', cur.id)
-        else { const { data: ins, error } = await supabaseAdmin.from('mgas_requests').insert({ booking_id: bookingId, request_status: 'excluded', eligibility_note: `Queued by ${actor} (confirmed before automatic start)`, ...patch }).select('id').maybeSingle(); if (error) return NextResponse.json({ error: error.message }, { status: 500 }); rid = ins?.id as string }
+        else { const { data: ins, error } = await supabaseAdmin.from('mgas_requests').insert({ booking_id: bookingId, request_status: 'excluded', ...patch }).select('id').maybeSingle(); if (error) return NextResponse.json({ error: error.message }, { status: 500 }); rid = ins?.id as string }
         if (rid) await audit(rid, bookingId, 'queued_now')
         return NextResponse.json({ ok: true })
       }

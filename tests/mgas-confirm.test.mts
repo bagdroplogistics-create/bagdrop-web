@@ -81,3 +81,23 @@ t('sheet rows: one per bag, total only on first, no money fields', () => {
   assert.ok(!Object.keys(r[0]).some(k => /amount|rate|price|payment/i.test(k)))
 })
 console.log(n, 'passed')
+
+// Listing on the MGAS page + "Create code now"
+{
+  const C = await import('../lib/mgas-core.ts')
+  const now = new Date('2027-01-01T12:00:00Z'), live = '2026-12-30T18:30:00Z'
+  const hist = (t: string) => [{ to: 'payment_received', timestamp: t }]
+  const bk = { id: '1', tracking_id: 'x', status: 'payment_received', title: null, customer_name: 'A', customer_phone: '+1555', from_city: 'Mumbai Airport (T2)', to_city: 'Surat', pickup_address: '', pickup_date: '2027-01-10', flight_number: null, flight_datetime: null, total_bags: 2, service_type: 'airport-to-doorstep', service_label: null, is_test: false, status_history: hist('2027-01-01T10:00:00Z') }
+  const L = (o = {}) => C.mgasListing({ ...bk, ...o }, live, false, now)
+  assert.equal(L().joinsQueue, true)
+  assert.deepEqual([L({ service_type: 'intercity' }).needsCode, L({ service_type: 'intercity' }).joinsQueue], [true, false])
+  assert.equal(L({ service_type: 'doorstep-to-airport' }).needsCode, false)
+  assert.equal(L({ from_city: 'Mumbai', pickup_address: 'Airport Terminal 1' }).needsCode, false)
+  assert.equal(L({ status: 'quote_sent' }).needsCode, false)
+  assert.equal(L({ status_history: [] }).reason, 'Payment date not recorded')
+  assert.equal(L({ status_history: hist('2026-12-20T10:00:00Z') }).joinsQueue, false)
+  const g = (o = {}) => M.planGeneration({ status: 'payment_received', statusHistory: hist('2027-01-01T10:00:00Z'), alreadyGenerated: false, ...o }, now).action
+  assert.equal(g(), 'wait'); assert.equal(g({ manual: true }), 'generate'); assert.equal(g({ manual: true, statusHistory: [] }), 'generate')
+  assert.equal(g({ manual: true, status: 'quote_sent' }), 'skip'); assert.equal(g({ manual: true, status: 'cancelled' }), 'cancel'); assert.equal(g({ manual: true, alreadyGenerated: true }), 'skip')
+  console.log('listing + manual: ok')
+}

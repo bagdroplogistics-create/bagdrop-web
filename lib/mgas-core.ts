@@ -16,6 +16,8 @@
 import { ACTIVE_BOOKING_STATUSES } from './booking-status'
 import { citiesEqual } from './city-normalize'
 import { formatCustomerName } from './constants'
+import { confirmationTimestamp } from './mgas-confirm-core'
+import { isMumbaiT2Arrival } from './t2-arrival'
 import { createHash } from 'crypto'
 
 /** Number of CALENDAR days before arrival that the request is due. */
@@ -98,6 +100,24 @@ export function classifyEligibility(b: MgasBooking): Eligibility {
   if (!b.pickup_date || !/^\d{4}-\d{2}-\d{2}$/.test(b.pickup_date)) return { state: 'review', reason: 'Arrival date missing' }
   if (!b.total_bags || b.total_bags < 1) return { state: 'review', reason: 'Number of bags missing' }
   return { state: 'eligible' }
+}
+
+/**
+ * For the admin list only: does this confirmed booking belong on the MGAS page, and if it is not in the
+ * automatic queue, why? Decides nothing about generating codes (that stays in lib/mgas-auto.ts).
+ */
+export function mgasListing(b: MgasBooking & { status_history?: unknown }, goLiveIso: string | null | undefined, reviewApproved = false, now: Date = new Date()):
+  { needsCode: boolean; confirmedAt: string | null; joinsQueue: boolean; reason: string } {
+  const elig = classifyEligibility(b)
+  const confirmedAt = confirmationTimestamp(b.status_history)
+  const needsCode = elig.state !== 'excluded' || (elig.reason !== 'Test booking' && elig.reason !== 'Not a confirmed booking' && isMumbaiT2Arrival(b.from_city, b.pickup_address, b.service_type))
+  const no = (reason: string) => ({ needsCode, confirmedAt, joinsQueue: false, reason })
+  if (elig.state === 'excluded' || (elig.state === 'review' && !reviewApproved)) return no(elig.reason)
+  if (!confirmedAt) return no('Payment date not recorded')
+  const golive = Date.parse(goLiveIso ?? '')
+  if (Number.isNaN(golive) || Date.parse(confirmedAt) < golive) return no('Confirmed before automatic codes started')
+  if ((b.pickup_date ?? '') < istDateStr(now)) return no('Arrival date has passed')
+  return { needsCode, confirmedAt, joinsQueue: true, reason: 'Joins the automatic queue within about 10 minutes' }
 }
 
 /** Review-queue bookings can still need arrival/bag data even after approval — returns a blocking reason or null. */
