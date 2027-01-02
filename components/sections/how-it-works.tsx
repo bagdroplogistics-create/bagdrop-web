@@ -26,7 +26,7 @@ function Cloud({ className, style }: { className: string; style?: React.CSSPrope
 interface Props { heading?: string; sub?: string; steps?: { title: string; desc: string }[] }
 
 /** Home page wording by default; service and city pages pass their own four steps. */
-export function HowItWorks({ heading = 'Four steps to travel hands-free', sub = 'From booking to delivery — the whole process is designed to be invisible.', steps }: Props = {}) {
+export function HowItWorks({ heading = 'Four steps to travel hands free', sub = 'From booking to delivery — the whole process is designed to be invisible.', steps }: Props = {}) {
   const list = steps ? steps.slice(0, 4).map((s, i) => ({ label: s.title, description: s.desc, Icon: STEPS[i].Icon })) : STEPS
   const ref = useRef<HTMLDivElement>(null)
   const still = useReducedMotion()
