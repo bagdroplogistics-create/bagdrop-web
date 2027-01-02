@@ -11,7 +11,7 @@ import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
 import { T2_ARRIVAL_DATE_ERROR, T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { minDeliveryDate } from '@/lib/booking-types'
-import { firstPickupDate, pickupIsAhead, pickupTimes } from '@/lib/pickup-window'
+import { WINDOWS, firstPickupDate, isAirportDrop, pickupIsAhead, pickupTimes } from '@/lib/pickup-window'
 import type { AddonId, BookingState } from '@/lib/booking-types'
 import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, timeText, today, type StepProps } from './shared'
 import { Select } from './select'
@@ -63,6 +63,13 @@ export function ScheduleStep({ state, onChange }: StepProps) {
             <Select id="pickup-time" value={state.timeSlotId ?? ''} onChange={v => onChange({ timeSlotId: v })} placeholder="— Select time —" options={pickupTimes(state.date)} className={INPUT} />
             <p className={HINT}>All timings in IST (Indian Standard Time).</p>
           </div>
+          {!isAirportDrop(state) && (
+            <div className="space-y-2">
+              <label htmlFor="delivery-window" className={LABEL}>Delivery window (3 hours)<Opt /></label>
+              <Select id="delivery-window" value={state.deliveryWindow ?? ''} onChange={v => onChange({ deliveryWindow: v })} placeholder="— Any time —" options={[{ value: '', label: '— Any time —' }, ...WINDOWS]} className={INPUT} />
+              <p className={HINT}>Tell us when you would like your bags to arrive. No extra charge.</p>
+            </div>
+          )}
           <p className="flex items-start gap-2.5 rounded-lg bg-brand-light p-3.5 text-[13px] font-medium leading-snug text-[#8a3600]">
             <Clock className="mt-px h-4 w-4 shrink-0 text-brand" strokeWidth={2} />
             Delivery Timeline: 24–72 hours from the time we receive your bags.

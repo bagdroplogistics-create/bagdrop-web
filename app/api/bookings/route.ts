@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { sendCustomerConfirmation, sendInquiryNotification, type BookingEmailData } from '@/lib/email'
 import { sendNewInquiryWhatsApp } from '@/lib/new-inquiry-notification'
 import { sendLeadAcknowledgment } from '@/lib/lead-acknowledgment'
+import { isAirportDrop, windowLabel } from '@/lib/pickup-window'
 import { ADDON_SERVICES, SERVICE_TYPES, COVERAGE_CITIES, TIME_SLOTS, TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from '@/lib/constants'
 import { isValidPhoneForCountry, toE164 } from '@/lib/phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from '@/lib/phone-countries'
@@ -138,9 +139,11 @@ export async function POST(req: Request) {
     const timeSlotLabel = timeSlotObj
       ? (timeSlotObj.label + (timeSlotObj.range ? ' (' + timeSlotObj.range + ')' : ''))
       : (booking.timeSlotId ?? '')
-    // Add-ons have no column of their own, so the team reads them in the notes.
+    // The delivery window and add-ons have no column of their own, so the team reads them in the notes.
+    const dropWindow   = isAirportDrop(booking) ? null : windowLabel(booking.deliveryWindow)
     const addOnNames   = ADDON_SERVICES.filter(a => Array.isArray(booking.addonIds) && booking.addonIds.includes(a.id)).map(a => a.label)
     const requestNotes = [
+      dropWindow && `Delivery window: ${dropWindow}`,
       addOnNames.length && `Add-on requested: ${addOnNames.join(', ')}`,
     ].filter(Boolean) as string[]
 
