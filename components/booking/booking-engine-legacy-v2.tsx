@@ -16,7 +16,7 @@ import { calculatePrice } from '@/lib/pricing'
 import { flightFixups, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { useBagsDelivered } from '@/components/inner/bags-delivered'
 import { adjustPickup } from '@/lib/pickup-adjust'
-import { istToday, pickupTimeOk } from '@/lib/pickup-window'
+import { istToday, pickupIsAhead } from '@/lib/pickup-window'
 import { SERVICE_TYPES, SITE } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
@@ -31,7 +31,7 @@ import { ReviewStep, SidePass } from './v2/boarding-pass'
 const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => boolean }[] = [
   { label: 'Service', icon: BriefcaseBusiness, ok: s => !!s.serviceId },
   { label: 'Route', icon: RouteIcon, ok: isStep1Valid },
-  { label: 'Schedule', icon: CalendarDays, ok: s => pickupTimeOk(s) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
+  { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId && pickupIsAhead(s.date, s.timeSlotId)) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
   { label: 'Bags', icon: Luggage, ok: isStep2Valid },
   { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) },
   { label: 'Details', icon: UserRound, ok: isStep4Valid },

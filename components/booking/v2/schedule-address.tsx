@@ -11,7 +11,7 @@ import { TIME_OPTIONS } from '@/lib/time-options'
 import { formatINR } from '@/lib/pricing'
 import { T2_ARRIVAL_DATE_ERROR, T2_ARRIVAL_ERROR, T2_ARRIVAL_HELP, isT2ArrivalForm, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { minDeliveryDate } from '@/lib/booking-types'
-import { WINDOWS, firstPickupDateFor, isAirportDrop, isAirportPickup, pickupOptions } from '@/lib/pickup-window'
+import { firstPickupDate, pickupIsAhead, pickupTimes } from '@/lib/pickup-window'
 import type { AddonId, BookingState } from '@/lib/booking-types'
 import { Address, Calendar, DateField, HINT, Heading, INPUT, LABEL, Opt, Req, longDate, timeText, today, type StepProps } from './shared'
 import { Select } from './select'
@@ -22,12 +22,11 @@ export function ScheduleStep({ state, onChange }: StepProps) {
   function pickDate(date: string) {
     const updates: Partial<BookingState> = { date }
     if (state.deliveryDate && state.deliveryDate < minDeliveryDate(date, state.fromCity, state.toCity)) updates.deliveryDate = ''
-    if (state.timeSlotId && !pickupOptions(state, date).some(o => o.value === state.timeSlotId)) updates.timeSlotId = null
+    if (state.timeSlotId && !pickupIsAhead(date, state.timeSlotId)) updates.timeSlotId = null
     onChange(updates)
   }
 
-  const airport = isAirportPickup(state)
-  const firstDate = firstPickupDateFor(state)
+  const firstDate = firstPickupDate()
   const TABS = [
     { id: 'pickup' as const,   label: <>Pickup date<Req /></>,             value: state.date },
     { id: 'delivery' as const, label: <>Expected delivery date<Opt /></>,  value: state.deliveryDate },
@@ -60,17 +59,10 @@ export function ScheduleStep({ state, onChange }: StepProps) {
 
         <div className="space-y-5">
           <div className="space-y-2">
-            <label htmlFor="pickup-time" className={LABEL}>{airport ? 'Exact pickup time at the airport' : 'Pickup window (3 hours)'}<Req /></label>
-            <Select id="pickup-time" value={state.timeSlotId ?? ''} onChange={v => onChange({ timeSlotId: v })} placeholder={airport ? '— Select time —' : '— Select a window —'} options={pickupOptions(state)} className={INPUT} />
-            <p className={HINT}>{airport ? 'We meet you at this time.' : 'Our team arrives any time within this window.'} No extra charge for any time. All timings in IST (Indian Standard Time).</p>
+            <label htmlFor="pickup-time" className={LABEL}>Preferred pickup time<Req /></label>
+            <Select id="pickup-time" value={state.timeSlotId ?? ''} onChange={v => onChange({ timeSlotId: v })} placeholder="— Select time —" options={pickupTimes(state.date)} className={INPUT} />
+            <p className={HINT}>All timings in IST (Indian Standard Time).</p>
           </div>
-          {!isAirportDrop(state) && (
-            <div className="space-y-2">
-              <label htmlFor="delivery-window" className={LABEL}>Delivery window (3 hours)<Opt /></label>
-              <Select id="delivery-window" value={state.deliveryWindow ?? ''} onChange={v => onChange({ deliveryWindow: v })} placeholder="— Any time —" options={[{ value: '', label: '— Any time —' }, ...WINDOWS]} className={INPUT} />
-              <p className={HINT}>Tell us when you would like your bags to arrive. No extra charge.</p>
-            </div>
-          )}
           <p className="flex items-start gap-2.5 rounded-lg bg-brand-light p-3.5 text-[13px] font-medium leading-snug text-[#8a3600]">
             <Clock className="mt-px h-4 w-4 shrink-0 text-brand" strokeWidth={2} />
             Delivery Timeline: 24–72 hours from the time we receive your bags.

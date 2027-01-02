@@ -61,7 +61,6 @@ export interface BookingState {
   date:            string   // 'YYYY-MM-DD' — pickup date
   deliveryDate:    string   // 'YYYY-MM-DD' — expected delivery date
   timeSlotId:      TimeSlotId | null
-  deliveryWindow?: string   // start of the preferred 3-hour delivery window, e.g. '15:00' (optional)
   pickupAddress:   string
   dropAddress:     string
   flightNumber:    string
