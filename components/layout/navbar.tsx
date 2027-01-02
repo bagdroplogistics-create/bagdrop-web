@@ -18,7 +18,7 @@ const NAV_LINKS = [
 
 // Pages that open with a photo or a dark banner: the header is see-through on top of it.
 // Every other page starts on a light background, where white links need the solid navy header.
-const DARK_TOP = ['/', '/about', '/faq', '/services', '/blog', '/terms', '/privacy', '/refund-policy',
+const DARK_TOP = ['/', '/about', '/faq', '/services', '/blog', '/my-booking', '/terms', '/privacy', '/refund-policy',
   '/airport-delivery', '/door-to-door', '/destination-weddings', '/student-relocation', '/corporate-travel', '/excess-baggage',
   '/home-baggage-drop', '/baggage-pickup-service', '/airport-baggage-services']
 

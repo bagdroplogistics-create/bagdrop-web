@@ -2,9 +2,16 @@
 // Customer dashboard — Phase 2: sign in (existing OTP), own bookings, quotation accept/decline,
 // progress tracker, alcohol warning, help. Payment / documents arrive in the next phases.
 import { useCallback, useEffect, useState } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, ExternalLink, Luggage, MessageCircle, Plane, ShieldCheck } from 'lucide-react'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 import { arrivalTimeLabel, isMumbaiT2Arrival } from '@/lib/t2-arrival'
 import { SITE } from '@/lib/constants'
+import { cn } from '@/lib/utils'
+import { toE164 } from '@/lib/phone-format'
+import { Button } from '@/components/ui/button'
+import { PhoneInput } from '@/components/ui/phone-input'
 
 type Booking = {
   id: string; tracking_id: string; status: string; customer_name: string; service_label: string | null
@@ -39,23 +46,50 @@ function steps(b: Booking, docs: { signed_bond: Doc | null; id_proof: Doc | null
   ]
 }
 
-const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: 18, marginBottom: 14 }
-const btn = (bg: string): React.CSSProperties => ({ background: bg, color: '#fff', border: 0, borderRadius: 10, padding: '12px 18px', fontWeight: 700, cursor: 'pointer', fontSize: 15 })
+// Same look as the booking form (components/booking/v2): photo banner, white card, navy and orange.
+const CARD = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_28px_rgba(13,27,42,0.07)] sm:p-7'
+const H2 = 'font-display text-xl font-bold tracking-tight text-[#172638]'
+const TEXT = 'text-[15px] leading-relaxed text-slate-700'
+const NOTE = 'text-[13px] leading-relaxed text-slate-600'
+const FIELD = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base text-[#172638] placeholder:text-slate-500 transition-colors hover:border-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 disabled:bg-slate-50'
+const FILE = 'mt-3 block w-full text-sm text-slate-700 file:mr-3 file:h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#172638] file:px-4 file:text-sm file:font-semibold file:text-white hover:file:bg-[#26374C]'
+const ERR = 'mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700'
 
+const niceStatus = (v: string) => (v.charAt(0).toUpperCase() + v.slice(1)).replace(/_/g, ' ')
+const niceDate = (v: string) => new Date(v.length === 10 ? v + 'T00:00:00' : v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** Photo banner + content that overlaps it. min-height keeps the footer at the bottom of a short page. */
+function Shell({ title, sub, narrow, children }: { title: React.ReactNode; sub: React.ReactNode; narrow?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="min-h-[calc(100svh-18rem)] bg-[#F4F6F9]">
+      <section className="relative overflow-hidden bg-[#172638] pt-[72px]">
+        <div className="absolute inset-0" aria-hidden="true">
+          <Image src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1920&q=85&auto=format&fit=crop" alt="" fill priority sizes="100vw" className="object-cover object-center" />
+          <div className="absolute inset-0 bg-[#0d1b2a]/65" />
+        </div>
+        <div className={cn('section-container relative pb-28 pt-9 sm:pb-32 sm:pt-14', narrow && 'text-center')}>
+          <h1 className="text-balance font-display text-[28px] font-bold leading-tight text-white sm:text-[40px]">{title}</h1>
+          <div className="mt-2 text-[15px] text-white/90 sm:text-base">{sub}</div>
+        </div>
+      </section>
+      <div className={cn('section-container relative z-10 -mt-20 pb-16', narrow && 'max-w-[560px]')}>{children}</div>
+    </div>
+  )
+}
 
 function DocStatus({ d }: { d: Doc | null }) {
-  if (!d) return <div style={{ fontSize: 13, color: '#b45309', margin: '4px 0' }}>Pending — not yet submitted</div>
+  if (!d) return <p className="mt-1 text-sm font-medium text-amber-800">Pending — not yet submitted</p>
   const m: Record<string, [string, string]> = {
-    received: ['Received — awaiting admin review', '#b45309'], under_review: ['Under review', '#1d4ed8'],
-    verified: ['✓ Verified', '#15803d'], rejected: ['Rejected', '#b91c1c'],
+    received: ['Received — awaiting admin review', 'text-amber-800'], under_review: ['Under review', 'text-blue-800'],
+    verified: ['Verified', 'text-emerald-800'], rejected: ['Rejected', 'text-red-700'],
   }
-  const [t, c] = m[d.status] ?? [d.status, '#374151']
-  return <div style={{ fontSize: 13, color: c, margin: '4px 0', fontWeight: 700 }}>{t}{d.original_name ? ` · ${d.original_name}` : ''}{d.status === 'rejected' && d.rejection_reason ? ` — ${d.rejection_reason}. Please upload a replacement.` : ''}</div>
+  const [t, c] = m[d.status] ?? [d.status, 'text-slate-700']
+  return <p className={cn('mt-1 break-words text-sm font-semibold', c)}>{t}{d.original_name ? ` · ${d.original_name}` : ''}{d.status === 'rejected' && d.rejection_reason ? ` — ${d.rejection_reason}. Please upload a replacement.` : ''}</p>
 }
 
 export default function MyBookingPage() {
   const [token, setToken] = useState<string | null>(null)
-  const [phone, setPhone] = useState(''); const [otp, setOtp] = useState(''); const [otpSent, setOtpSent] = useState(false)
+  const [phone, setPhone] = useState(''); const [country, setCountry] = useState('IN'); const [otp, setOtp] = useState(''); const [otpSent, setOtpSent] = useState(false)
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const [docs, setDocs] = useState<{ signed_bond: Doc | null; id_proof: Doc | null }>({ signed_bond: null, id_proof: null }); const [idType, setIdType] = useState(''); const [rz, setRz] = useState<{ enabled: boolean; quote?: number; pct?: number; fee?: number; total?: number } | null>(null); const [utr, setUtr] = useState(''); const [utrDone, setUtrDone] = useState(false); const [list, setList] = useState<Booking[]>([]); const [sel, setSel] = useState<Booking | null>(null); const [quote, setQuote] = useState<Quote | null>(null)
 
@@ -123,7 +157,8 @@ export default function MyBookingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel?.tracking_id, token])
 
-  const contact = () => '+91' + phone.replace(/\D/g, '').slice(-10)
+  // Indian numbers: last 10 digits, as before. Other countries use their own dialling code, like the booking form.
+  const contact = () => (country === 'IN' ? '+91' + phone.replace(/\D/g, '').slice(-10) : toE164(phone, country))
   const sendOtp = async () => {
     setBusy(true); setMsg('')
     const r = await fetch('/api/auth/send-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'phone', contact: contact() }) })
@@ -150,189 +185,246 @@ export default function MyBookingPage() {
     await open(sel.tracking_id); loadList()
   }
 
-  const wrap: React.CSSProperties = { maxWidth: 760, margin: '0 auto', padding: '24px 16px 60px', fontFamily: 'inherit' }
-  const input: React.CSSProperties = { width: '100%', padding: 12, border: '1px solid #d1d5db', borderRadius: 10, fontSize: 16, marginBottom: 10 }
-
-  const Warning = () => (
-    <div style={{ background: '#fef2f2', border: '2px solid #dc2626', borderRadius: 14, padding: 16, marginBottom: 14 }}>
-      <div style={{ fontWeight: 800, color: '#b91c1c', fontSize: 16 }}>⚠️ STRICTLY PROHIBITED: ALCOHOL &amp; LIQUOR</div>
-      <div style={{ color: '#7f1d1d', marginTop: 6, fontSize: 14, lineHeight: 1.5 }}>
+  const warning = (
+    <div role="note" className="rounded-2xl border-2 border-red-600 bg-red-50 p-4 sm:p-5">
+      <p className="flex items-start gap-2.5 font-bold text-red-800"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />STRICTLY PROHIBITED: ALCOHOL &amp; LIQUOR</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-red-950">
         Carrying alcohol, liquor or alcoholic beverages in your luggage is <b>STRICTLY PROHIBITED</b> under Bagdrop&apos;s service policy.
         Please ensure your bags do not contain alcohol, liquor or alcoholic beverages before handing them over to Bagdrop.
         By proceeding with your booking and signing the indemnity bond, you acknowledge that you have read and understood this restriction.
-      </div>
+      </p>
     </div>
   )
+  const error = msg ? <p role="alert" className={ERR}>{msg}</p> : null
 
   if (!token) return (
-    <main style={wrap}>
-      <h1 style={{ fontSize: 26, fontWeight: 800 }}>My Booking</h1>
-      <p style={{ color: '#6b7280', marginBottom: 16 }}>Sign in with the mobile number you used for your booking.</p>
-      <div style={card}>
-        <input style={input} inputMode="numeric" placeholder="10-digit mobile number" value={phone} onChange={e => setPhone(e.target.value)} disabled={otpSent} />
-        {otpSent && <input style={input} inputMode="numeric" placeholder="Enter the 6-digit code" value={otp} onChange={e => setOtp(e.target.value)} />}
-        {!otpSent
-          ? <button style={btn('#ff6600')} disabled={busy || phone.replace(/\D/g, '').length < 10} onClick={sendOtp}>Send code</button>
-          : <button style={btn('#ff6600')} disabled={busy || otp.length < 4} onClick={verify}>Verify &amp; open my bookings</button>}
-        {msg && <p style={{ color: '#b91c1c', marginTop: 10 }}>{msg}</p>}
-      </div>
-    </main>
+    <Shell narrow title="My Booking" sub="Sign in with the mobile number you used for your booking.">
+      <form className={cn(CARD, 'rounded-3xl sm:p-9')} onSubmit={e => { e.preventDefault(); if (!busy) { if (otpSent) verify(); else sendOtp() } }}>
+        {!otpSent ? (
+          <>
+            <label htmlFor="mb-phone" className="block text-sm font-semibold text-[#172638]">Mobile number</label>
+            <div className="mt-2"><PhoneInput id="mb-phone" variant="public" countryIso2={country} nationalNumber={phone} onCountryChange={setCountry} onNumberChange={setPhone} placeholder={country === 'IN' ? '98765 43210' : undefined} required /></div>
+            <p className={cn(NOTE, 'mt-2')}>We&apos;ll send a 6-digit code to this number.</p>
+            <Button type="submit" variant="primary" size="lg" className="mt-5 h-12 w-full text-base" disabled={busy || phone.replace(/\D/g, '').length < (country === 'IN' ? 10 : 6)}>{busy ? 'Sending…' : 'Send code'}</Button>
+          </>
+        ) : (
+          <>
+            <label htmlFor="mb-otp" className="block text-sm font-semibold text-[#172638]">6-digit code</label>
+            <input id="mb-otp" className={cn(FIELD, 'mt-2 h-14 text-center font-display text-2xl font-bold tracking-[0.35em]')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} />
+            <p className={cn(NOTE, 'mt-2')}>Sent to <b className="text-[#172638]">{contact()}</b>. <button type="button" className="font-semibold text-[#B84500] underline" onClick={() => { setOtpSent(false); setOtp(''); setMsg('') }}>Change number</button></p>
+            <Button type="submit" variant="primary" size="lg" className="mt-5 h-12 w-full text-base" disabled={busy || otp.length < 4}>{busy ? 'Checking…' : 'Verify & open my bookings'}</Button>
+            <button type="button" disabled={busy} onClick={sendOtp} className="mt-3 h-11 w-full rounded-lg text-sm font-semibold text-[#172638] transition-colors hover:bg-slate-100 disabled:opacity-50">Send the code again</button>
+          </>
+        )}
+        {error}
+        <ul className="mt-7 space-y-2.5 border-t border-slate-200 pt-6" role="list">
+          {['See your quotation and accept it', 'Pay and share your payment details', 'Sign your indemnity bond and upload your ID proof'].map(t => (
+            <li key={t} className="flex items-start gap-2.5 text-[15px] text-slate-700"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand" strokeWidth={1.75} />{t}</li>
+          ))}
+        </ul>
+      </form>
+    </Shell>
   )
 
   if (!sel) return (
-    <main style={wrap}>
-      <h1 style={{ fontSize: 26, fontWeight: 800 }}>My Bookings</h1>
-      {list.length === 0 && <p style={{ color: '#6b7280' }}>No bookings found for this number.</p>}
-      {list.map(b => (
-        <div key={b.id} style={{ ...card, cursor: 'pointer' }} onClick={() => open(b.tracking_id)}>
-          <div style={{ fontWeight: 700 }}>{b.tracking_id} · {b.from_city} → {b.to_city}</div>
-          <div style={{ color: '#6b7280', fontSize: 14 }}>{b.total_bags} bag(s) · Status: {b.status.replace(/_/g, ' ')}</div>
-        </div>
-      ))}
-      {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
-    </main>
+    <Shell title="My Bookings" sub="Choose a booking to see your quotation, payment and documents.">
+      <ul className="space-y-4" role="list">
+        {list.length === 0 && (
+          <li className={cn(CARD, 'text-center')}>
+            <Luggage className="mx-auto h-10 w-10 text-brand" strokeWidth={1.5} />
+            <p className="mt-3 font-display text-lg font-bold text-[#172638]">No bookings found for this number.</p>
+            <Button variant="primary" size="lg" className="mt-4" asChild><Link href="/book">Book now</Link></Button>
+          </li>
+        )}
+        {list.map(b => (
+          <li key={b.id}>
+            <button type="button" onClick={() => open(b.tracking_id)} className={cn(CARD, 'group flex w-full items-center gap-4 text-left transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 sm:gap-6')}>
+              <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FFF0E6] text-brand sm:flex"><Luggage className="h-6 w-6" strokeWidth={1.75} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-lg font-bold leading-snug text-[#172638]">{b.from_city} to {b.to_city}</span>
+                <span className="mt-1 block text-sm text-slate-600">{b.tracking_id}{b.pickup_date ? `, pickup ${niceDate(b.pickup_date)}` : ''}, {b.total_bags} bag(s)</span>
+                <span className="mt-2.5 inline-block rounded-full bg-[#E8EDF3] px-3 py-1 text-[13px] font-semibold text-[#172638]">{niceStatus(b.status)}</span>
+              </span>
+              <ChevronRight className="h-6 w-6 shrink-0 text-slate-400 transition-transform group-hover:translate-x-1 group-hover:text-brand" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error}
+    </Shell>
   )
 
   const waitingQuote = sel.status === 'quote_sent' && quote && quote.status !== 'rejected' && !quote.expired
   const accepted = rank(sel.status) >= rank('accepted')
+  const fact = (k: string, v: React.ReactNode) => <div><dt className="text-[13px] text-white/75">{k}</dt><dd className="mt-0.5 text-[15px] font-semibold text-white">{v}</dd></div>
   return (
-    <main style={wrap}>
-      <button style={{ ...btn('#6b7280'), marginBottom: 12 }} onClick={() => { setSel(null); setQuote(null); setMsg('') }}>← All bookings</button>
-      <h1 style={{ fontSize: 24, fontWeight: 800 }}>Hello, {sel.customer_name}</h1>
-      <p style={{ color: '#6b7280' }}>Reference <b>{sel.tracking_id}</b> · Status: <b>{sel.status === 'inquiry' ? 'Inquiry received (not yet a confirmed booking)' : sel.status.replace(/_/g, ' ')}</b></p>
-
-      <Warning />
-
-      <div style={card}>
-        <b>Booking details</b>
-        <div style={{ marginTop: 8, lineHeight: 1.7, fontSize: 14 }}>
-          {sel.service_label}<br />Route: {sel.from_city} → {sel.to_city}<br />
-          Pickup: {sel.pickup_address ?? '—'} {sel.pickup_date ? `(${sel.pickup_date})` : ''}<br />
-          {isMumbaiT2Arrival(sel.from_city, sel.pickup_address, sel.service_type) && (
-            <>
-              Flight arrival at Mumbai T2: <b>{arrivalTimeLabel(sel.flight_datetime) ?? 'Not provided'}</b>{sel.flight_number ? ` (${sel.flight_number.trim().toUpperCase()})` : ''}{' · '}
-              <a style={{ color: '#c2410c', fontWeight: 600, textDecoration: 'underline' }} target="_blank" rel="noopener noreferrer"
-                href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi! My flight arrival time has changed for Bagdrop booking ${sel.tracking_id}. The new arrival time is: `)}`}>
-                {sel.flight_datetime ? 'Time changed? Tell us' : 'Tell us your arrival time'}
-              </a><br />
-            </>
-          )}
-          Delivery: {sel.drop_address ?? '—'} {sel.delivery_date ? `(${sel.delivery_date})` : ''}<br />
-          Bags: {sel.total_bags ?? '—'} · Submitted: {new Date(sel.created_at).toLocaleDateString('en-IN')}
+    <Shell title={`Hello, ${sel.customer_name}`}
+      sub={<>Reference <b>{sel.tracking_id}</b>. Status: <b>{sel.status === 'inquiry' ? 'Inquiry received (not yet a confirmed booking)' : niceStatus(sel.status)}</b></>}>
+      {/* Booking details, as the boarding pass used on the booking form */}
+      <section aria-label="Booking details" className="rounded-3xl bg-[#172638] p-6 shadow-[0_20px_50px_rgba(13,27,42,0.25)] sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-white/85">{sel.service_label}</p>
+          <button type="button" onClick={() => { setSel(null); setQuote(null); setMsg('') }} className="inline-flex h-10 items-center gap-2 rounded-lg bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20"><ArrowLeft className="h-4 w-4" />All bookings</button>
         </div>
-      </div>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
+          <p className="font-display text-2xl font-bold text-white sm:text-3xl">{sel.from_city}</p>
+          <span className="flex items-center gap-2 sm:flex-1" aria-hidden="true"><i className="w-10 border-t-2 border-dashed border-brand sm:w-auto sm:flex-1" /><Plane className="h-5 w-5 rotate-45 fill-brand text-brand" /><i className="w-10 border-t-2 border-dashed border-brand sm:w-auto sm:flex-1" /></span>
+          <p className="font-display text-2xl font-bold text-white sm:text-3xl">{sel.to_city}</p>
+        </div>
+        <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-white/20 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          {fact('Pickup', <>{sel.pickup_address ?? '—'}{sel.pickup_date && <span className="block font-normal text-white/85">{niceDate(sel.pickup_date)}</span>}</>)}
+          {fact('Delivery', <>{sel.drop_address ?? '—'}{sel.delivery_date && <span className="block font-normal text-white/85">{niceDate(sel.delivery_date)}</span>}</>)}
+          {isMumbaiT2Arrival(sel.from_city, sel.pickup_address, sel.service_type) && fact('Flight arrival at Mumbai T2', <>
+            {arrivalTimeLabel(sel.flight_datetime) ?? 'Not provided'}{sel.flight_number ? ` (${sel.flight_number.trim().toUpperCase()})` : ''}
+            <a className="mt-0.5 block font-semibold text-[#FF9A5C] underline" target="_blank" rel="noopener noreferrer"
+              href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi! My flight arrival time has changed for Bagdrop booking ${sel.tracking_id}. The new arrival time is: `)}`}>
+              {sel.flight_datetime ? 'Time changed? Tell us' : 'Tell us your arrival time'}
+            </a>
+          </>)}
+          {fact('Bags', <>{sel.total_bags ?? '—'}<span className="block font-normal text-white/85">Submitted {niceDate(sel.created_at)}</span></>)}
+        </dl>
+      </section>
 
-      <div style={card}>
-        <b>Quotation</b>
-        {!quote && <p style={{ color: '#6b7280' }}>Our team is reviewing your inquiry. You will be notified when your quotation is ready.</p>}
-        {quote && (
-          <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.8 }}>
-            {quote.quote_number && <div>Quotation: {quote.quote_number}</div>}
-            <div>Charges: {inr(quote.base_price)} · GST: {inr(Number(quote.cgst) + Number(quote.sgst))}</div>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>Payable: {inr(quote.total_amount)}</div>
-            {quote.valid_until && <div>Valid until: {new Date(quote.valid_until).toLocaleDateString('en-IN')}</div>}
-            {quote.notes && <div style={{ color: '#6b7280' }}>Note from Bagdrop: {quote.notes}</div>}
-            {quote.expired && <div style={{ color: '#b45309' }}>This quotation has expired — please contact Bagdrop.</div>}
-            {quote.status === 'rejected' && <div style={{ color: '#b91c1c' }}>You declined this quotation.</div>}
-            {accepted && <div style={{ color: '#15803d', fontWeight: 700 }}>✓ You accepted this quotation.</div>}
-            {waitingQuote && (
-              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-                <button style={btn('#16a34a')} disabled={busy} onClick={() => respond('accept')}>Accept quotation</button>
-                <button style={btn('#dc2626')} disabled={busy} onClick={() => respond('decline')}>Decline</button>
+      <div className="mt-5">{warning}</div>
+
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          <section className={CARD} aria-labelledby="mb-quote">
+            <h2 id="mb-quote" className={H2}>Quotation</h2>
+            {!quote && <p className={cn(TEXT, 'mt-2')}>Our team is reviewing your inquiry. You will be notified when your quotation is ready.</p>}
+            {quote && (
+              <div className="mt-3">
+                <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+                  <div>
+                    <p className="text-sm text-slate-600">Payable</p>
+                    <p className="font-display text-4xl font-extrabold tracking-tight text-[#172638]">{inr(quote.total_amount)}</p>
+                  </div>
+                  <dl className="grid grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm text-slate-700">
+                    {quote.quote_number && <><dt>Quotation</dt><dd className="text-right font-semibold text-[#172638]">{quote.quote_number}</dd></>}
+                    <dt>Charges</dt><dd className="text-right font-semibold text-[#172638]">{inr(quote.base_price)}</dd>
+                    <dt>GST</dt><dd className="text-right font-semibold text-[#172638]">{inr(Number(quote.cgst) + Number(quote.sgst))}</dd>
+                    {quote.valid_until && <><dt>Valid until</dt><dd className="text-right font-semibold text-[#172638]">{niceDate(quote.valid_until)}</dd></>}
+                  </dl>
+                </div>
+                {quote.notes && <p className={cn(TEXT, 'mt-3')}>Note from Bagdrop: {quote.notes}</p>}
+                {quote.expired && <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">This quotation has expired — please contact Bagdrop.</p>}
+                {quote.status === 'rejected' && <p className={ERR}>You declined this quotation.</p>}
+                {accepted && <p className="mt-4 flex items-center gap-2 font-semibold text-emerald-800"><CheckCircle2 className="h-5 w-5" />You accepted this quotation.</p>}
+                {waitingQuote && (
+                  <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                    <Button variant="primary" size="lg" className="h-12 sm:px-8" disabled={busy} onClick={() => respond('accept')}>Accept quotation</Button>
+                    <Button variant="secondary" size="lg" className="h-12 sm:px-8" disabled={busy} onClick={() => respond('decline')}>Decline</Button>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-        {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
-      </div>
+            {error}
+          </section>
 
-        {sel?.payment_status === 'paid' && (
-        <div style={{ ...card, background: '#f0fdf4', border: '1px solid #86efac' }}>
-          <b style={{ color: '#15803d' }}>✓ Payment received. Thank you.</b>
-          <p style={{ fontSize: 13, color: '#374151', margin: '4px 0 0' }}>Your booking is confirmed once your signed indemnity bond and ID proof are received and verified.</p>
-        </div>
-      )}
-        {rz?.enabled && sel && sel.payment_status !== 'paid' && rank(sel.status) >= rank('accepted') && (
-        <div style={card}>
-          <b>Option 2 — Pay online (card / net banking / UPI) via Razorpay</b>
-          <p style={{ fontSize: 14, margin: '6px 0' }}>Quotation {inr(rz.quote ?? 0)} + online platform fee ({rz.pct}%) {inr(rz.fee ?? 0)} = <b>{inr(rz.total ?? 0)}</b>. The platform fee applies to online payment only; paying by UPI QR has no extra fee.</p>
-          <button style={btn('#ea580c')} disabled={busy} onClick={payRz}>Pay {inr(rz.total ?? 0)} securely</button>
-          <p style={{ fontSize: 12, color: '#6b7280' }}>Your booking is updated automatically once Razorpay confirms the payment.</p>
-        </div>
-      )}
-      {accepted && quote && sel?.payment_status !== 'paid' && (
-      <div style={card}>
-          <b>Pay by UPI QR</b>
-          <p style={{ fontSize: 14, color: '#374151' }}>Scan with any UPI app and pay exactly <b>{inr(quote.total_amount)}</b>. Check that the name shown is <b>Bagdrop Logistics Solutions Pvt. Ltd.</b> before paying.</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/bagdrop_upi_qr.png" alt="Bagdrop UPI QR" style={{ width: 240, maxWidth: '100%', display: 'block', margin: '0 auto' }} />
-          <p style={{ fontSize: 13, color: '#6b7280' }}>Payment is confirmed only after our team verifies it against bank records. Keep your UTR/reference number; you can share it on WhatsApp +91 6357115711 with your reference {sel.tracking_id}.</p>
-          <div style={{ marginTop: 10, background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 10, padding: 12 }}>
-            <b style={{ fontSize: 14 }}>Paid by QR? Tell us your UTR</b>
-            {utrDone ? <p style={{ color: '#15803d', fontSize: 14 }}>✓ Received. Our team will verify it against our bank records. Your booking is confirmed only after verification.</p> : (<>
-              <input style={{ ...input, margin: '8px 0' }} placeholder="UTR / transaction reference" value={utr} onChange={e => setUtr(e.target.value)} />
-              <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => setUtrFile(e.target.files?.[0])} />
-              <p style={{ fontSize: 12, color: '#6b7280' }}>Optional: attach your payment screenshot (JPG/PNG/PDF, max 5 MB). Submitting does not confirm payment by itself.</p>
-              <button type="button" disabled={busy || utr.trim().length < 8} onClick={() => sendUtr(utrFile)} style={{ marginTop: 6, background: '#ea580c', color: '#fff', border: 0, borderRadius: 8, padding: '10px 16px', fontWeight: 700, opacity: (busy || utr.trim().length < 8) ? 0.5 : 1 }}>Submit payment details</button>
-              {utr.trim().length < 8 && <p style={{ fontSize: 12, color: '#6b7280' }}>Enter your UTR (at least 8 characters) to enable submit.</p>}
-            </>)}
-          </div>
-        </div>
-      )}
-
-
-      {accepted && (
-        <div style={card}>
-          <b>READ, SIGN &amp; SUBMIT YOUR INDEMNITY BOND</b>
-          <p style={{ fontSize: 14, color: '#374151' }}>Read the indemnity bond, sign it, and submit it here together with <b>one identity proof</b>. Your booking cannot be confirmed until Bagdrop receives and verifies both documents, and your payment.</p>
-          <Warning />
-          <div style={{ background: '#fff7ed', border: '1px solid #fdba74', borderRadius: 10, padding: 12, margin: '10px 0' }}>
-            <b style={{ fontSize: 14 }}>Step 1 — Read &amp; sign the official bond online</b>
-            <p style={{ fontSize: 13, margin: '6px 0' }}>Open the Bagdrop Indemnity Bond, read it fully, sign on screen and submit. It takes about 2 minutes.</p>
-            <button style={{ background: '#ea580c', color: '#fff', border: 0, borderRadius: 8, padding: '10px 16px', fontWeight: 700, cursor: 'pointer' }} disabled={busy} onClick={openBond}>Read &amp; Sign Indemnity Bond</button>
-            <p style={{ fontSize: 13, margin: '10px 0 0' }}>Prefer paper? <a href="/indemnity-bond-template.pdf" target="_blank" rel="noopener noreferrer" style={{ color: '#ea580c', fontWeight: 600 }}>Download the bond (PDF)</a>, print, sign, then upload the signed copy below. Or email/WhatsApp it to info@bagdrop.co / +91 6357115711 with <b>{sel.tracking_id}</b>.</p>
-          </div>
-          <div style={{ marginTop: 10 }}>
-            <b style={{ fontSize: 14 }}>Step 2 — Signed bond status / upload a signed paper copy</b>
-            <DocStatus d={docs.signed_bond} />
-            {docs.signed_bond?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('signed_bond', e.target.files?.[0])} />}
-          </div>
-          {docs.id_proof && docs.id_proof.status !== 'rejected' ? (
-          <div style={{ marginTop: 14, background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 10, padding: 12 }}>
-            <b style={{ fontSize: 14 }}>Identity proof</b>
-            <DocStatus d={docs.id_proof} />
-          </div>
-          ) : (
-          <div style={{ marginTop: 14, background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 10, padding: 12 }}>
-            <b style={{ fontSize: 14 }}>MANDATORY: UPLOAD ONE IDENTITY PROOF</b>
-            <p style={{ fontSize: 13, margin: '6px 0' }}>Along with your signed indemnity bond, you must submit one valid identity proof from the accepted documents listed below. Your booking cannot be confirmed until Bagdrop receives and verifies both documents.</p>
-            <select style={{ ...input, marginBottom: 8 }} value={idType} onChange={e => setIdType(e.target.value)}>
-              <option value="">Select ONE document type…</option>
-              <option value="voter_id">Voter ID Card</option><option value="aadhaar">Aadhaar Card</option>
-              <option value="passport">Passport</option><option value="pan">PAN Card</option>
-            </select>
-            <DocStatus d={docs.id_proof} />
-            {docs.id_proof?.status !== 'verified' && <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('id_proof', e.target.files?.[0])} />}
-            <p style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>JPG, PNG or PDF, max 5 MB. For Aadhaar, please upload a copy with the first 8 digits masked. Your document is stored privately and seen only by the Bagdrop team.</p>
-          </div>
+          {sel.payment_status === 'paid' && (
+            <section className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 sm:p-6">
+              <p className="flex items-center gap-2 font-display text-lg font-bold text-emerald-900"><CheckCircle2 className="h-6 w-6" />Payment received. Thank you.</p>
+              <p className="mt-1 text-[15px] leading-relaxed text-emerald-950">Your booking is confirmed once your signed indemnity bond and ID proof are received and verified.</p>
+            </section>
           )}
-          {msg && <p style={{ color: '#b91c1c' }}>{msg}</p>}
+
+          {accepted && quote && sel.payment_status !== 'paid' && (
+            <section className={CARD} aria-labelledby="mb-upi">
+              <h2 id="mb-upi" className={H2}>Pay by UPI QR</h2>
+              <div className="mt-4 grid gap-6 sm:grid-cols-[220px_minmax(0,1fr)]">
+                <div className="mx-auto w-full max-w-[220px] rounded-2xl border border-slate-200 p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/bagdrop_upi_qr.png" alt="Bagdrop UPI QR" className="block w-full" />
+                </div>
+                <div className="space-y-3">
+                  <p className={TEXT}>Scan with any UPI app and pay exactly <b className="text-[#172638]">{inr(quote.total_amount)}</b>. Check that the name shown is <b className="text-[#172638]">Bagdrop Logistics Solutions Pvt. Ltd.</b> before paying.</p>
+                  <p className={NOTE}>Payment is confirmed only after our team verifies it against bank records. Keep your UTR/reference number; you can share it on WhatsApp +91 6357115711 with your reference {sel.tracking_id}.</p>
+                </div>
+              </div>
+              <div className="mt-6 rounded-xl bg-[#F4F6F9] p-4 sm:p-5">
+                <h3 className="font-semibold text-[#172638]">Paid by QR? Tell us your UTR</h3>
+                {utrDone ? <p className="mt-2 text-[15px] font-medium text-emerald-800">Received. Our team will verify it against our bank records. Your booking is confirmed only after verification.</p> : (<>
+                  <input className={cn(FIELD, 'mt-3')} aria-label="UTR / transaction reference" placeholder="UTR / transaction reference" value={utr} onChange={e => setUtr(e.target.value)} />
+                  <input type="file" aria-label="Payment screenshot (optional)" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => setUtrFile(e.target.files?.[0])} className={FILE} />
+                  <p className={cn(NOTE, 'mt-2')}>Optional: attach your payment screenshot (JPG/PNG/PDF, max 5 MB). Submitting does not confirm payment by itself.</p>
+                  <Button type="button" variant="primary" size="lg" className="mt-4 h-12 w-full sm:w-auto" disabled={busy || utr.trim().length < 8} onClick={() => sendUtr(utrFile)}>Submit payment details</Button>
+                  {utr.trim().length < 8 && <p className={cn(NOTE, 'mt-2')}>Enter your UTR (at least 8 characters) to enable submit.</p>}
+                </>)}
+              </div>
+            </section>
+          )}
+
+          {rz?.enabled && sel.payment_status !== 'paid' && accepted && (
+            <section className={CARD} aria-labelledby="mb-rz">
+              <h2 id="mb-rz" className={H2}>Option 2 — Pay online (card / net banking / UPI) via Razorpay</h2>
+              <p className={cn(TEXT, 'mt-2')}>Quotation {inr(rz.quote ?? 0)} + online platform fee ({rz.pct}%) {inr(rz.fee ?? 0)} = <b className="text-[#172638]">{inr(rz.total ?? 0)}</b>. The platform fee applies to online payment only; paying by UPI QR has no extra fee.</p>
+              <Button variant="primary" size="lg" className="mt-4 h-12 w-full sm:w-auto" disabled={busy} onClick={payRz}>Pay {inr(rz.total ?? 0)} securely</Button>
+              <p className={cn(NOTE, 'mt-3')}>Your booking is updated automatically once Razorpay confirms the payment.</p>
+            </section>
+          )}
+
+          {accepted && (
+            <section className={CARD} aria-labelledby="mb-bond">
+              <h2 id="mb-bond" className={H2}>Read, sign &amp; submit your indemnity bond</h2>
+              <p className={cn(TEXT, 'mt-2')}>Read the indemnity bond, sign it, and submit it here together with <b className="text-[#172638]">one identity proof</b>. Your booking cannot be confirmed until Bagdrop receives and verifies both documents, and your payment.</p>
+              <div className="mt-5">{warning}</div>
+
+              <ol className="mt-6 space-y-6" role="list">
+                <li>
+                  <h3 className="font-semibold text-[#172638]">Step 1 — Read &amp; sign the official bond online</h3>
+                  <p className={cn(TEXT, 'mt-1')}>Open the Bagdrop Indemnity Bond, read it fully, sign on screen and submit. It takes about 2 minutes.</p>
+                  <Button variant="primary" size="lg" className="mt-3 h-12 w-full sm:w-auto" disabled={busy} onClick={openBond}>Read &amp; Sign Indemnity Bond<ExternalLink className="h-4 w-4" /></Button>
+                  <p className={cn(NOTE, 'mt-3')}>Prefer paper? <a href="/indemnity-bond-template.pdf" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#B84500] underline">Download the bond (PDF)</a>, print, sign, then upload the signed copy below. Or email/WhatsApp it to info@bagdrop.co / +91 6357115711 with <b>{sel.tracking_id}</b>.</p>
+                </li>
+                <li className="border-t border-slate-200 pt-6">
+                  <h3 className="font-semibold text-[#172638]">Step 2 — Signed bond status / upload a signed paper copy</h3>
+                  <DocStatus d={docs.signed_bond} />
+                  {docs.signed_bond?.status !== 'verified' && <input type="file" aria-label="Signed indemnity bond" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('signed_bond', e.target.files?.[0])} className={FILE} />}
+                </li>
+                <li className="border-t border-slate-200 pt-6">
+                  {docs.id_proof && docs.id_proof.status !== 'rejected' ? (<>
+                    <h3 className="font-semibold text-[#172638]">Identity proof</h3>
+                    <DocStatus d={docs.id_proof} />
+                  </>) : (<>
+                    <h3 className="font-semibold text-[#172638]">Mandatory: upload one identity proof</h3>
+                    <p className={cn(TEXT, 'mt-1')}>Along with your signed indemnity bond, you must submit one valid identity proof from the accepted documents listed below. Your booking cannot be confirmed until Bagdrop receives and verifies both documents.</p>
+                    <select aria-label="Identity document type" className={cn(FIELD, 'mt-3 pr-10')} value={idType} onChange={e => setIdType(e.target.value)}>
+                      <option value="">Select ONE document type…</option>
+                      <option value="voter_id">Voter ID Card</option><option value="aadhaar">Aadhaar Card</option>
+                      <option value="passport">Passport</option><option value="pan">PAN Card</option>
+                    </select>
+                    <DocStatus d={docs.id_proof} />
+                    <input type="file" aria-label="Identity proof" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('id_proof', e.target.files?.[0])} className={FILE} />
+                    <p className={cn(NOTE, 'mt-3 flex items-start gap-2')}><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" /><span>JPG, PNG or PDF, max 5 MB. For Aadhaar, please upload a copy with the first 8 digits masked. Your document is stored privately and seen only by the Bagdrop team.</span></p>
+                  </>)}
+                </li>
+              </ol>
+              {error}
+            </section>
+          )}
         </div>
-      )}
 
-      <div style={card}>
-        <b>Progress</b>
-        <ol style={{ listStyle: 'none', padding: 0, margin: '10px 0 0' }}>
-          {steps(sel, docs).map(s => (
-            <li key={s.t} style={{ padding: '6px 0', color: s.done ? '#15803d' : '#9ca3af', fontWeight: s.done ? 700 : 400 }}>{s.done ? '✓' : '○'} {s.t}</li>
-          ))}
-        </ol>
+        <aside className="space-y-5 lg:sticky lg:top-24">
+          <section className={CARD} aria-labelledby="mb-progress">
+            <h2 id="mb-progress" className={H2}>Progress</h2>
+            <ol className="mt-4" role="list">
+              {steps(sel, docs).map((st, n, all) => (
+                <li key={st.t} className="relative flex gap-3 pb-4 last:pb-0">
+                  {n < all.length - 1 && <span className={cn('absolute bottom-0 left-[11px] top-6 w-0.5', st.done ? 'bg-brand' : 'bg-slate-200')} aria-hidden="true" />}
+                  <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-full', st.done ? 'bg-brand text-[#172638]' : 'border-2 border-slate-300 bg-white')}>{st.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
+                  <span className={cn('pt-0.5 text-sm leading-snug', st.done ? 'font-semibold text-[#172638]' : 'text-slate-600')}>{st.t}<span className="sr-only">{st.done ? ' (done)' : ' (not yet)'}</span></span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className={CARD} aria-labelledby="mb-help">
+            <h2 id="mb-help" className={H2}>Need help?</h2>
+            <p className={cn(TEXT, 'mt-1')}>Mention your reference {sel.tracking_id}.</p>
+            <a href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi! I need help with my Bagdrop booking ${sel.tracking_id}.`)}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 text-sm font-semibold text-[#172638] transition-colors hover:border-[#0f7a5a] hover:bg-emerald-50"><MessageCircle className="h-5 w-5 text-[#0f7a5a]" />WhatsApp +91 6357115711</a>
+            <a href="mailto:info@bagdrop.co" className="mt-3 block text-center text-sm font-semibold text-[#B84500] underline">info@bagdrop.co</a>
+          </section>
+        </aside>
       </div>
-
-      <div style={card}>
-        <b>Need help?</b>
-        <div style={{ fontSize: 14, marginTop: 6 }}>Email info@bagdrop.co · WhatsApp +91 6357115711 (mention {sel.tracking_id})</div>
-      </div>
-    </main>
+    </Shell>
   )
 }
