@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
 import { flightFixups, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
+import { useBagsDelivered } from '@/components/inner/bags-delivered'
 import { adjustPickup } from '@/lib/pickup-adjust'
 import { istToday, pickupTimeOk } from '@/lib/pickup-window'
 import { SERVICE_TYPES, SITE } from '@/lib/constants'
@@ -95,13 +96,14 @@ const TRUST = [
   { label: '12,000+ Bags Delivered',   icon: Luggage,     tone: 'text-sky-700',     place: 'xl:mr-28' },
 ]
 function TrustBadges() {
+  const bags = useBagsDelivered() // goes up by one every day, as on the home page
   return (
     <ul className="mt-5 flex flex-wrap gap-2 xl:mt-0 xl:shrink-0 xl:flex-col xl:items-end xl:gap-3" role="list">
       {TRUST.map(({ label, icon: Icon, tone, place }, i) => (
         <motion.li key={label} className={place} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.12, duration: 0.45, ease: 'easeOut' }}>
           <motion.span animate={{ y: [0, -6, 0] }} transition={{ duration: 4.5 + i * 0.7, delay: i * 0.5, repeat: Infinity, ease: 'easeInOut' }}
             className="flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] font-semibold max-sm:gap-1.5 max-sm:px-2.5 max-sm:py-1.5 max-sm:text-xs text-[#172638] shadow-[0_8px_24px_rgba(13,27,42,0.28)] xl:px-4 xl:py-2.5 xl:text-sm">
-            <Icon className={cn('h-4 w-4 shrink-0 xl:h-[18px] xl:w-[18px]', tone)} strokeWidth={2} />{label}
+            <Icon className={cn('h-4 w-4 shrink-0 xl:h-[18px] xl:w-[18px]', tone)} strokeWidth={2} />{label.replace('12,000+', bags)}
           </motion.span>
         </motion.li>
       ))}
