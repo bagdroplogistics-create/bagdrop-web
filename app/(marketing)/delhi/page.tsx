@@ -155,7 +155,7 @@ export default function DelhiPage() {
                 { from: 'Delhi', to: 'Goa', time: '24–72 hours' },
                 { from: 'Delhi', to: 'Vadodara', time: '24–72 hours' },
                 { from: 'Delhi', to: 'Udaipur', time: '24–72 hours' },
-                { from: 'Delhi', to: 'Jaipur', time: 'Same day' },
+                { from: 'Delhi', to: 'Jaipur', time: '24–72 hours' },
                 { from: 'Mumbai', to: 'Delhi', time: '24–72 hours' },
                 { from: 'Ahmedabad', to: 'Delhi', time: '24–72 hours' },
                 { from: 'Goa', to: 'Delhi', time: '24–72 hours' },

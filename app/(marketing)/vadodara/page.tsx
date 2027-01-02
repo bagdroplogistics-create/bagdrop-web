@@ -150,14 +150,14 @@ export default function VadodaraPage() {
               ] }}
         routes={{ heading: 'Popular Routes from Vadodara', sub: 'Send luggage from Vadodara to any major city', items: [
                 { from: 'Vadodara', to: 'Mumbai', time: '24–72 hours' },
-                { from: 'Vadodara', to: 'Ahmedabad', time: 'Same day' },
+                { from: 'Vadodara', to: 'Ahmedabad', time: '24–72 hours' },
                 { from: 'Vadodara', to: 'Delhi', time: '24–72 hours' },
                 { from: 'Vadodara', to: 'Goa', time: '24–72 hours' },
-                { from: 'Vadodara', to: 'Surat', time: 'Same day' },
+                { from: 'Vadodara', to: 'Surat', time: '24–72 hours' },
                 { from: 'Vadodara', to: 'Bangalore', time: '24–72 hours' },
                 { from: 'Mumbai', to: 'Vadodara', time: '24–72 hours' },
                 { from: 'Delhi', to: 'Vadodara', time: '24–72 hours' },
-                { from: 'Ahmedabad', to: 'Vadodara', time: 'Same day' },
+                { from: 'Ahmedabad', to: 'Vadodara', time: '24–72 hours' },
               ] }}
         how={{ heading: 'How It Works in Vadodara', sub: 'From booking to delivery in 4 steps', steps: [
                 { title: 'Book Online', desc: 'Select your route, bag count, and pickup slot. Takes under 2 minutes on our website.' },

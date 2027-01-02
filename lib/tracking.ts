@@ -6,7 +6,7 @@ import { normalizeCity } from './city-normalize'
 
 export const TRACK_STAGES = ['Confirmed', 'Pickup scheduled', 'Picked up', 'In transit', 'Out for delivery', 'Delivered'] as const
 
-// Corridor where delivery takes ~2 days; any other destination/origin is a "long route" (2–5 working days).
+// Any destination/origin outside this corridor is a "long route". Delivery is 24–72 hours on every route.
 const SHORT_CORRIDOR = new Set(['ahmedabad', 'vadodara', 'anand', 'nadiad', 'dahod', 'surat', 'gujarat', 'mumbai', 'navimumbai', 'pune'])
 export function isLongRouteCities(from: string | null, to: string | null): boolean {
   const a = normalizeCity(from), b = normalizeCity(to)
@@ -60,7 +60,7 @@ export function buildTrackRow(b: RawBooking, ctx: { now: number; staffName: stri
   const lastTs = [...hist].reverse().find(h => h?.timestamp)?.timestamp ?? (b.updated_at as string | undefined) ?? (b.created_at as string | undefined) ?? null
   const hoursSince = lastTs ? Math.max(0, (ctx.now - Date.parse(lastTs)) / 3_600_000) : null
 
-  const expected = deliveryDate ?? (pickupDate ? addDays(pickupDate, longRoute ? 5 : 2) : null)
+  const expected = deliveryDate ?? (pickupDate ? addDays(pickupDate, 3) : null)
   const flags: TrackFlag[] = []
 
   // ── SLA breaches ──
@@ -72,7 +72,7 @@ export function buildTrackRow(b: RawBooking, ctx: { now: number; staffName: stri
   if (stage < 5 && expected && expected < today) {
     const h = Math.round((ctx.now - istMidnight(addDays(expected, 1))) / 3_600_000)
     flags.push({ code: 'delivery_overdue', severity: 'breach', title: 'Delivery overdue',
-      detail: `Expected by ${expected}${deliveryDate ? '' : longRoute ? ' (pickup + 5 days, long route)' : ' (pickup + 2 days)'} and not delivered.`, hours: Math.max(1, h) })
+      detail: `Expected by ${expected}${deliveryDate ? '' : ' (pickup + 72 hours)'} and not delivered.`, hours: Math.max(1, h) })
   }
   // ── Attention ──
   if (stage >= 2 && stage < 5 && hoursSince != null && hoursSince >= ctx.stallHours) {

@@ -43,7 +43,7 @@ Thank you for choosing Bagdrop.
 ```
 
 Edited in Fast2SMS and approved again on 2026-12-31: the delivery line now says 24–72 hours. The
-quotation PDF and the website say 2–5 working days; the founder chose this difference.
+quotation PDF and the website say the same since 2 January 2027.
 
 ---
 

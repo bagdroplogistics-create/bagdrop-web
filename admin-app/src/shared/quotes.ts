@@ -23,7 +23,7 @@ export const DEFAULT_TERMS =
 
 // Shown on quotations and quote messages. Same wording as lib/quote-terms.ts on the website.
 export const DELIVERY_TIMELINE_TEXT =
-  'Delivery to all locations takes a minimum of 2–5 working days. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.'
+  'Delivery to all locations takes 24–72 hours. The timeline is counted from the date we receive your bags, so it depends on when they are handed over to us.'
 
 export const PAYMENT_STATUSES = [
   { value: 'pending', label: 'Pending' },
