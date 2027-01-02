@@ -38,7 +38,7 @@ export function ServicesGrid() {
     <section className="bg-white py-20 lg:py-28" aria-labelledby="services-heading">
       <div className="section-container">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <h2 id="services-heading" className="max-w-xl font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">Every journey. Every bag. Handled.</h2>
+          <h2 id="services-heading" className="max-w-xl font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-[40px]">Every journey. Every bag. Handled.</h2>
           <p className="text-base text-[#40526A] sm:text-lg">Six ways to travel without the weight.</p>
         </div>
 
@@ -61,10 +61,10 @@ export function ServicesGrid() {
 
                 {/* Open window */}
                 <div id={`svc-${s.id}`} className={cn('absolute inset-x-0 bottom-0 p-7 text-white transition-opacity lg:w-[500px] lg:p-10', on ? 'opacity-100 delay-300 duration-500' : 'pointer-events-none invisible opacity-0 duration-150')}>
-                  {s.tag && <span className="mb-3 inline-block rounded-full bg-brand px-3 py-1 text-sm font-semibold text-[#172638]">{s.tag}</span>}
-                  <h3 className="flex items-center gap-3 font-display text-2xl font-bold sm:text-3xl !text-white lg:text-4xl"><s.Icon className="h-8 w-8 shrink-0 text-brand" strokeWidth={1.75} />{s.label}</h3>
-                  <p className="mt-3 max-w-md text-base leading-relaxed text-white/90">{s.description}</p>
-                  <Link href={`/${s.id}`} aria-label={`Learn more about ${s.label}`} className="mt-5 inline-flex h-11 items-center rounded-lg bg-white px-5 text-[15px] font-semibold text-[#172638] transition-colors hover:bg-brand">Learn more</Link>
+                  {s.tag && <span className="mb-3 inline-block rounded-full bg-brand px-3 py-1 text-sm lg:text-[15px] font-semibold text-[#172638]">{s.tag}</span>}
+                  <h3 className="flex items-center gap-3 font-display text-2xl font-bold sm:text-3xl !text-white lg:text-[30px]"><s.Icon className="h-8 w-8 shrink-0 text-brand" strokeWidth={1.75} />{s.label}</h3>
+                  <p className="mt-3 max-w-md text-base lg:text-[17px] leading-relaxed text-white/90">{s.description}</p>
+                  <Link href={`/${s.id}`} aria-label={`Learn more about ${s.label}`} className="mt-5 inline-flex h-11 items-center rounded-lg bg-white px-5 text-[15px] lg:text-base font-semibold text-[#172638] transition-colors hover:bg-brand">Learn more</Link>
                 </div>
 
                 {/* Window shade */}

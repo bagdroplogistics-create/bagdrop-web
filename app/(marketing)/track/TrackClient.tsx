@@ -128,7 +128,7 @@ export default function TrackClient() {
       <div className="section-container relative -mt-16 pb-16 sm:-mt-24 lg:pb-24">
         <div className="mx-auto max-w-[880px]">
           <form onSubmit={handleSearch} className="rounded-2xl bg-white p-5 shadow-[0_24px_60px_rgba(13,27,42,0.18)] sm:p-8">
-            <label htmlFor="track-id" className="block text-base font-semibold text-[#172638]">Booking ID</label>
+            <label htmlFor="track-id" className="block text-base lg:text-[17px] font-semibold text-[#172638]">Booking ID</label>
             <div className="mt-2 flex flex-col gap-3 sm:flex-row">
               <input
                 id="track-id"
@@ -156,15 +156,15 @@ export default function TrackClient() {
               <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_rgba(13,27,42,0.08)]">
                 <div className="bg-[#172638] px-5 py-6 text-white sm:px-8">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-base text-white/90">{result.trackingId}</p>
-                    <span className="rounded-full bg-brand px-4 py-1.5 text-[15px] font-bold text-[#172638]">{STATUS_DISPLAY[result.status] ?? result.status.replace(/_/g, ' ')}</span>
+                    <p className="text-base lg:text-[17px] text-white/90">{result.trackingId}</p>
+                    <span className="rounded-full bg-brand px-4 py-1.5 text-[15px] lg:text-base font-bold text-[#172638]">{STATUS_DISPLAY[result.status] ?? result.status.replace(/_/g, ' ')}</span>
                   </div>
-                  <p className="mt-4 flex items-center gap-3 font-display text-[22px] font-bold leading-tight sm:gap-5 sm:text-4xl">{result.fromCity}<span className="sr-only"> to </span><Plane className="h-6 w-6 shrink-0 rotate-45 fill-brand text-brand sm:h-8 sm:w-8" strokeWidth={1} aria-hidden="true" />{result.toCity}</p>
+                  <p className="mt-4 flex items-center gap-3 font-display text-[22px] font-bold leading-tight sm:gap-5 sm:text-4xl lg:text-[32px]">{result.fromCity}<span className="sr-only"> to </span><Plane className="h-6 w-6 shrink-0 rotate-45 fill-brand text-brand sm:h-8 sm:w-8" strokeWidth={1} aria-hidden="true" />{result.toCity}</p>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-5 px-5 py-6 sm:grid-cols-4 sm:px-8">
                   {[['Customer', result.customerName], ['Service', result.serviceLabel], ['Bags', result.totalBags], ['Pickup Date', fmtDate(result.pickupDate)]].map(([k, v]) => (
-                    <div key={k}><dt className="text-[15px] text-[#40526A]">{k}</dt><dd className="mt-0.5 text-base font-semibold text-[#172638]">{v}</dd></div>
+                    <div key={k}><dt className="text-[15px] lg:text-base text-[#40526A]">{k}</dt><dd className="mt-0.5 text-base lg:text-[17px] font-semibold text-[#172638]">{v}</dd></div>
                   ))}
                 </dl>
 
@@ -175,14 +175,14 @@ export default function TrackClient() {
                     return (
                       <li key={s.key} aria-current={i === step ? 'step' : undefined} className="relative flex items-center gap-4 pb-6 last:pb-0 sm:flex-1 sm:flex-col sm:gap-2.5 sm:pb-0 sm:text-center">
                         {i > 0 && <span className={`absolute bottom-[calc(100%-4px)] left-[17px] h-[26px] w-0.5 sm:bottom-auto sm:left-[calc(-50%+18px)] sm:top-[17px] sm:h-0.5 sm:w-[calc(100%-36px)] ${active ? 'bg-brand' : 'bg-[#D5DDE6]'}`} aria-hidden="true" />}
-                        <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${active ? 'bg-brand text-[#172638]' : 'bg-[#E3E9F0] text-[#40526A]'}`}>{active ? <Check className="h-5 w-5" strokeWidth={3} /> : i + 1}</span>
+                        <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] lg:text-base font-bold ${active ? 'bg-brand text-[#172638]' : 'bg-[#E3E9F0] text-[#40526A]'}`}>{active ? <Check className="h-5 w-5" strokeWidth={3} /> : i + 1}</span>
                         <span className={`text-base leading-tight sm:px-1 sm:text-[15px] ${active ? 'font-semibold text-[#172638]' : 'text-[#40526A]'}`}>{s.label}</span>
                       </li>
                     )
                   })}
                 </ol>
 
-                <p className="border-t border-[#D5DDE6] px-5 py-5 text-base text-[#40526A] sm:px-8">
+                <p className="border-t border-[#D5DDE6] px-5 py-5 text-base lg:text-[17px] text-[#40526A] sm:px-8">
                   Questions about this delivery?{' '}
                   <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#B34400] underline underline-offset-4">WhatsApp us</a>
                 </p>
@@ -193,8 +193,8 @@ export default function TrackClient() {
               <div className="mt-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-5">
                 <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-red-600" />
                 <div>
-                  <p className="text-base font-semibold text-red-800">{error}</p>
-                  <p className="mt-1 text-[15px] leading-relaxed text-red-700">Double-check your Booking ID (e.g. BDA-2026-0123), or WhatsApp us and we&apos;ll look it up for you.</p>
+                  <p className="text-base lg:text-[17px] font-semibold text-red-800">{error}</p>
+                  <p className="mt-1 text-[15px] lg:text-base leading-relaxed text-red-700">Double-check your Booking ID (e.g. BDA-2026-0123), or WhatsApp us and we&apos;ll look it up for you.</p>
                 </div>
               </div>
             )}
@@ -206,8 +206,8 @@ export default function TrackClient() {
             <div>
               <p className="text-base leading-relaxed text-[#40526A] sm:text-lg">Alongside this page, you also get WhatsApp and email updates at every stage — pickup confirmed, in transit, and delivered.</p>
               <div className="mt-6 flex flex-col gap-3 whitespace-nowrap sm:flex-row sm:flex-wrap">
-                <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#172638] px-5 text-base font-semibold text-white hover:bg-[#24384F]"><MessageCircle className="h-5 w-5" />WhatsApp for updates</a>
-                <Link href="/book" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#8A9BAF] bg-white px-5 text-base font-semibold text-[#172638] hover:border-[#172638]">Book a delivery<ArrowRight className="h-5 w-5" /></Link>
+                <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#172638] px-5 text-base lg:text-[17px] font-semibold text-white hover:bg-[#24384F]"><MessageCircle className="h-5 w-5" />WhatsApp for updates</a>
+                <Link href="/book" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#8A9BAF] bg-white px-5 text-base lg:text-[17px] font-semibold text-[#172638] hover:border-[#172638]">Book a delivery<ArrowRight className="h-5 w-5" /></Link>
               </div>
             </div>
           </section>

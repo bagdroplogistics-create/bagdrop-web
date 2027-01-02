@@ -90,10 +90,10 @@ function Card({ r }: { r: Review }) {
   return (
     <li className="rounded-2xl border border-[#D5DDE6] bg-white p-6">
       <Stars className="h-[18px] w-[18px] fill-[#FBBC04]" />
-      <blockquote className="mt-3 text-base leading-relaxed text-[#26374C]">&ldquo;{r.text}&rdquo;</blockquote>
+      <blockquote className="mt-3 text-base lg:text-[17px] leading-relaxed text-[#26374C]">&ldquo;{r.text}&rdquo;</blockquote>
       <div className="mt-5 flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#172638] text-sm font-bold text-white" aria-hidden="true">{r.initials}</span>
-        <div className="min-w-0 flex-1"><p className="font-semibold leading-tight text-[#172638]">{r.name}</p><p className="mt-0.5 text-sm text-[#5A6B80]">{r.weeks}</p></div>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#172638] text-sm lg:text-[15px] font-bold text-white" aria-hidden="true">{r.initials}</span>
+        <div className="min-w-0 flex-1"><p className="font-semibold leading-tight text-[#172638]">{r.name}</p><p className="mt-0.5 text-sm lg:text-[15px] text-[#5A6B80]">{r.weeks}</p></div>
         <GoogleLogo />
       </div>
     </li>
@@ -111,13 +111,13 @@ export function GoogleReviews() {
       <div className="section-container grid gap-12 py-20 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.5fr)] lg:gap-16 lg:py-28">
         <div className="lg:self-center">
           <p className="flex items-center gap-4">
-            <span className="font-display text-[56px] sm:text-7xl font-extrabold leading-none tracking-[-0.04em] text-[#172638]">5.0</span>
-            <span><Stars className="h-6 w-6 fill-[#FBBC04]" /><span className="mt-1.5 flex items-center gap-2 text-sm font-medium text-[#40526A]"><GoogleLogo />Google Reviews (13 reviews)</span></span>
+            <span className="font-display text-[56px] sm:text-6xl font-extrabold leading-none tracking-[-0.04em] text-[#172638]">5.0</span>
+            <span><Stars className="h-6 w-6 fill-[#FBBC04]" /><span className="mt-1.5 flex items-center gap-2 text-sm lg:text-[15px] font-medium text-[#40526A]"><GoogleLogo />Google Reviews (13 reviews)</span></span>
           </p>
-          <h2 id="google-reviews-heading" className="mt-8 font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">What our customers say</h2>
+          <h2 id="google-reviews-heading" className="mt-8 font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-[40px]">What our customers say</h2>
           <p className="mt-4 text-base leading-relaxed sm:text-lg text-[#40526A]">Every review is from a verified customer on Google.</p>
           <a href="https://www.google.com/search?q=Bagdrop+Logistics+Solutions" target="_blank" rel="noopener noreferrer"
-            className="mt-7 inline-flex h-12 items-center gap-2.5 rounded-lg border border-[#8A9BAF] px-5 text-[15px] font-semibold text-[#172638] transition-colors hover:border-[#172638] hover:bg-[#F3F5F9]">See all reviews on Google<ExternalLink className="h-4 w-4" /></a>
+            className="mt-7 inline-flex h-12 items-center gap-2.5 rounded-lg border border-[#8A9BAF] px-5 text-[15px] lg:text-base font-semibold text-[#172638] transition-colors hover:border-[#172638] hover:bg-[#F3F5F9]">See all reviews on Google<ExternalLink className="h-4 w-4" /></a>
         </div>
         {/* Computer and tablet: soft edges, two columns moving in opposite directions */}
         <div ref={ref} className="hidden max-h-[760px] gap-5 overflow-hidden [mask-image:linear-gradient(transparent,#000_9%,#000_91%,transparent)] sm:grid sm:grid-cols-2">

@@ -75,7 +75,7 @@ export function Navbar({ tone }: { tone?: 'solid' | 'photo' } = {}) {
                       onMouseLeave={() => setServicesOpen(false)}
                     >
                       <button
-                        className="flex items-center gap-1 rounded-lg px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-white/15"
+                        className="flex items-center gap-1 rounded-lg px-4 py-2 text-[15px] lg:text-base font-medium text-white transition-colors hover:bg-white/15"
                         aria-expanded={servicesOpen}
                         aria-haspopup="true"
                       >
@@ -115,7 +115,7 @@ export function Navbar({ tone }: { tone?: 'solid' | 'photo' } = {}) {
                     <Link
                       href={link.href}
                       className={cn(
-                        'block rounded-lg px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-white/15',
+                        'block rounded-lg px-4 py-2 text-[15px] lg:text-base font-medium text-white transition-colors hover:bg-white/15',
                         pathname === link.href && 'font-semibold'
                       )}
                     >

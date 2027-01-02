@@ -7,8 +7,8 @@ import { H2, PageHero } from '@/components/inner/page-hero'
 import { Reveal } from '@/components/inner/reveal'
 import { TITLE_OPTIONS, DEFAULT_TITLE } from '@/lib/constants'
 
-const FIELD = 'mt-1.5 block h-12 w-full rounded-xl border border-[#BFCAD6] bg-white px-4 text-base text-[#172638] placeholder:text-[#6B7B8F] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
-const LABEL = 'block text-[15px] font-semibold text-[#172638]'
+const FIELD = 'mt-1.5 block h-12 w-full rounded-xl border border-[#BFCAD6] bg-white px-4 text-base lg:text-[17px] text-[#172638] placeholder:text-[#6B7B8F] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
+const LABEL = 'block text-[15px] lg:text-base font-semibold text-[#172638]'
 const WHATSAPP = [['919624516661', '+91 96245 16661'], ['916357115711', '+91 63 5711 5711'], ['916357335733', '+91 63 5733 5733']]
 const OFFICES = [
   { city: 'Vadodara', head: true, address: ['302, 3rd Floor, Ananta Stallion, Gotri Sevasi Road,', 'Gotri, Vadodara – 391101'], phones: [['+919624516661', '+91 96245 16661']] },
@@ -63,14 +63,14 @@ export default function ContactClient() {
                 <p className="mt-2 text-base text-[#40526A] sm:text-lg">{"Our team will contact you shortly."}</p>
                 <button
                   onClick={() => { setSubmitted(false); setForm({ title: DEFAULT_TITLE, name: '', email: '', phone: '', subject: '', message: '' }) }}
-                  className="mt-6 text-base font-semibold text-[#B34400] underline underline-offset-4"
+                  className="mt-6 text-base lg:text-[17px] font-semibold text-[#B34400] underline underline-offset-4"
                 >
                   Send another message
                 </button>
               </div>
             ) : (
               <>
-                <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#172638] sm:text-4xl">Send us a message</h2>
+                <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#172638] sm:text-4xl lg:text-[32px]">Send us a message</h2>
                 <form onSubmit={handleSubmit} className="mt-6 space-y-5 sm:mt-8">
                   {/* Honeypot — hidden from humans, bots fill it automatically */}
                   <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} aria-hidden="true">
@@ -113,12 +113,12 @@ export default function ContactClient() {
                   <label className={LABEL}>Message *
                     <textarea required rows={5} value={form.message} onChange={e => update('message', e.target.value)} placeholder="Tell us how we can help..." className={`${FIELD} !h-auto resize-none py-3`} />
                   </label>
-                  {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base text-red-700">{error}</p>}
+                  {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base lg:text-[17px] text-red-700">{error}</p>}
                   <button type="submit" disabled={loading} className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-brand text-lg font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/40 disabled:opacity-50">
                     <Send className="h-5 w-5" />
                     {loading ? 'Sending...' : 'Send Message'}
                   </button>
-                  <p className="text-center text-[15px] text-[#40526A]">Or WhatsApp us for an instant reply</p>
+                  <p className="text-center text-[15px] lg:text-base text-[#40526A]">Or WhatsApp us for an instant reply</p>
                 </form>
               </>
             )}
@@ -130,18 +130,18 @@ export default function ContactClient() {
             <div className="mt-6 divide-y divide-white/20 border-t border-white/20">
               <div className="py-6">
                 <h3 className="flex items-center gap-2.5 text-lg font-semibold text-white"><MessageCircle className="h-5 w-5 text-brand" />WhatsApp</h3>
-                <p className="mt-1 text-[15px] text-white/85">Fastest response — reply within 15 min</p>
+                <p className="mt-1 text-[15px] lg:text-base text-white/85">Fastest response — reply within 15 min</p>
                 <ul className="mt-2" role="list">{WHATSAPP.map(([n, show]) => <li key={n}><a href={`https://wa.me/${n}`} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 font-display text-xl font-bold underline-offset-4 hover:text-brand hover:underline">{show}</a></li>)}</ul>
               </div>
               <div className="py-6">
                 <h3 className="flex items-center gap-2.5 text-lg font-semibold text-white"><Mail className="h-5 w-5 text-brand" />Email</h3>
                 <a href="mailto:info@bagdrop.co" className="mt-1 inline-block py-1 font-display text-xl font-bold underline-offset-4 hover:text-brand hover:underline">info@bagdrop.co</a>
-                <p className="text-[15px] text-white/85">For booking inquiries and quotes</p>
+                <p className="text-[15px] lg:text-base text-white/85">For booking inquiries and quotes</p>
               </div>
               <div className="py-6 lg:pb-0">
                 <h3 className="flex items-center gap-2.5 text-lg font-semibold text-white"><Clock className="h-5 w-5 text-brand" />Business Hours</h3>
-                <p className="mt-2 text-base leading-relaxed">Monday – Saturday: 8:00 AM – 8:00 PM IST<br />Sunday: 10:00 AM – 5:00 PM IST</p>
-                <p className="mt-2 text-[15px] text-white/85">WhatsApp support available 24/7 for urgent queries</p>
+                <p className="mt-2 text-base lg:text-[17px] leading-relaxed">Monday – Saturday: 8:00 AM – 8:00 PM IST<br />Sunday: 10:00 AM – 5:00 PM IST</p>
+                <p className="mt-2 text-[15px] lg:text-base text-white/85">WhatsApp support available 24/7 for urgent queries</p>
               </div>
             </div>
           </div>
@@ -154,8 +154,8 @@ export default function ContactClient() {
         <ul className="mt-8 grid gap-5 lg:mt-10 lg:grid-cols-3" role="list">
           {OFFICES.map((o, i) => (
             <Reveal as="li" key={o.city} from="flip" order={i} className="flex flex-col rounded-2xl bg-white p-6 shadow-[0_10px_30px_rgba(13,27,42,0.08)] sm:p-7">
-              <h3 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-2xl font-bold text-[#172638]"><MapPin className="h-6 w-6 text-[#C74C00]" />{o.city}{o.head && <span className="rounded-full bg-[#FFE6D6] px-3 py-1 font-sans text-sm font-semibold text-[#8F3600]">Head Office</span>}</h3>
-              <address className="mt-3 flex-1 text-base not-italic leading-relaxed text-[#40526A]">{o.address.map(l => <span key={l} className="block">{l}</span>)}</address>
+              <h3 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-display text-2xl font-bold text-[#172638]"><MapPin className="h-6 w-6 text-[#C74C00]" />{o.city}{o.head && <span className="rounded-full bg-[#FFE6D6] px-3 py-1 font-sans text-sm lg:text-[15px] font-semibold text-[#8F3600]">Head Office</span>}</h3>
+              <address className="mt-3 flex-1 text-base lg:text-[17px] not-italic leading-relaxed text-[#40526A]">{o.address.map(l => <span key={l} className="block">{l}</span>)}</address>
               <div className="mt-4 border-t-2 border-dashed border-[#BFCAD6] pt-3">{o.phones.map(([tel, show]) => <a key={tel} href={`tel:${tel}`} className="flex items-center gap-2.5 py-1.5 text-lg font-semibold text-[#172638] hover:text-[#B34400] hover:underline"><Phone className="h-5 w-5 text-[#C74C00]" />{show}</a>)}</div>
             </Reveal>
           ))}
@@ -173,8 +173,8 @@ export default function ContactClient() {
             <p className="mt-3 text-base font-semibold text-[#B34400] sm:text-lg">Exclusive GSA — USA. Official US Partner for Bagdrop</p>
             <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-[#40526A] sm:text-lg">NRIs and travellers flying from the USA can reach Bagdrop through our exclusive US partner, Sky Bird Travel &amp; Tours.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <a href="tel:+18887592473" className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-[#172638] px-5 text-base font-semibold text-white hover:bg-[#24384F]"><Phone className="h-5 w-5" />+1 888 759 2473</a>
-              <a href="mailto:res@skybirdtravel.com" className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-[#8A9BAF] px-5 text-base font-semibold text-[#172638] hover:border-[#172638] hover:bg-[#F3F5F9]"><Mail className="h-5 w-5" />res@skybirdtravel.com</a>
+              <a href="tel:+18887592473" className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-[#172638] px-5 text-base lg:text-[17px] font-semibold text-white hover:bg-[#24384F]"><Phone className="h-5 w-5" />+1 888 759 2473</a>
+              <a href="mailto:res@skybirdtravel.com" className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-[#8A9BAF] px-5 text-base lg:text-[17px] font-semibold text-[#172638] hover:border-[#172638] hover:bg-[#F3F5F9]"><Mail className="h-5 w-5" />res@skybirdtravel.com</a>
             </div>
           </div>
         </div>

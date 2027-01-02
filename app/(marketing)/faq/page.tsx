@@ -92,7 +92,7 @@ export default function FaqPage() {
         <div className="space-y-12 lg:space-y-16">
           {FAQS.map((section, i) => (
             <section key={section.category} id={idOf(section.category)} className="scroll-mt-36 lg:scroll-mt-28">
-              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#172638] sm:text-4xl">{section.category}</h2>
+              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#172638] sm:text-4xl lg:text-[32px]">{section.category}</h2>
               <div className="mt-3 border-t-2 border-[#172638]"><Accordion items={section.items} firstOpen={i === 0} /></div>
             </section>
           ))}

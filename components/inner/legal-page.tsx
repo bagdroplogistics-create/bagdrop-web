@@ -15,10 +15,10 @@ export function LegalPage({ title, updated, intro, sections, closing }: { title:
           {sections.map(s => (
             <section key={s.title} id={idOf(s.title)} className="mt-8 scroll-mt-28 border-t border-[#D5DDE6] pt-8">
               <h2 className="font-display text-[22px] font-bold leading-snug tracking-[-0.015em] text-[#172638] sm:text-2xl">{s.title}</h2>
-              <div className="mt-3 text-base leading-[1.75] text-[#33455C]">{s.body}</div>
+              <div className="mt-3 text-base lg:text-[17px] leading-[1.75] text-[#33455C]">{s.body}</div>
             </section>
           ))}
-          <p className="mt-10 border-t border-[#D5DDE6] pt-6 text-[15px] leading-relaxed text-[#40526A]">{closing}</p>
+          <p className="mt-10 border-t border-[#D5DDE6] pt-6 text-[15px] lg:text-base leading-relaxed text-[#40526A]">{closing}</p>
         </div>
       </div>
     </div>

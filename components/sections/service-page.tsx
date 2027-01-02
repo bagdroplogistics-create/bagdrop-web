@@ -98,8 +98,8 @@ export function ServicePage({
             <Reveal as="li" key={b.title} from="right" order={i % 3} className="group flex gap-4 py-6 sm:gap-6 sm:py-7">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFE6D6] text-[#172638] transition-colors duration-300 group-hover:bg-brand"><Check className="h-5 w-5" strokeWidth={2.5} /></span>
               <div>
-                <h3 className="font-display text-xl font-bold text-[#172638] sm:text-2xl">{b.title}</h3>
-                <p className="mt-1.5 max-w-[60ch] text-base leading-relaxed text-[#40526A]">{b.desc}</p>
+                <h3 className="font-display text-xl font-bold text-[#172638] sm:text-[22px]">{b.title}</h3>
+                <p className="mt-1.5 max-w-[60ch] text-base lg:text-[17px] leading-relaxed text-[#40526A]">{b.desc}</p>
               </div>
             </Reveal>
           ))}

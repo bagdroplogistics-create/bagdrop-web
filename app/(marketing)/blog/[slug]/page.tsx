@@ -233,10 +233,10 @@ export default async function BlogPostPage(
           ))}
           <div className="mt-12 rounded-2xl bg-[#172638] p-6 sm:p-9">
             <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">Ready to travel light?</h2>
-            <p className="mt-2 text-base leading-relaxed text-white/90">Book your first Bagdrop delivery — airport to door, door to airport, or intercity.</p>
-            <Link href="/book" className="mt-5 inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white hover:bg-brand-hover">Get a Quote<ArrowRight className="h-5 w-5" /></Link>
+            <p className="mt-2 text-base lg:text-[17px] leading-relaxed text-white/90">Book your first Bagdrop delivery — airport to door, door to airport, or intercity.</p>
+            <Link href="/book" className="mt-5 inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-base lg:text-[17px] font-semibold text-white hover:bg-brand-hover">Get a Quote<ArrowRight className="h-5 w-5" /></Link>
           </div>
-          <Link href="/blog" className="mt-8 inline-flex items-center gap-2 text-base font-semibold text-[#B34400] hover:underline"><ArrowLeft className="h-5 w-5" />Back to Blog</Link>
+          <Link href="/blog" className="mt-8 inline-flex items-center gap-2 text-base lg:text-[17px] font-semibold text-[#B34400] hover:underline"><ArrowLeft className="h-5 w-5" />Back to Blog</Link>
         </article>
 
         <aside aria-labelledby="more" className="lg:sticky lg:top-28 lg:self-start">
@@ -245,14 +245,14 @@ export default async function BlogPostPage(
             {otherPosts.map(p => (
               <li key={p.slug} className="border-b border-[#D5DDE6]">
                 <Link href={`/blog/${p.slug}`} className="group block py-5">
-                  <span className="text-sm font-semibold text-[#B34400]">{p.tag}</span>
+                  <span className="text-sm lg:text-[15px] font-semibold text-[#B34400]">{p.tag}</span>
                   <h3 className="mt-1 font-display text-lg font-bold leading-snug text-[#172638] underline-offset-4 group-hover:underline">{p.title}</h3>
-                  <p className="mt-1.5 flex gap-4 text-sm text-[#40526A]"><span>{p.date}</span><span>{p.readTime}</span></p>
+                  <p className="mt-1.5 flex gap-4 text-sm lg:text-[15px] text-[#40526A]"><span>{p.date}</span><span>{p.readTime}</span></p>
                 </Link>
               </li>
             ))}
           </ul>
-          <Link href="/blog" className="mt-5 inline-flex items-center gap-2 text-base font-semibold text-[#B34400] hover:underline">View all articles<ArrowRight className="h-5 w-5" /></Link>
+          <Link href="/blog" className="mt-5 inline-flex items-center gap-2 text-base lg:text-[17px] font-semibold text-[#B34400] hover:underline">View all articles<ArrowRight className="h-5 w-5" /></Link>
         </aside>
       </div>
     </div>

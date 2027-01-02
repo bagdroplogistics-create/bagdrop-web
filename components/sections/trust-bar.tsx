@@ -4,6 +4,7 @@
 // The final numbers are in the HTML from the start, for search engines and screen readers.
 
 import * as React from 'react'
+import { useBagsDelivered } from '@/components/inner/bags-delivered'
 import { useInView, useReducedMotion } from 'framer-motion'
 
 const METRICS = [
@@ -44,17 +45,19 @@ export function TrustBar({ metrics = METRICS }: { metrics?: readonly { value: st
   const ref = React.useRef<HTMLDListElement>(null)
   const seen = useInView(ref, { once: true, margin: '-40px' })
   const still = useReducedMotion()
+  const bags = useBagsDelivered()
+  const list = metrics.map(m => (m.label === 'Bags Delivered' ? { ...m, value: bags } : m))
   let order = 0
   return (
     <section className="relative z-20 bg-[#F3F5F9]" aria-label="Bagdrop in numbers">
       <div className="section-container">
         <dl ref={ref} className="relative -top-14 grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-white px-5 py-8 shadow-[0_24px_60px_rgba(13,27,42,0.18)] sm:px-10 lg:flex lg:justify-between lg:py-9">
-          {metrics.map(m => (
+          {list.map(m => (
             <div key={m.label} className="flex flex-col-reverse justify-end gap-3">
-              <dt className="max-w-[11rem] text-sm font-medium text-[#40526A]">{m.label}</dt>
-              <dd className="font-display font-bold tabular-nums text-white [font-size:clamp(1.45rem,3.3vw,2.75rem)]">
+              <dt className="max-w-[11rem] text-sm lg:text-[15px] font-medium text-[#40526A]">{m.label}</dt>
+              <dd className="font-display font-bold tabular-nums text-white [font-size:clamp(1.45rem,3.3vw,2.5rem)]">
                 <span className="sr-only">{m.value}</span>
-                <span className="flex gap-[3px]" aria-hidden="true">{[...m.value].map((c, i) => <Flap key={i} char={c} delay={order++ * 70} go={seen && !still} />)}</span>
+                <span className="flex gap-[3px]" aria-hidden="true">{[...m.value].map((c, i) => <Flap key={`${m.value}${i}`} char={c} delay={order++ * 70} go={seen && !still} />)}</span>
               </dd>
             </div>
           ))}

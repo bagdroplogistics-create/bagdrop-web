@@ -74,8 +74,8 @@ function Suitcase({ client }: { client: (typeof HAPPY_CLIENTS)[number] }) {
         <figcaption className="rounded-b-[23px] bg-[repeating-linear-gradient(90deg,transparent_0_25px,rgba(23,38,56,0.07)_25px_27px)] px-3 pb-4 pt-2.5">
           <Stars className="h-4 w-4 fill-brand" />
           <p className="mt-2 font-display text-lg font-bold leading-tight text-[#172638]">{client.name}</p>
-          <p className="mt-1 text-sm text-[#33455C]"><b className="text-[#172638]">{client.bags} {client.bags === 1 ? 'Bag' : 'Bags'}</b> Delivered</p>
-          <p className="text-sm text-[#40526A]">{client.route}</p>
+          <p className="mt-1 text-sm lg:text-[15px] text-[#33455C]"><b className="text-[#172638]">{client.bags} {client.bags === 1 ? 'Bag' : 'Bags'}</b> Delivered</p>
+          <p className="text-sm lg:text-[15px] text-[#40526A]">{client.route}</p>
         </figcaption>
       </div>
       <span className="flex justify-between px-9" aria-hidden="true">
@@ -91,10 +91,10 @@ export function Testimonials() {
     <section className="overflow-hidden bg-[#F3F5F9] pt-20 lg:pt-28" aria-labelledby="testimonials-heading">
       <div className="section-container flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h2 id="testimonials-heading" className="max-w-3xl font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">Real customers. Real deliveries.</h2>
+          <h2 id="testimonials-heading" className="max-w-3xl font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-[40px]">Real customers. Real deliveries.</h2>
           <p className="mt-4 text-base sm:text-lg text-[#40526A]">Every bag delivered. Every client smiling.</p>
         </div>
-        <button type="button" onClick={() => setStopped(s => !s)} className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#8A9BAF] bg-white px-4 text-[15px] font-semibold text-[#172638] transition-colors hover:border-[#172638] motion-reduce:hidden">
+        <button type="button" onClick={() => setStopped(s => !s)} className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#8A9BAF] bg-white px-4 text-[15px] lg:text-base font-semibold text-[#172638] transition-colors hover:border-[#172638] motion-reduce:hidden">
           {stopped ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{stopped ? 'Start the belt' : 'Pause the belt'}
         </button>
       </div>

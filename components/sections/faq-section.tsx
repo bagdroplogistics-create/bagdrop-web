@@ -53,7 +53,7 @@ export function FaqSection({ faqs = HOME_FAQS, heading = 'Common questions', whi
           <span className="mx-auto flex h-16 w-3/5 justify-between lg:h-24" aria-hidden="true"><i className="w-1 bg-[#172638]" /><i className="w-1 bg-[#172638]" /></span>
           <div className="overflow-hidden rounded-2xl bg-[#172638]">
             <div className="px-6 pb-6 pt-7">
-              <h2 id="faq-heading" className="font-display text-[28px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] text-white">{heading}</h2>
+              <h2 id="faq-heading" className="font-display text-[28px] font-bold sm:text-3xl leading-[1.08] tracking-[-0.025em] text-white">{heading}</h2>
               <p className="mt-3 text-base text-white sm:text-lg">Can&apos;t find what you need?</p>
             </div>
             <div className="divide-y divide-white/20 border-t border-white/20">

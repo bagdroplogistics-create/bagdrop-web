@@ -6,10 +6,10 @@ import Image from 'next/image'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export const ACTION = 'inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/40 sm:h-14 sm:px-8 sm:text-lg'
+export const ACTION = 'inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/40 sm:h-14 sm:px-8 sm:text-lg lg:h-[52px] lg:px-7 lg:text-[17px]'
 export const ACTION_MAIN = cn(ACTION, 'bg-brand text-white shadow-[0_8px_24px_rgba(255,99,0,0.3)] hover:bg-brand-hover')
 export const ACTION_GLASS = cn(ACTION, 'border border-white/60 bg-white/10 text-white hover:border-white hover:bg-white/20')
-export const H2 = 'font-display text-[30px] font-bold leading-[1.08] tracking-[-0.025em] text-[#172638] [text-wrap:balance] sm:text-4xl lg:text-5xl'
+export const H2 = 'font-display text-[30px] font-bold leading-[1.08] tracking-[-0.025em] text-[#172638] [text-wrap:balance] sm:text-4xl lg:text-[40px]'
 export const LEAD = 'text-base leading-relaxed text-[#40526A] sm:text-lg'
 
 interface Props {
@@ -40,14 +40,14 @@ export function PageHero({ title, lead, image, imagePos = 'center', tag, crumb, 
       <div className={cn('section-container relative flex flex-col justify-center pt-28', small ? 'min-h-[300px] pb-12 sm:min-h-[340px]' : 'min-h-[440px] pb-14 sm:min-h-[500px] sm:pb-20', overlap && 'pb-28 sm:pb-36')}>
         <div className="max-w-[780px]">
           <nav aria-label="Breadcrumb">
-            <ol className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-white/85">
+            <ol className="mb-4 flex flex-wrap items-center gap-1.5 text-sm lg:text-[15px] text-white/85">
               <li><Link href="/" className="hover:text-white hover:underline">Home</Link></li>
               {parent && <><li aria-hidden="true"><ChevronRight className="h-4 w-4" /></li><li><Link href={parent.href} className="hover:text-white hover:underline">{parent.label}</Link></li></>}
               <li aria-hidden="true"><ChevronRight className="h-4 w-4" /></li>
               <li aria-current="page" className="font-semibold text-white">{crumb}</li>
             </ol>
           </nav>
-          <h1 className={cn('font-display font-extrabold leading-[1.08] tracking-[-0.03em] text-white', small ? '[font-size:clamp(1.9rem,4.4vw,3.25rem)]' : '[font-size:clamp(2rem,4.8vw,3.75rem)]')}>
+          <h1 className={cn('font-display font-extrabold leading-[1.08] tracking-[-0.03em] text-white', small ? '[font-size:clamp(1.9rem,3.6vw,2.75rem)]' : '[font-size:clamp(2rem,4vw,3.25rem)]')}>
             {title.map((line, i) => (
               <span key={line} className="block overflow-hidden pb-[0.12em]"><span className="rise-line block [text-wrap:balance]" style={{ animationDelay: `${i * 0.1}s` }}>{line}{i < title.length - 1 ? ' ' : ''}</span></span>
             ))}

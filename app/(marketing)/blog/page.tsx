@@ -69,7 +69,7 @@ const POSTS = [
 ]
 
 const Meta = ({ post, className = '' }: { post: (typeof POSTS)[number]; className?: string }) => (
-  <p className={`flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-[#40526A] ${className}`}><span className="font-semibold text-[#B34400]">{post.tag}</span><span>{post.date}</span><span>{post.readTime}</span></p>
+  <p className={`flex flex-wrap gap-x-4 gap-y-1 text-[15px] lg:text-base text-[#40526A] ${className}`}><span className="font-semibold text-[#B34400]">{post.tag}</span><span>{post.date}</span><span>{post.readTime}</span></p>
 )
 
 export default function BlogPage() {
@@ -83,9 +83,9 @@ export default function BlogPage() {
           <div className="relative h-60 overflow-hidden sm:h-80 lg:h-[440px]"><Image src={featured.image} alt="" fill sizes="(max-width: 1024px) 100vw, 680px" className="object-cover transition-transform duration-700 group-hover:scale-105" /></div>
           <div className="flex flex-col justify-center p-6 sm:p-10">
             <Meta post={featured} />
-            <h2 className="mt-3 font-display text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#172638] [text-wrap:balance] sm:text-4xl">{featured.title}</h2>
-            <p className="mt-4 text-base leading-relaxed text-[#40526A]">{featured.excerpt}</p>
-            <span className="mt-6 inline-flex items-center gap-2 text-base font-semibold text-[#B34400]">Read more<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></span>
+            <h2 className="mt-3 font-display text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#172638] [text-wrap:balance] sm:text-4xl lg:text-[32px]">{featured.title}</h2>
+            <p className="mt-4 text-base lg:text-[17px] leading-relaxed text-[#40526A]">{featured.excerpt}</p>
+            <span className="mt-6 inline-flex items-center gap-2 text-base lg:text-[17px] font-semibold text-[#B34400]">Read more<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></span>
           </div>
         </Link>
 
@@ -96,7 +96,7 @@ export default function BlogPage() {
                 <div className={`relative h-52 overflow-hidden rounded-2xl bg-[#E3E9F0] ${i < 2 ? 'lg:h-72' : ''}`}><Image src={post.image} alt="" fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover transition-transform duration-700 group-hover:scale-105" /></div>
                 <Meta post={post} className="mt-5" />
                 <h3 className="mt-2 font-display text-xl font-bold leading-snug text-[#172638] underline-offset-4 group-hover:underline sm:text-2xl">{post.title}</h3>
-                <p className="mt-2 line-clamp-3 text-base leading-relaxed text-[#40526A]">{post.excerpt}</p>
+                <p className="mt-2 line-clamp-3 text-base lg:text-[17px] leading-relaxed text-[#40526A]">{post.excerpt}</p>
               </Link>
             </Reveal>
           ))}
@@ -104,7 +104,7 @@ export default function BlogPage() {
 
         <div className="mt-16 border-t border-[#D5DDE6] pt-8">
           <h2 className="font-display text-xl font-bold text-[#172638] sm:text-2xl">More articles coming soon</h2>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#40526A]">We publish weekly insights on aviation infrastructure, travel logistics, and the future of baggage technology in India.</p>
+          <p className="mt-2 max-w-2xl text-base lg:text-[17px] leading-relaxed text-[#40526A]">We publish weekly insights on aviation infrastructure, travel logistics, and the future of baggage technology in India.</p>
         </div>
       </div>
     </div>

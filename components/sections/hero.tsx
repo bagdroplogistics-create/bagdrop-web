@@ -3,6 +3,7 @@
 // Home slider. Three luggage tags hang from the header, one per slide: they show which slide is on,
 // how long it stays, and switch slides when clicked. Photos change with a sideways wipe.
 
+import { useBagsDelivered } from '@/components/inner/bags-delivered'
 import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -44,7 +45,7 @@ const SLIDES = [
   },
 ]
 
-const TRUST = ['12,000+ bags delivered', '2–5 working day delivery', 'Fully insured']
+const TRUST = ['2–5 working day delivery', 'Fully insured']
 const HOLD = 6500
 const CORD = [64, 20, 44] // resting cord length of each tag, px
 
@@ -58,6 +59,7 @@ function Timer({ run, className }: { run: boolean; className?: string }) {
 }
 
 export function HeroSection() {
+  const bags = useBagsDelivered()
   const still = useReducedMotion()
   const [{ now, was }, setSlide] = React.useState<{ now: number; was: number | null }>({ now: 0, was: null })
   const [hover, setHover] = React.useState(false)
@@ -98,7 +100,7 @@ export function HeroSection() {
 
       <div className="section-container relative z-10 flex min-h-[680px] flex-col justify-center pb-44 pt-24 sm:min-h-[640px] xl:flex-row xl:items-center xl:justify-between xl:pb-28">
         <div className="max-w-[640px]" key={slide.id}>
-          <h1 className="font-display font-extrabold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2rem,9vw,2.25rem)] sm:[font-size:clamp(2.5rem,5vw,4.25rem)]">
+          <h1 className="font-display font-extrabold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2rem,9vw,2.25rem)] sm:[font-size:clamp(2.5rem,4.4vw,3.75rem)]">
             {[slide.headline1, slide.headline2].map((line, i) => (
               <span key={line} className="block overflow-hidden pb-[0.12em]">
                 <motion.span className="block" initial={first ? false : { y: '110%' }} animate={{ y: '0%' }} transition={{ duration: 0.75, delay: 0.3 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>{line}</motion.span>
@@ -117,7 +119,7 @@ export function HeroSection() {
             </div>
           </motion.div>
           <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2" role="list">
-            {TRUST.map(t => <li key={t} className="flex items-center gap-1.5 text-sm text-white/90"><CheckCircle2 className="h-4 w-4 text-brand" />{t}</li>)}
+            {[`${bags} bags delivered`, ...TRUST].map(t => <li key={t} className="flex items-center gap-1.5 text-sm lg:text-[15px] text-white/90"><CheckCircle2 className="h-4 w-4 text-brand" />{t}</li>)}
           </ul>
         </div>
 
@@ -133,7 +135,7 @@ export function HeroSection() {
                     on ? 'bg-brand text-[#172638]' : 'bg-white text-[#172638] hover:bg-[#FFE6D6]')}>
                   <span className="absolute left-1/2 top-4 h-5 w-5 -translate-x-1/2 rounded-full bg-[#172638] ring-4 ring-black/10" aria-hidden="true" />
                   <s.Icon className="h-8 w-8" strokeWidth={1.75} />
-                  <span className="mt-3 font-display text-base font-bold tracking-[-0.01em] leading-tight">{s.badge.split(' ').map(w => <span key={w} className="block whitespace-nowrap">{w}</span>)}</span>
+                  <span className="mt-3 font-display text-base lg:text-[17px] font-bold tracking-[-0.01em] leading-tight">{s.badge.split(' ').map(w => <span key={w} className="block whitespace-nowrap">{w}</span>)}</span>
                   <span className="tag-bars mt-auto h-7 w-full opacity-80" aria-hidden="true" />
                   {on ? <Timer key={`t${now}`} run={run} className="mt-3 bg-[#172638]/25" /> : <span className="mt-3 block h-1" />}
                 </button>
@@ -145,7 +147,7 @@ export function HeroSection() {
         {/* Same switch on phones and tablets; tapping the current one pauses the slides */}
         <div className="absolute inset-x-4 bottom-[88px] grid grid-cols-3 gap-2 sm:inset-x-6 xl:hidden" role="group" aria-label="Choose a slide">
           {SLIDES.map((s, i) => (
-            <button key={s.id} type="button" onClick={() => (i === now ? setStopped(v => !v) : (setStopped(false), show(i)))} aria-pressed={i === now} className={cn('flex min-h-[52px] flex-col justify-between rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold leading-tight transition-colors', i === now ? 'bg-brand text-[#172638]' : 'bg-white/15 text-white')}>
+            <button key={s.id} type="button" onClick={() => (i === now ? setStopped(v => !v) : (setStopped(false), show(i)))} aria-pressed={i === now} className={cn('flex min-h-[52px] flex-col justify-between rounded-lg px-2.5 py-2 text-left text-[13px] lg:text-sm font-semibold leading-tight transition-colors', i === now ? 'bg-brand text-[#172638]' : 'bg-white/15 text-white')}>
               {s.badge}{i === now ? <Timer key={`m${now}`} run={run} className="mt-1.5 bg-[#172638]/25" /> : <span className="mt-1.5 block h-1" />}
             </button>
           ))}

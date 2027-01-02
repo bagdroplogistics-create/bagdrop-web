@@ -64,9 +64,9 @@ export default function ServicesIndexPage() {
                   </span>
                 </Reveal>
                 <div>
-                  <h2 className="flex items-center gap-3 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[#172638] sm:gap-4 sm:text-4xl lg:text-5xl"><Icon className="h-8 w-8 shrink-0 text-[#C74C00] sm:h-10 sm:w-10" strokeWidth={1.75} />{service.label}</h2>
+                  <h2 className="flex items-center gap-3 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[#172638] sm:gap-4 sm:text-4xl lg:text-[40px]"><Icon className="h-8 w-8 shrink-0 text-[#C74C00] sm:h-10 sm:w-10" strokeWidth={1.75} />{service.label}</h2>
                   <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-[#40526A] sm:text-lg">{LONG_DESCRIPTIONS[service.id] ?? service.description}</p>
-                  <span className="mt-6 inline-flex h-12 items-center gap-2 rounded-xl bg-[#172638] px-6 text-base font-semibold text-white transition-colors group-hover:bg-brand group-hover:text-[#172638]">Learn more<ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" /></span>
+                  <span className="mt-6 inline-flex h-12 items-center gap-2 rounded-xl bg-[#172638] px-6 text-base lg:text-[17px] font-semibold text-white transition-colors group-hover:bg-brand group-hover:text-[#172638]">Learn more<ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" /></span>
                 </div>
               </Link>
             </li>
