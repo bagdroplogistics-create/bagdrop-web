@@ -1,7 +1,9 @@
 -- BAGDROP rate chart, effective 01-Jan-2027 -> route_pricing. Prices are BEFORE 5% GST.
 -- Run in the Supabase SQL editor AFTER the matching website code is live. Safe to run twice.
 -- Only the 14 routes on the chart change. Existing quotes, bookings and other routes are not touched.
-begin;
+-- One single block: everything is applied, or nothing is.
+do $rate$
+begin
 
 -- Copy of the old prices, kept once.
 create table if not exists route_pricing_backup_20270102 as select * from route_pricing;
@@ -12,6 +14,8 @@ alter table route_pricing add column if not exists bulk_rate     numeric(10,2); 
 alter table route_pricing add column if not exists bulk_min_bags int;
 alter table route_pricing add column if not exists one_way       boolean not null default false;
 
+drop table if exists pg_temp.chart;
+drop table if exists pg_temp.keyed;
 create temp table chart (a text, b text, one numeric, two numeric, extra numeric, bulk numeric, minb int, oneway boolean) on commit drop;
 insert into chart values
   ('vadodara',  'mumbai',      null,  5000, 1800, 1800, 6,    false),
@@ -57,7 +61,8 @@ insert into route_pricing (from_city, to_city, one_bag_price, base_price, per_ba
 select c.a, c.b, c.one, c.two, c.extra, c.bulk, c.minb, c.oneway from chart c
 where not exists (select 1 from keyed k where (k.a = c.a and k.b = c.b) or (not c.oneway and k.a = c.b and k.b = c.a));
 
-commit;
+end
+$rate$;
 
 -- RESULT 1: check these against the chart.
 select from_city, to_city, one_bag_price as "1 bag", base_price as "2 bags", per_bag_rate as "each extra",
