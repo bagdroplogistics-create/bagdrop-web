@@ -1,19 +1,20 @@
 'use client'
 
+// Home slider. Three luggage tags hang from the header, one per slide: they show which slide is on,
+// how long it stays, and switch slides when clicked. Photos change with a sideways wipe.
+
 import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, ChevronLeft, ChevronRight, CheckCircle2, MapPin, Clock, Package, Luggage } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowRight, CheckCircle2, GraduationCap, Heart, Pause, Plane, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-
-// ─── Slide data ───────────────────────────────────────────────
+import { cn } from '@/lib/utils'
 
 const SLIDES = [
   {
-    id: 'airport',
+    id: 'airport', Icon: Plane,
     image: '/images/web-slider.jpg',
-    alt: 'Traveler walking through an airport terminal without luggage — Bagdrop airport baggage delivery',
     badge: 'Airport Delivery',
     headline1: 'Travel Light.',
     headline2: 'Arrive Stress-Free.',
@@ -22,9 +23,8 @@ const SLIDES = [
     cta2: { label: 'Get a Quote', href: '/book' },
   },
   {
-    id: 'wedding',
+    id: 'wedding', Icon: Heart,
     image: '/images/wedding-slide.jpg',
-    alt: 'Destination wedding luggage being handled by Bagdrop for the couple, family, and guests',
     badge: 'Destination Weddings',
     headline1: 'Your Wedding Day.',
     headline2: 'Bag-Free.',
@@ -33,312 +33,130 @@ const SLIDES = [
     cta2: { label: 'Get a Quote', href: '/book' },
   },
   {
-    id: 'student',
+    id: 'student', Icon: GraduationCap,
     image: '/images/student-slide.jpg',
-    alt: 'Student\'s bags packed and ready for door-to-door relocation shipping by Bagdrop',
     badge: 'Student Relocation',
     headline1: 'Moving For College?',
     headline2: "We've Got Your Bags.",
-    body: "From Mumbai to Bangalore, Delhi to Pune — we ship your bags door-to-door so you can focus on your first day, not your luggage.",
+    body: 'From Mumbai to Bangalore, Delhi to Pune — we ship your bags door-to-door so you can focus on your first day, not your luggage.',
     cta1: { label: 'Ship Student Bags', href: '/student-relocation' },
     cta2: { label: 'See Pricing', href: '/book' },
   },
 ]
 
 const TRUST = ['12,000+ bags delivered', '2–5 working day delivery', 'Fully insured']
+const HOLD = 6500
+const CORD = [64, 20, 44] // resting cord length of each tag, px
 
-// ─── Floating order card (right side) ────────────────────────
-
-const TIMELINE = [
-  { label: 'Booked',     done: true  },
-  { label: 'Picked up',  done: true  },
-  { label: 'In transit', done: true,  active: true },
-  { label: 'Delivered',  done: false },
-]
-
-function BagsCard() {
+/** Fills while the slide is showing. Restarts with the slide, stands still while paused. */
+function Timer({ run, className }: { run: boolean; className?: string }) {
   return (
-    <motion.div
-      className="relative w-full max-w-[320px]"
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: 0.6, ease: 'easeOut' as const }}
-    >
-      {/* Glow */}
-      <div className="absolute inset-0 rounded-3xl bg-white/10 blur-2xl scale-95" />
-
-      {/* Card */}
-      <div className="relative rounded-3xl border border-white/20 bg-white/95 shadow-2xl backdrop-blur-sm p-5">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand">
-              <Luggage className="h-3.5 w-3.5 text-white" strokeWidth={2} />
-            </div>
-            <span className="font-display text-sm font-bold text-text-primary">Bagdrop</span>
-          </div>
-          <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-text-muted">
-            BD-4K7P2X
-          </span>
-        </div>
-
-        {/* Status badge */}
-        <div className="flex items-center gap-2 rounded-xl bg-brand/10 px-3 py-2.5 mb-4">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand" />
-          </span>
-          <span className="text-sm font-semibold text-brand">In Transit · Mumbai</span>
-        </div>
-
-        {/* Timeline */}
-        <div className="space-y-2.5 mb-4">
-          {TIMELINE.map((step, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <div className={[
-                'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
-                step.done ? 'bg-brand' : 'bg-stone-100 border border-stone-300',
-              ].join(' ')}>
-                {step.done && <CheckCircle2 className="h-3 w-3 text-white" strokeWidth={2.5} />}
-              </div>
-              <span className={[
-                'text-sm',
-                step.active ? 'font-semibold text-brand' : step.done ? 'text-text-secondary' : 'text-text-muted',
-              ].join(' ')}>
-                {step.label}
-              </span>
-              {step.active && (
-                <span className="ml-auto text-[10px] font-medium text-brand bg-brand/10 rounded-full px-2 py-0.5">Live</span>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* ETA */}
-        <div className="flex items-center justify-between rounded-xl border border-stone-100 bg-stone-50 px-3 py-2.5">
-          <div className="flex items-center gap-2 text-text-muted">
-            <Clock className="h-4 w-4" />
-            <span className="text-xs">Estimated arrival</span>
-          </div>
-          <span className="text-sm font-bold text-text-primary">45 min</span>
-        </div>
-
-        {/* Bag count */}
-        <div className="mt-2.5 flex items-center gap-2 text-text-muted">
-          <Package className="h-3.5 w-3.5" />
-          <span className="text-xs">2 bags · Mumbai → BOM Terminal 2</span>
-        </div>
-      </div>
-
-      {/* Floating verified badge */}
-      <motion.div
-        className="absolute -bottom-4 -right-3 rounded-2xl border border-stone-200 bg-white shadow-lg px-3 py-2.5"
-        initial={{ opacity: 0, x: 12 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5, delay: 1.1, ease: 'easeOut' as const }}
-      >
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-green-100">
-            <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-text-primary">Bag photo verified</p>
-            <p className="text-[10px] text-text-muted">2 min ago</p>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
+    <span className={cn('block h-1 overflow-hidden rounded-full', className)} aria-hidden="true">
+      <span className="hero-timer block h-full origin-left rounded-full bg-current" style={{ animationDuration: `${HOLD}ms`, animationPlayState: run ? 'running' : 'paused' }} />
+    </span>
   )
 }
 
-// ─── Hero Slider ──────────────────────────────────────────────
-
 export function HeroSection() {
-  const [current, setCurrent] = React.useState(0)
-  const [paused,  setPaused]  = React.useState(false)
-  const total = SLIDES.length
+  const still = useReducedMotion()
+  const [{ now, was }, setSlide] = React.useState<{ now: number; was: number | null }>({ now: 0, was: null })
+  const [hover, setHover] = React.useState(false)
+  const [stopped, setStopped] = React.useState(false)
+  const run = !hover && !stopped && !still
 
+  const show = React.useCallback((i: number) => setSlide(s => (s.now === i ? s : { now: i, was: s.now })), [])
+  // The time already spent on a slide is kept through a pause, so the tag's timer and the change stay together.
+  const left = React.useRef(HOLD)
+  React.useEffect(() => { left.current = HOLD }, [now])
   React.useEffect(() => {
-    if (paused) return
-    const t = setInterval(() => setCurrent(c => (c + 1) % total), 6000)
-    return () => clearInterval(t)
-  }, [paused, total])
+    if (!run) return
+    const started = Date.now()
+    const t = setTimeout(() => show((now + 1) % SLIDES.length), left.current)
+    return () => { clearTimeout(t); left.current = Math.max(400, left.current - (Date.now() - started)) }
+  }, [run, now, show])
 
-  function goTo(i: number) { setCurrent((i + total) % total) }
-
-  const slide = SLIDES[current]
+  const slide = SLIDES[now]
+  const first = was === null
 
   return (
-    <section
-      className="relative overflow-hidden"
-      aria-label="Hero"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* ── Background image crossfade ── */}
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={slide.id + '-bg'}
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.9, ease: 'easeInOut' as const }}
-        >
-          <Image
-            src={slide.image}
-            alt={slide.alt}
-            fill
-            priority={current === 0}
-            sizes="100vw"
-            className="object-cover object-center"
-            aria-hidden="true"
-          />
-          {/* Dark gradient — natural black, no blue tint */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background: 'linear-gradient(105deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.60) 40%, rgba(0,0,0,0.30) 70%, rgba(0,0,0,0.08) 100%)',
-            }}
-          />
-        </motion.div>
-      </AnimatePresence>
+    <section className="relative overflow-hidden bg-[#172638]" aria-label="Bagdrop services"
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
 
-      {/* ── Content: text LEFT + bags RIGHT ── */}
-      <div className="relative z-10 flex min-h-[720px] items-center sm:min-h-[640px]">
-        <div className="section-container w-full pb-24 pt-28">
-          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-
-            {/* ── Left column: all text, left-aligned ── */}
-            <div className="text-left">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={slide.id + '-content'}
-                  initial={{ opacity: 0, y: 32 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 }}
-                  transition={{ duration: 0.5, ease: 'easeOut' as const }}
-                  className="text-left"
-                >
-                  {/* Service badge */}
-                  <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-1.5 backdrop-blur-sm">
-                    <MapPin className="h-3.5 w-3.5 text-[#FF6300]" />
-                    <span className="text-xs font-semibold uppercase tracking-widest text-white">
-                      {slide.badge}
-                    </span>
-                  </div>
-
-                  {/* Headline */}
-                  <h1
-                    className="font-display font-extrabold text-white leading-[1.05] text-left"
-                    style={{ fontSize: 'clamp(2.4rem, 4.2vw, 3.5rem)' }}
-                  >
-                    {slide.headline1}
-                    <br />
-                    <span className="text-[#FF6300]">{slide.headline2}</span>
-                  </h1>
-
-                  {/* Body */}
-                  <p className="mt-4 max-w-lg text-lg leading-relaxed text-white/80 text-left">
-                    {slide.body}
-                  </p>
-
-                  {/* CTAs */}
-                  <div className="mt-7 flex flex-wrap items-center justify-start gap-4">
-                    <Button
-                      variant="primary"
-                      size="xl"
-                      className="group shadow-lg shadow-black/30"
-                      asChild
-                    >
-                      <Link href={slide.cta1.href}>
-                        {slide.cta1.label}
-                        <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
-                      </Link>
-                    </Button>
-                    <Button
-                      size="xl"
-                      className="border border-white/50 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:border-white/80 transition-all"
-                      asChild
-                    >
-                      <Link href={slide.cta2.href}>{slide.cta2.label}</Link>
-                    </Button>
-                  </div>
-
-                  {/* Trust strip */}
-                  <div className="mt-7 flex flex-wrap items-center justify-start gap-x-5 gap-y-2">
-                    {TRUST.map((item, i) => (
-                      <React.Fragment key={item}>
-                        <span className="flex items-center gap-1.5 text-sm text-white/70">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#FF6300]" />
-                          {item}
-                        </span>
-                        {i < TRUST.length - 1 && (
-                          <span className="h-3 w-px bg-white/20" aria-hidden="true" />
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* ── Right column: bags card, right-aligned ── */}
-            <div className="hidden lg:flex items-center justify-end pr-4">
-              <BagsCard />
-            </div>
-
+      {SLIDES.map((s, i) => (
+        <motion.div key={s.id + (i === now ? '-on' : '')} className="absolute inset-0" aria-hidden="true"
+          style={{ zIndex: i === now ? 2 : i === was ? 1 : 0, visibility: i === now || i === was ? 'visible' : 'hidden' }}
+          initial={i === now && !first && !still ? { clipPath: 'inset(0% 0% 0% 100%)' } : false}
+          animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+          transition={{ duration: 1.05, ease: [0.76, 0, 0.24, 1] }}>
+          <div className={cn('absolute inset-0', i === now && 'hero-drift')}>
+            <Image src={s.image} alt="" fill priority={i === 0} sizes="100vw" className="object-cover object-center" />
           </div>
+          <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(13,24,38,0.9)_0%,rgba(13,24,38,0.72)_38%,rgba(13,24,38,0.25)_72%,rgba(13,24,38,0.15)_100%)]" />
+        </motion.div>
+      ))}
+
+      <div className="section-container relative z-10 flex min-h-[740px] flex-col justify-center pb-44 pt-24 sm:min-h-[640px] xl:flex-row xl:items-center xl:justify-between xl:pb-28">
+        <div className="max-w-[640px]" key={slide.id}>
+          <h1 className="font-display font-extrabold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.5rem,5vw,4.25rem)]">
+            {[slide.headline1, slide.headline2].map((line, i) => (
+              <span key={line} className="block overflow-hidden pb-[0.12em]">
+                <motion.span className="block" initial={first ? false : { y: '110%' }} animate={{ y: '0%' }} transition={{ duration: 0.75, delay: 0.3 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>{line}</motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.div initial={first ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.65 }}>
+            <p className="mt-4 max-w-lg text-lg leading-relaxed text-white/90">{slide.body}</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
+              <Button variant="primary" size="xl" className="group" asChild>
+                <Link href={slide.cta1.href}>{slide.cta1.label}<ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" /></Link>
+              </Button>
+              <Button size="xl" className="border border-white/60 bg-white/10 text-white hover:border-white hover:bg-white/20" asChild>
+                <Link href={slide.cta2.href}>{slide.cta2.label}</Link>
+              </Button>
+            </div>
+          </motion.div>
+          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2" role="list">
+            {TRUST.map(t => <li key={t} className="flex items-center gap-1.5 text-sm text-white/90"><CheckCircle2 className="h-4 w-4 text-brand" />{t}</li>)}
+          </ul>
         </div>
-      </div>
 
-      {/* ── Navigation: dots + arrows ── */}
-      <div className="absolute bottom-7 left-0 right-0 z-20 flex items-center justify-center gap-6">
-        <button
-          onClick={() => goTo(current - 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition-all hover:bg-white/25"
-          aria-label="Previous slide"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
+        {/* Luggage tags, desktop */}
+        <div className="absolute right-4 top-[72px] hidden gap-5 sm:right-6 xl:flex xl:px-2" role="group" aria-label="Choose a slide">
+          {SLIDES.map((s, i) => {
+            const on = i === now
+            return (
+              <div key={s.id} className="tag-sway origin-top" style={{ animationDuration: `${5.5 + i * 0.9}s`, animationDelay: `${i * -1.7}s` }}>
+                <motion.span className="mx-auto block w-[3px] bg-white/70" aria-hidden="true" initial={false} animate={{ height: on ? 118 : CORD[i] }} transition={{ type: 'spring', stiffness: 130, damping: 13 }} />
+                <button type="button" onClick={() => show(i)} aria-pressed={on}
+                  className={cn('relative flex h-[232px] w-[138px] flex-col rounded-b-xl rounded-t-[42px] px-4 pb-4 pt-14 text-left shadow-[0_18px_40px_rgba(0,0,0,0.35)] transition-colors duration-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white',
+                    on ? 'bg-brand text-[#172638]' : 'bg-white text-[#172638] hover:bg-[#FFE6D6]')}>
+                  <span className="absolute left-1/2 top-4 h-5 w-5 -translate-x-1/2 rounded-full bg-[#172638] ring-4 ring-black/10" aria-hidden="true" />
+                  <s.Icon className="h-8 w-8" strokeWidth={1.75} />
+                  <span className="mt-3 font-display text-[17px] font-bold leading-tight">{s.badge}</span>
+                  <span className="tag-bars mt-auto h-7 w-full opacity-80" aria-hidden="true" />
+                  {on ? <Timer key={`t${now}`} run={run} className="mt-3 bg-[#172638]/25" /> : <span className="mt-3 block h-1" />}
+                </button>
+              </div>
+            )
+          })}
+        </div>
 
-        <div className="flex items-center gap-2">
+        {/* Same switch on phones and tablets; tapping the current one pauses the slides */}
+        <div className="absolute inset-x-4 bottom-[88px] grid grid-cols-3 gap-2 sm:inset-x-6 xl:hidden" role="group" aria-label="Choose a slide">
           {SLIDES.map((s, i) => (
-            <button
-              key={s.id}
-              onClick={() => goTo(i)}
-              aria-label={`Go to slide ${i + 1}`}
-              className="relative h-1.5 overflow-hidden rounded-full transition-all duration-300"
-              style={{ width: i === current ? 32 : 12, background: 'rgba(255,255,255,0.35)' }}
-            >
-              {i === current && (
-                <motion.span
-                  className="absolute inset-0 rounded-full bg-[#FF6300]"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 6, ease: 'linear' as const }}
-                  style={{ transformOrigin: 'left' }}
-                  key={current + '-fill'}
-                />
-              )}
+            <button key={s.id} type="button" onClick={() => (i === now ? setStopped(v => !v) : (setStopped(false), show(i)))} aria-pressed={i === now} className={cn('flex min-h-[52px] flex-col justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold leading-tight transition-colors', i === now ? 'bg-brand text-[#172638]' : 'bg-white/15 text-white')}>
+              {s.badge}{i === now ? <Timer key={`m${now}`} run={run} className="mt-1.5 bg-[#172638]/25" /> : <span className="mt-1.5 block h-1" />}
             </button>
           ))}
         </div>
 
-        <button
-          onClick={() => goTo(current + 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition-all hover:bg-white/25"
-          aria-label="Next slide"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
-
-      {/* Slide counter */}
-      <div className="absolute bottom-9 right-6 z-20 hidden lg:block">
-        <span className="text-xs font-semibold text-white/50 tabular-nums">
-          {String(current + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-        </span>
+        {!still && (
+          <button type="button" onClick={() => setStopped(s => !s)} aria-label={stopped ? 'Play slides' : 'Pause slides'}
+            className="absolute bottom-[104px] right-6 hidden h-11 w-11 items-center justify-center rounded-full bg-[#172638]/70 text-white transition-colors hover:bg-[#172638] xl:flex">
+            {stopped ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          </button>
+        )}
       </div>
     </section>
   )

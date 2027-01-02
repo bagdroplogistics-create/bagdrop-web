@@ -194,3 +194,30 @@
 .admin-shell th.admin-actions {
   background: #F5F7FA;
 }
+
+/* ── Home page motion (components/sections) ───────────────────────────── */
+.hero-drift { animation: hero-drift 9s ease-out both; }
+@keyframes hero-drift { from { transform: scale(1.09) } to { transform: scale(1) } }
+.hero-timer { animation: hero-timer linear both; }
+@keyframes hero-timer { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+.tag-sway { animation: tag-sway 6s ease-in-out infinite; }
+.tag-sway:hover { animation-play-state: paused; }
+@keyframes tag-sway { 0%, 100% { transform: rotate(-2.4deg) } 50% { transform: rotate(2.4deg) } }
+.tag-bars { background: repeating-linear-gradient(90deg, #172638 0 2px, transparent 2px 5px, #172638 5px 6px, transparent 6px 8px, #172638 8px 12px, transparent 12px 15px); }
+.flap-in { display: inline-block; transform-origin: 50% 0; animation: flap-in 0.09s ease-in; }
+@keyframes flap-in { from { transform: perspective(120px) rotateX(-80deg) } to { transform: none } }
+.cloud-drift { left: -20%; animation: cloud-drift 70s linear infinite; animation-delay: -18s; }
+@keyframes cloud-drift { to { transform: translateX(150vw) } }
+.runway-light { animation: runway-light 2.5s linear infinite; }
+@keyframes runway-light { 0%, 100% { opacity: 0.25 } 12% { opacity: 1; box-shadow: 0 0 14px 3px rgba(255, 99, 0, 0.8) } 34% { opacity: 0.25 } }
+/* The belt track holds the photos four times; half of it is two full sets, so the loop has no visible seam. */
+/* Boarding pass: round notches where the stub tears off */
+@media (min-width: 640px) { .pass { mask: radial-gradient(circle 13px at 221px 0, transparent 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 13px at 221px 100%, transparent 97%, #000) bottom / 100% 51% no-repeat; } }
+.belt-track { animation: belt 56s linear infinite; }
+.belt:hover .belt-track, .belt:focus-within .belt-track, .belt:focus .belt-track { animation-play-state: paused; }
+@keyframes belt { to { transform: translateX(-50%) } }
+.belt-slats { background: linear-gradient(#FF6300 0 4px, transparent 4px), repeating-linear-gradient(90deg, #172638 0 70px, #3A4D65 70px 72.5px); }
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift, .hero-timer, .tag-sway, .flap-in, .cloud-drift, .runway-light, .belt-track { animation: none; }
+  .cloud-drift { left: 60%; }
+}

@@ -1,21 +1,5 @@
-/**
- * BAGDROP — Homepage
- *
- * Phase 4 will implement all sections with full content and animations.
- * This scaffold defines the section structure and imports.
- *
- * Sections (in order):
- * 1. Hero               — dark bg, headline, dual CTA, animated visual
- * 2. TrustBar           — bags delivered / cities / on-time % / rating
- * 3. HowItWorks         — 4 steps: Book → Pickup → Track → Delivery
- * 4. ServicesGrid       — 6 service cards
- * 5. CoverageMap        — India map with active cities
- * 6. WhyBagdrop         — 4 differentiators
- * 7. Testimonials       — 3 customer reviews
- * 8. PressPartners      — logo strip
- * 9. FaqSection         — top 5 questions with schema
- * 10. CtaBanner         — full-width "Ready to travel light?"
- */
+// BAGDROP — Homepage. One journey, section by section: luggage tags, departure board, take-off,
+// aircraft windows, boarding passes, baggage belt, reviews, information desk, open sky.
 
 import type { Metadata } from 'next'
 
@@ -40,6 +24,7 @@ export const metadata: Metadata = {
 }
 
 // Section components — to be built in Phase 4
+import { HomeMotion }        from '@/components/sections/home-motion'
 import { HeroSection }       from '@/components/sections/hero'
 import { TrustBar }          from '@/components/sections/trust-bar'
 import { HowItWorks }        from '@/components/sections/how-it-works'
@@ -52,7 +37,7 @@ import { CtaBanner }         from '@/components/sections/cta-banner'
 
 export default function HomePage() {
   return (
-    <>
+    <HomeMotion>
       <HeroSection />
       <TrustBar />
       <HowItWorks />
@@ -62,6 +47,6 @@ export default function HomePage() {
       <GoogleReviews />
       <FaqSection />
       <CtaBanner />
-    </>
+    </HomeMotion>
   )
 }

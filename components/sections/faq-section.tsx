@@ -1,9 +1,12 @@
 'use client'
 
+// Information desk: a hanging wayfinding sign points to the other ways to get help.
+
 import * as React from 'react'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, Minus } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUpRight, MessageCircle, Phone, Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 const FAQS = [
   {
@@ -38,102 +41,49 @@ const FAQS = [
   },
 ]
 
-function FaqItem({ question, answer }: { question: string; answer: string }) {
-  const [open, setOpen] = React.useState(false)
-
-  return (
-    <div className="border-b border-border last:border-0">
-      <button
-        className="flex w-full items-start justify-between gap-4 py-5 text-left"
-        onClick={() => setOpen(prev => !prev)}
-        aria-expanded={open}
-      >
-        <span className={`text-base font-semibold transition-colors duration-200 ${open ? 'text-brand' : 'text-text-primary'}`}>
-          {question}
-        </span>
-        <span className={`mt-0.5 shrink-0 transition-colors duration-200 ${open ? 'text-brand' : 'text-text-muted'}`}>
-          {open ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-        </span>
-      </button>
-
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' as const }}
-            className="overflow-hidden"
-          >
-            <p className="pb-5 text-sm leading-relaxed text-text-secondary">
-              {answer}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
+const HELP = 'flex items-center gap-4 px-6 py-4 font-display text-lg font-semibold text-white transition-colors hover:bg-brand hover:text-[#172638] focus-visible:bg-brand focus-visible:text-[#172638] focus-visible:outline-none'
 
 export function FaqSection() {
+  const [open, setOpen] = React.useState<number | null>(0)
   return (
-    <section className="section-padding bg-white" aria-labelledby="faq-heading">
-      <div className="section-container">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
-
-          {/* Left — sticky header */}
-          <motion.div
-            className="lg:sticky lg:top-24 lg:self-start"
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.5, ease: 'easeOut' as const }}
-          >
-            <span className="eyebrow">FAQ</span>
-            <h2
-              id="faq-heading"
-              className="mt-3 font-display text-display-md text-text-primary"
-            >
-              Common questions
-            </h2>
-            <p className="mt-4 text-lg text-text-secondary">
-              Can&apos;t find what you need?
-            </p>
-            <div className="mt-2 space-y-2">
-              <Link
-                href="/faq"
-                className="block text-brand hover:underline font-medium text-base"
-              >
-                See all FAQs →
-              </Link>
-              <Link
-                href="/contact"
-                className="block text-brand hover:underline font-medium text-base"
-              >
-                Contact us →
-              </Link>
-              <a
-                href="https://wa.me/916357115711"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-brand hover:underline font-medium text-base"
-              >
-                WhatsApp us →
-              </a>
+    <section className="overflow-x-clip bg-[#F3F5F9]" aria-labelledby="faq-heading">
+      <div className="section-container grid gap-10 pb-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)] lg:gap-16 lg:pb-28">
+        <motion.div className="origin-top lg:sticky lg:top-[72px] lg:self-start" initial={{ rotate: -5 }} whileInView={{ rotate: [-5, 3, -1.6, 0.7, 0] }} viewport={{ once: true }} transition={{ duration: 2.4, ease: 'easeOut' }}>
+          <span className="mx-auto flex h-16 w-3/5 justify-between lg:h-24" aria-hidden="true"><i className="w-1 bg-[#172638]" /><i className="w-1 bg-[#172638]" /></span>
+          <div className="overflow-hidden rounded-2xl bg-[#172638]">
+            <div className="px-6 pb-6 pt-7">
+              <h2 id="faq-heading" className="font-display text-4xl font-bold leading-[1.08] tracking-[-0.025em] text-white">Common questions</h2>
+              <p className="mt-3 text-lg text-white/85">Can&apos;t find what you need?</p>
             </div>
-          </motion.div>
+            <div className="divide-y divide-white/20 border-t border-white/20">
+              <Link href="/faq" className={HELP}><ArrowUpRight className="h-6 w-6" />See all FAQs</Link>
+              <Link href="/contact" className={HELP}><Phone className="h-6 w-6" />Contact us</Link>
+              <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className={HELP}><MessageCircle className="h-6 w-6" />WhatsApp us</a>
+            </div>
+          </div>
+        </motion.div>
 
-          {/* Right — accordion */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.5, ease: 'easeOut' as const }}
-          >
-            {FAQS.map(faq => (
-              <FaqItem key={faq.question} question={faq.question} answer={faq.answer} />
-            ))}
-          </motion.div>
+        <div className="lg:pt-24">
+          {FAQS.map((f, i) => {
+            const on = open === i
+            return (
+              <div key={f.question} className="border-b border-[#BFCAD6]">
+                <h3>
+                  <button type="button" id={`faq-q${i}`} aria-expanded={on} aria-controls={`faq-a${i}`} onClick={() => setOpen(on ? null : i)} className="group flex w-full items-center justify-between gap-6 py-5 text-left font-display text-xl font-semibold text-[#172638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    {f.question}
+                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-300', on ? 'rotate-45 bg-brand' : 'bg-white group-hover:bg-[#FFD9C2]')}><Plus className="h-5 w-5" /></span>
+                  </button>
+                </h3>
+                <AnimatePresence initial={false}>
+                  {on && (
+                    <motion.div id={`faq-a${i}`} role="region" aria-labelledby={`faq-q${i}`} className="overflow-hidden [perspective:900px]" initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}>
+                      <motion.p className="max-w-[62ch] origin-top pb-6 text-base leading-relaxed text-[#33455C]" initial={{ rotateX: -70, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}>{f.answer}</motion.p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )
+          })}
         </div>
       </div>
     </section>

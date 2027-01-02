@@ -1,122 +1,63 @@
 'use client'
 
+// Airport departure board: every character flips through a few others before it settles.
+// The final numbers are in the HTML from the start, for search engines and screen readers.
+
 import * as React from 'react'
-import { motion } from 'framer-motion'
-
-// ─── Animated counter ─────────────────────────────────────────
-
-interface CounterProps {
-  to: number
-  decimals?: number
-  suffix?: string
-}
-
-function AnimatedCounter({ to, decimals = 0, suffix = '' }: CounterProps) {
-  const ref = React.useRef<HTMLSpanElement>(null)
-  // Initialize to final value so SSR + first paint always shows the real number
-  const [value, setValue] = React.useState(to)
-  const animated = React.useRef(false)
-
-  React.useEffect(() => {
-    if (animated.current || !ref.current) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
-        animated.current = true
-        observer.disconnect()
-        const duration = 1800
-        const startTime = performance.now()
-        setValue(0)
-        function tick(now: number) {
-          const elapsed = now - startTime
-          const t = Math.min(elapsed / duration, 1)
-          // Cubic ease-out
-          const eased = 1 - Math.pow(1 - t, 3)
-          setValue(eased * to)
-          if (t < 1) requestAnimationFrame(tick)
-          else setValue(to)
-        }
-        requestAnimationFrame(tick)
-      },
-      { rootMargin: '-60px' }
-    )
-    observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [to])
-
-  const display = `${Number(value.toFixed(decimals)).toLocaleString('en-IN')}${suffix}`
-  return <span ref={ref}>{display}</span>
-}
-
-// ─── Metrics ──────────────────────────────────────────────────
+import { useInView, useReducedMotion } from 'framer-motion'
 
 const METRICS = [
-  {
-    label:    'Bags Delivered',
-    to:       12000,
-    suffix:   '+',
-    decimals: 0,
-  },
-  {
-    label:    'Cities Covered',
-    to:       50,
-    suffix:   '+',
-    decimals: 0,
-  },
-  {
-    label:    'Hours Advance Booking',
-    to:       24,
-    suffix:   '',
-    decimals: 0,
-  },
-  {
-    label:    'Customer Rating',
-    to:       4.9,
-    suffix:   ' / 5',
-    decimals: 1,
-  },
+  { value: '12,000+', label: 'Bags Delivered' },
+  { value: '50+',     label: 'Cities Covered' },
+  { value: '24',      label: 'Hours Advance Booking' },
+  { value: '4.9/5',   label: 'Customer Rating' },
 ] as const
 
-// ─── TrustBar Section ─────────────────────────────────────────
+const ROLL = '0123456789'
+
+function Flap({ char, delay, go }: { char: string; delay: number; go: boolean }) {
+  const [shown, setShown] = React.useState({ c: char, n: 0 })
+  React.useEffect(() => {
+    if (!go) return
+    const steps = /\d/.test(char) ? 7 : 3
+    let n = 0, tick: ReturnType<typeof setInterval>
+    const start = setTimeout(() => {
+      tick = setInterval(() => {
+        n++
+        setShown({ c: n >= steps ? char : ROLL[(Number(char) || 0) + 10 - steps + n] ?? ROLL[(n * 3) % 10], n })
+        if (n >= steps) clearInterval(tick)
+      }, 95)
+    }, delay)
+    return () => { clearTimeout(start); clearInterval(tick) }
+  }, [go, char, delay])
+  const thin = /[.,]/.test(char)
+  return (
+    <span className={`relative inline-flex h-[1.5em] items-center justify-center overflow-hidden rounded-[5px] bg-[#0E1A29] ${thin ? 'w-[0.5em]' : 'w-[0.92em]'}`}>
+      <span key={shown.n} className={shown.n ? 'flap-in' : undefined}>{shown.c}</span>
+      <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#172638]" />
+    </span>
+  )
+}
 
 export function TrustBar() {
+  const ref = React.useRef<HTMLDListElement>(null)
+  const seen = useInView(ref, { once: true, margin: '-40px' })
+  const still = useReducedMotion()
+  let order = 0
   return (
-    <section
-      className="border-y border-border bg-white"
-      aria-label="Trust metrics"
-    >
-      <div className="section-container py-10 md:py-12">
-        <motion.dl
-          className="grid grid-cols-2 gap-8 sm:grid-cols-4"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-60px' }}
-          variants={{
-            hidden:  {},
-            visible: { transition: { staggerChildren: 0.1 } },
-          }}
-        >
-          {METRICS.map(({ label, to, suffix, decimals }) => (
-            <motion.div
-              key={label}
-              className="text-center"
-              variants={{
-                hidden:  { opacity: 0, y: 16 },
-                visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' as const } },
-              }}
-            >
-              <dt
-                className="font-display text-4xl font-bold text-text-primary lg:text-5xl"
-                aria-label={`${to}${suffix} ${label}`}
-              >
-                <AnimatedCounter to={to} decimals={decimals} suffix={suffix} />
-              </dt>
-              <dd className="mt-2 text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
-                {label}
+    <section className="relative z-20 bg-[#F3F5F9]" aria-label="Bagdrop in numbers">
+      <div className="section-container">
+        <dl ref={ref} className="relative -top-14 grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-[#172638] px-5 py-8 shadow-[0_24px_60px_rgba(13,27,42,0.35)] sm:px-10 lg:flex lg:justify-between lg:py-9">
+          {METRICS.map(m => (
+            <div key={m.label} className="flex flex-col-reverse justify-end gap-3">
+              <dt className="text-sm font-medium text-white/80">{m.label}</dt>
+              <dd className="font-display font-bold tabular-nums text-white [font-size:clamp(1.45rem,3.3vw,2.75rem)]">
+                <span className="sr-only">{m.value}</span>
+                <span className="flex gap-[3px]" aria-hidden="true">{[...m.value].map((c, i) => <Flap key={i} char={c} delay={order++ * 70} go={seen && !still} />)}</span>
               </dd>
-            </motion.div>
+            </div>
           ))}
-        </motion.dl>
+        </dl>
       </div>
     </section>
   )
