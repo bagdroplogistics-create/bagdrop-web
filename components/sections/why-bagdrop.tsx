@@ -36,7 +36,7 @@ export function WhyBagdrop() {
             <li key={r.title} className="drop-shadow-[0_14px_26px_rgba(0,0,0,0.4)] sm:sticky sm:top-[calc(6rem+var(--i)*1.4rem)]" style={{ '--i': i } as React.CSSProperties}>
               <article className="pass grid overflow-hidden rounded-2xl bg-white sm:grid-cols-[220px_minmax(0,1fr)]">
                 <div className="flex flex-col justify-center bg-brand p-6 text-[#172638] sm:p-7">
-                  <p className="font-display text-[44px] sm:text-5xl font-extrabold leading-none tracking-[-0.04em]">{r.stat}</p>
+                  <p className="whitespace-nowrap font-display text-[44px] sm:text-[42px] font-extrabold leading-none tracking-[-0.04em]">{r.stat}</p>
                   <p className="mt-2 text-[15px] lg:text-base font-medium leading-snug">{r.statLabel}</p>
                 </div>
                 <div className="flex flex-col justify-center border-t-2 border-dashed border-[#B9C4D0] p-6 sm:min-h-[250px] sm:border-l-2 sm:border-t-0 sm:p-9">
