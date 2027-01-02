@@ -51,6 +51,7 @@ import { supabaseAdmin }             from '@/lib/supabase'
 import { SAC_TRANSPORT }             from '@/lib/zoho-books'
 import { sendQuoteEmail }            from '@/lib/email'
 import { findRouteMatch }            from '@/lib/city-normalize'
+import { rateLines }                 from '@/lib/route-rate'
 import { getSetting }                from '@/lib/booking-session'
 import { nextTrackingId, nextQuoteNumber } from '@/lib/number-series'
 import { recomputeBookingPaymentStatus }   from '@/lib/payment-status'
@@ -393,11 +394,12 @@ export async function POST(req: NextRequest) {
       .filter(a => a.length === 2 && a[0] && a[1]).map(a => ({ from_city: a[0], to_city: a[1] }))
     if (perBagList.length && findRouteMatch(perBagList, fromCity, toCity) && Number(route.base_price) > 0) {
       lineItems = buildCustomItems(fromCity, toCity, bags, Number(route.base_price))
-    } else if (bags === 1 && Number((route as { one_bag_price?: number | null }).one_bag_price) > 0) {
-      // Rate-card routes with a separate 1-bag price (Gujarat↔Delhi, Mumbai→Goa).
-      lineItems = buildCustomItems(fromCity, toCity, 1, Number((route as { one_bag_price?: number | null }).one_bag_price))
     } else {
-      lineItems = buildRouteItems(fromCity, toCity, bags, route.base_price, route.per_bag_rate)
+      // Rate chart (lib/route-rate.ts): 1-bag price, 2-bag total, extra bags, or the bulk rate for every bag.
+      const first = rateLines(route, bags)[0]
+      lineItems = first.kind === 'one' || first.kind === 'bulk'
+        ? buildCustomItems(fromCity, toCity, bags, first.rate)
+        : buildRouteItems(fromCity, toCity, bags, Number(route.base_price), Number(route.per_bag_rate))
     }
   }
 

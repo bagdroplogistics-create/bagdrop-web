@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { TimeAmPm } from '@/components/admin/TimeAmPm'
+import { isBulk } from '@/lib/route-rate'
 import Link from 'next/link'
 import {
   ArrowLeft, FileText, ExternalLink, CheckCircle, AlertTriangle,
@@ -90,7 +91,7 @@ interface Lead {
 
 interface RoutePrice {
   found: boolean; subtotal?: number; cgst?: number; sgst?: number
-  total?: number; base_price?: number; per_bag_rate?: number; one_bag_price?: number | null
+  total?: number; base_price?: number; per_bag_rate?: number; one_bag_price?: number | null; bulk_rate?: number | null; bulk_min_bags?: number | null
 }
 
 // Matches app/api/admin/customers/search/route.ts's response shape.
@@ -508,7 +509,11 @@ function QuotePageInner() {
   }, [addReturnOnly, lead?.id])
 
   function populateReturnItemsFromRoute(p: RoutePrice, from: string, to: string, bags: number) {
-    const oneBagItems: LineItemRow[] | null = bags === 1 && (p.one_bag_price ?? 0) > 0 ? [{
+    const bulk = isBulk(p, bags) // rate chart: every bag at the bulk rate
+    const oneBagItems: LineItemRow[] | null = bulk ? [{
+      id: uid(), name: `Transportation of Bags (${bags} Bags, Bulk Rate) — ${from} → ${to}`, description: '',
+      qty: bags, rate: p.bulk_rate!, taxId: TAX_GST5,
+    }] : bags === 1 && (p.one_bag_price ?? 0) > 0 ? [{
       id: uid(), name: `Transportation of Bags (1 Bag) — ${from} → ${to}`, description: '',
       qty: 1, rate: p.one_bag_price!, taxId: TAX_GST5, amount: p.one_bag_price!,
     }] : null
@@ -529,7 +534,7 @@ function QuotePageInner() {
       // see the LineItemRow.amount doc comment for why this exists.
       qty: Math.min(bags, 2), rate: p.base_price!, taxId: TAX_GST5, amount: p.base_price!,
     }]
-    if (bags > 2) items.push({
+    if (bags > 2 && !bulk) items.push({
       id: uid(), name: `Additional Bag(s) — ${from} → ${to}`,
       description: '',
       // Per-extra-bag row — no amount override; multiplies normally.
@@ -929,7 +934,11 @@ function QuotePageInner() {
   }, [fromCity, toCity, bagsCount, adminKey]) // eslint-disable-line
 
   function populateItemsFromRoute(p: RoutePrice, from: string, to: string, bags: number) {
-    const oneBagItems: LineItemRow[] | null = bags === 1 && (p.one_bag_price ?? 0) > 0 ? [{
+    const bulk = isBulk(p, bags) // rate chart: every bag at the bulk rate
+    const oneBagItems: LineItemRow[] | null = bulk ? [{
+      id: uid(), name: `Transportation of Bags (${bags} Bags, Bulk Rate) — ${from} → ${to}`, description: '',
+      qty: bags, rate: p.bulk_rate!, taxId: TAX_GST5,
+    }] : bags === 1 && (p.one_bag_price ?? 0) > 0 ? [{
       id: uid(), name: `Transportation of Bags (1 Bag) — ${from} → ${to}`, description: '',
       qty: 1, rate: p.one_bag_price!, taxId: TAX_GST5, amount: p.one_bag_price!,
     }] : null
@@ -950,7 +959,7 @@ function QuotePageInner() {
       // see the LineItemRow.amount doc comment above for why this exists.
       qty: Math.min(bags, 2), rate: p.base_price!, taxId: TAX_GST5, amount: p.base_price!,
     }]
-    if (bags > 2) items.push({
+    if (bags > 2 && !bulk) items.push({
       id: uid(), name: `Additional Bag(s) — ${from} → ${to}`,
       description: '',
       // Per-extra-bag row — no amount override; each additional bag really

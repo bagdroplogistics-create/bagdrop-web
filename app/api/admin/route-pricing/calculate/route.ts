@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { requireAdminAuth } from '@/lib/admin-auth'
 import { findRouteMatch } from '@/lib/city-normalize'
+import { rateSubtotal } from '@/lib/route-rate'
 
 // GET /api/admin/route-pricing/calculate?from=X&to=Y&bags=N
 export async function GET(req: NextRequest) {
@@ -40,14 +41,8 @@ export async function GET(req: NextRequest) {
   const basePrice  = Number(data.base_price)
   const perBagRate = Number(data.per_bag_rate)
 
-  // Pricing formula: base for ≤2 bags; base + (bags-2)×per_bag_rate for >2
-  // Routes with a separate 1-bag price (rate card): 1 bag uses it; 2 bags = base_price; extra bags = per_bag_rate.
-  const oneBag = Number((data as { one_bag_price?: number | null }).one_bag_price)
-  const subtotal = bagCount === 1 && oneBag > 0
-    ? oneBag
-    : bagCount <= 2
-      ? basePrice
-      : basePrice + (bagCount - 2) * perBagRate
+  const oneBag   = Number(data.one_bag_price)
+  const subtotal = rateSubtotal(data, bagCount) // the rate chart formula, shared with quote generation
 
   const cgst  = parseFloat((subtotal * 0.025).toFixed(2))
   const sgst  = parseFloat((subtotal * 0.025).toFixed(2))
@@ -62,6 +57,8 @@ export async function GET(req: NextRequest) {
     base_price:   basePrice,
     one_bag_price: oneBag > 0 ? oneBag : null,
     per_bag_rate: perBagRate,
+    bulk_rate:     Number(data.bulk_rate) > 0 ? Number(data.bulk_rate) : null,
+    bulk_min_bags: Number(data.bulk_min_bags) > 0 ? Number(data.bulk_min_bags) : null,
     subtotal,
     cgst,
     sgst,

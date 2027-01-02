@@ -56,8 +56,8 @@ export function normalizeCity(raw: string | null | undefined): string {
   // "mumbai", so the "Reset from route pricing" button/auto-populate
   // silently never appeared for any lead using that exact preset, even
   // though the route itself was correctly configured.
-  s = s.replace(/\bterminal\s*[12]\b/g, ' ')
-  s = s.replace(/\bt[12]\b/g, ' ')
+  s = s.replace(/\bterminal\s*[123]\b/g, ' ')
+  s = s.replace(/\bt[123]\b/g, ' ')
   // Fix (2026-10-03) — found while diagnosing why Automatic Estimate Quote
   // (lib/estimate-quote.ts) never fired for ICONIQA Hotel inquiries even
   // though Mumbai↔Vadodara pricing is configured. ICONIQA's fixed pickup/
@@ -105,14 +105,15 @@ export function citiesEqual(a: string | null | undefined, b: string | null | und
 // silently misses any row saved with the non-canonical spelling — comparing
 // normalizeCity(row.field) against normalizeCity(query) catches all of them,
 // including rows that predate this fix, with no data migration required.
-export function findRouteMatch<T extends { from_city: string; to_city: string }>(
+// A row marked one_way (rate chart: Mumbai → Goa) never prices the opposite direction; that is "rates on request".
+export function findRouteMatch<T extends { from_city: string; to_city: string; one_way?: boolean | null }>(
   routes: T[],
   from: string,
   to: string,
 ): T | null {
   return routes.find(r =>
     (routeKeyEqual(r.from_city, from) && routeKeyEqual(r.to_city, to)) ||
-    (routeKeyEqual(r.from_city, to)   && routeKeyEqual(r.to_city, from))
+    (!r.one_way && routeKeyEqual(r.from_city, to)   && routeKeyEqual(r.to_city, from))
   ) ?? null
 }
 

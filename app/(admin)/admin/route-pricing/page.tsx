@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { rateSubtotal } from '@/lib/route-rate'
 import {
   Plus, Pencil, Trash2, Check, X, ToggleLeft, ToggleRight, MapPin, Search, AlertCircle,
 } from 'lucide-react'
@@ -12,6 +13,10 @@ interface Route {
   to_city:      string
   base_price:   number
   per_bag_rate: number
+  one_bag_price?: number | null
+  bulk_rate?:     number | null
+  bulk_min_bags?: number | null
+  one_way?:       boolean | null
   is_active:    boolean
   created_at:   string
 }
@@ -189,16 +194,16 @@ function AddRow({
 }
 
 // ── Price preview component ───────────────────────────────────────
-function PricePreview({ base, perBag }: { base: number; perBag: number }) {
-  const rows = [1, 2, 3, 4, 5].map(bags => {
-    const sub   = bags <= 2 ? base : base + (bags - 2) * perBag
+function PricePreview({ route }: { route: Route }) {
+  const rows = [1, 2, 3, 4, 5, 6, 7].map(bags => {
+    const sub   = rateSubtotal(route, bags)
     const total = parseFloat((sub * 1.05).toFixed(2))
     return { bags, sub, total }
   })
   return (
     <div className="mt-4 rounded-xl border border-orange-100 bg-orange-50/50 p-4">
       <p className="mb-2 text-xs font-bold uppercase tracking-wider text-orange-500">Price Preview (incl. 5% GST)</p>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-4 gap-2 lg:grid-cols-7">
         {rows.map(r => (
           <div key={r.bags} className="rounded-lg bg-white border border-orange-100 px-3 py-2 text-center">
             <p className="text-[10px] font-semibold text-gray-400">{r.bags} bag{r.bags > 1 ? 's' : ''}</p>
@@ -420,6 +425,7 @@ export default function RoutePricingPage() {
         <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
           <span className="font-semibold">Pricing formula:</span> Base price for 1–2 bags.
           For 3+ bags: <span className="font-mono">base + (bags − 2) × per-bag rate</span> + 5% GST.
+          Where a 1-bag price or bulk rate is set, that is used instead.
         </div>
 
         {/* ── Missing Routes (from real inquiries) ──────────────────────
@@ -514,9 +520,9 @@ export default function RoutePricingPage() {
                       : (
                         <tr key={r.id} className={`transition-colors hover:bg-gray-50/60 ${!r.is_active ? 'opacity-50' : ''}`}>
                           <td className="px-4 py-3.5 font-semibold text-gray-900 capitalize">{r.from_city}</td>
-                          <td className="px-4 py-3.5 font-semibold text-gray-900 capitalize">{r.to_city}</td>
-                          <td className="px-4 py-3.5 font-bold text-orange-600">{fmt(r.base_price)}</td>
-                          <td className="px-4 py-3.5 text-gray-600">{fmt(r.per_bag_rate)}</td>
+                          <td className="px-4 py-3.5 font-semibold text-gray-900 capitalize">{r.to_city}{r.one_way && <span className="ml-1.5 text-xs font-medium normal-case text-gray-500">one way</span>}</td>
+                          <td className="px-4 py-3.5 font-bold text-orange-600">{fmt(r.base_price)}{Number(r.one_bag_price) > 0 && <span className="block text-xs font-medium text-gray-500">1 bag: {fmt(Number(r.one_bag_price))}</span>}</td>
+                          <td className="px-4 py-3.5 text-gray-600">{fmt(r.per_bag_rate)}{Number(r.bulk_rate) > 0 && <span className="block text-xs text-gray-500">{r.bulk_min_bags}+ bags: {fmt(Number(r.bulk_rate))} each</span>}</td>
                           <td className="px-4 py-3.5">
                             <button
                               onClick={() => toggleActive(r)}
@@ -585,7 +591,7 @@ export default function RoutePricingPage() {
             <p className="text-xs text-gray-400 mb-3">
               Base {fmt(preview.base_price)} for 1–2 bags · {fmt(preview.per_bag_rate)} per extra bag · 5% GST included
             </p>
-            <PricePreview base={preview.base_price} perBag={preview.per_bag_rate} />
+            <PricePreview route={preview} />
           </div>
         )}
 

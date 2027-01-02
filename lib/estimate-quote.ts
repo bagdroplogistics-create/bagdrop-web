@@ -40,6 +40,7 @@
 
 import { supabaseAdmin } from './supabase'
 import { findRouteMatch } from './city-normalize'
+import { rateLines } from './route-rate'
 import { nextEstimateNumber } from './number-series'
 import { UNKNOWN_ROUTE_DEFAULT_BASE } from './estimate-constants'
 
@@ -129,7 +130,7 @@ export async function calculateRouteEstimate(
 
   const { data: routes, error } = await supabaseAdmin
     .from('route_pricing')
-    .select('from_city, to_city, base_price, per_bag_rate')
+    .select('*')
     .eq('is_active', true)
 
   if (error) {
@@ -144,7 +145,10 @@ export async function calculateRouteEstimate(
   const route = findRouteMatch(routes ?? [], fromCity, toCity)
 
   if (route) {
-    const lineItems = buildKnownRouteLineItems(fromCity, toCity, bags, Number(route.base_price), Number(route.per_bag_rate))
+    const first = rateLines(route, bags)[0]
+    const lineItems = first.kind === 'one' || first.kind === 'bulk'
+      ? [{ name: `Transportation of Bags (${bags} Bag${bags > 1 ? 's' : ''}) — ${fromCity} → ${toCity}`, description: 'Airport-to-Doorstep / Doorstep-to-Airport baggage delivery (estimate)', quantity: bags, rate: first.rate, amount: first.amount }]
+      : buildKnownRouteLineItems(fromCity, toCity, bags, Number(route.base_price), Number(route.per_bag_rate))
     const subtotal   = round2(lineItems.reduce((s, i) => s + i.amount, 0))
     const tax        = round2(subtotal * GST_PCT / 100)
     const total       = round2(subtotal + tax)
