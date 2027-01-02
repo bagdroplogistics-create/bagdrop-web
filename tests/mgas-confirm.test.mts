@@ -65,6 +65,8 @@ t('customer variables follow template v6 order, client details as saved', () => 
   const v = M.customerVariables(bk, ['MG452','MG453','MG454'])
   assert.deepEqual(v, ['Mr. Sachin Patel','BDA-2026-0668','Etihad Airways 206','6 Jan 2027','10:45 AM','3','MG452, MG453, MG454', bk.to_city])
   assert.equal(M.variablesForTemplate('bagdrop_mgas_code_customer_v5', v).length, 7); assert.equal(M.variablesForTemplate('bagdrop_mgas_code_customer_v6', v).length, 8)
+  assert.deepEqual(M.variablesForTemplate('bagdrop_mgas_template_v8', v), ['Mr. Sachin Patel', 'BDA-2026-0668', 'Etihad Airways 206', '6 Jan 2027, 10:45 AM', '3', 'MG452, MG453, MG454'])
+  assert.equal(M.variablesForTemplate('bagdrop_mgas_template_v8', M.customerVariables({ ...bk, flight_datetime: null }, ['MG1']))[3], '6 Jan 2027')
   assert.ok(M.draftMessageText(v).includes(`2. Share your codes MG452, MG453, MG454 with the cloakroom staff at handover.`) && M.draftMessageText(v).includes(`deliver them to ${bk.to_city}.`))
   const m = M.customerVariables({ ...bk, flight_number: '', flight_datetime: null }, ['MG452'])
   assert.equal(m[2], 'Not provided'); assert.equal(m[4], 'Not provided')

@@ -135,7 +135,10 @@ export function customerVariables(b: CodeBooking, codes: string[]): string[] {
 
 /** v5 (approved first) has no destination; WhatsApp rejects a message with the wrong number of variables. */
 export function variablesForTemplate(template: string, v: string[]): string[] {
-  return /_v5$/.test(template.trim()) ? v.slice(0, 7) : v
+  const t = template.trim()
+  // bagdrop_mgas_template_v8 (approved 2 Jan 2027): name, booking, flight, arrival date + time in one, bags, codes.
+  if (t === 'bagdrop_mgas_template_v8') return [v[0], v[1], v[2], v[4] === NA ? v[3] : `${v[3]}, ${v[4]}`, v[5], v[6]]
+  return /_v5$/.test(t) ? v.slice(0, 7) : v
 }
 
 export interface SheetRow {
