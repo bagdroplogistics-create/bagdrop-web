@@ -44,8 +44,8 @@ export function HowItWorks() {
       <Cloud className="cloud-drift top-72 w-44 opacity-70" style={{ animationDuration: '95s', animationDelay: '-50s' }} />
       <div className="section-container relative">
         <div className="max-w-2xl">
-          <h2 id="how-it-works-heading" className="font-display text-4xl font-bold leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">Four steps to travel free</h2>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-[#40526A]">From booking to delivery — the whole process is designed to be invisible.</p>
+          <h2 id="how-it-works-heading" className="font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">Four steps to travel free</h2>
+          <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg text-[#40526A]">From booking to delivery — the whole process is designed to be invisible.</p>
         </div>
 
         <div ref={ref}>
@@ -84,7 +84,7 @@ export function HowItWorks() {
             <ol className="space-y-10 pl-16" role="list">
               {STEPS.map(s => (
                 <li key={s.label}>
-                  <h3 className="flex items-center gap-2.5 font-display text-2xl font-bold text-[#172638]"><s.Icon className="h-6 w-6 text-[#C74C00]" strokeWidth={1.75} />{s.label}</h3>
+                  <h3 className="flex items-center gap-2.5 font-display text-xl font-bold text-[#172638]"><s.Icon className="h-6 w-6 text-[#C74C00]" strokeWidth={1.75} />{s.label}</h3>
                   <p className="mt-1.5 text-base leading-relaxed text-[#33455C]">{s.description}</p>
                 </li>
               ))}

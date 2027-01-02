@@ -96,9 +96,9 @@ export function HeroSection() {
         </motion.div>
       ))}
 
-      <div className="section-container relative z-10 flex min-h-[740px] flex-col justify-center pb-44 pt-24 sm:min-h-[640px] xl:flex-row xl:items-center xl:justify-between xl:pb-28">
+      <div className="section-container relative z-10 flex min-h-[680px] flex-col justify-center pb-44 pt-24 sm:min-h-[640px] xl:flex-row xl:items-center xl:justify-between xl:pb-28">
         <div className="max-w-[640px]" key={slide.id}>
-          <h1 className="font-display font-extrabold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2.5rem,5vw,4.25rem)]">
+          <h1 className="font-display font-extrabold leading-[1.06] tracking-[-0.03em] text-white [font-size:clamp(2rem,9vw,2.25rem)] sm:[font-size:clamp(2.5rem,5vw,4.25rem)]">
             {[slide.headline1, slide.headline2].map((line, i) => (
               <span key={line} className="block overflow-hidden pb-[0.12em]">
                 <motion.span className="block" initial={first ? false : { y: '110%' }} animate={{ y: '0%' }} transition={{ duration: 0.75, delay: 0.3 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>{line}</motion.span>
@@ -106,12 +106,12 @@ export function HeroSection() {
             ))}
           </h1>
           <motion.div initial={first ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.65 }}>
-            <p className="mt-4 max-w-lg text-lg leading-relaxed text-white/90">{slide.body}</p>
+            <p className="mt-3 max-w-lg text-base leading-relaxed sm:mt-4 sm:text-lg text-white/90">{slide.body}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
-              <Button variant="primary" size="xl" className="group" asChild>
+              <Button variant="primary" size="xl" className="max-sm:h-12 max-sm:px-6 max-sm:text-base group" asChild>
                 <Link href={slide.cta1.href}>{slide.cta1.label}<ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" /></Link>
               </Button>
-              <Button size="xl" className="border border-white/60 bg-white/10 text-white hover:border-white hover:bg-white/20" asChild>
+              <Button size="xl" className="max-sm:h-12 max-sm:px-6 max-sm:text-base border border-white/60 bg-white/10 text-white hover:border-white hover:bg-white/20" asChild>
                 <Link href={slide.cta2.href}>{slide.cta2.label}</Link>
               </Button>
             </div>
@@ -145,7 +145,7 @@ export function HeroSection() {
         {/* Same switch on phones and tablets; tapping the current one pauses the slides */}
         <div className="absolute inset-x-4 bottom-[88px] grid grid-cols-3 gap-2 sm:inset-x-6 xl:hidden" role="group" aria-label="Choose a slide">
           {SLIDES.map((s, i) => (
-            <button key={s.id} type="button" onClick={() => (i === now ? setStopped(v => !v) : (setStopped(false), show(i)))} aria-pressed={i === now} className={cn('flex min-h-[52px] flex-col justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold leading-tight transition-colors', i === now ? 'bg-brand text-[#172638]' : 'bg-white/15 text-white')}>
+            <button key={s.id} type="button" onClick={() => (i === now ? setStopped(v => !v) : (setStopped(false), show(i)))} aria-pressed={i === now} className={cn('flex min-h-[52px] flex-col justify-between rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold leading-tight transition-colors', i === now ? 'bg-brand text-[#172638]' : 'bg-white/15 text-white')}>
               {s.badge}{i === now ? <Timer key={`m${now}`} run={run} className="mt-1.5 bg-[#172638]/25" /> : <span className="mt-1.5 block h-1" />}
             </button>
           ))}

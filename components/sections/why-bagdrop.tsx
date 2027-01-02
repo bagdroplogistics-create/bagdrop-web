@@ -27,8 +27,8 @@ export function WhyBagdrop() {
 
       <div className="section-container relative py-20 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)] lg:gap-16 lg:py-28">
         <div className="lg:sticky lg:top-32 lg:self-start">
-          <h2 id="why-bagdrop-heading" className="font-display text-4xl font-bold leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-white lg:text-5xl">The smarter way to travel</h2>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-white/85">Not a courier. Not a taxi. A purpose-built travel infrastructure that makes heavy bags someone else&apos;s problem.</p>
+          <h2 id="why-bagdrop-heading" className="font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-white lg:text-5xl">The smarter way to travel</h2>
+          <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg text-white/85">Not a courier. Not a taxi. A purpose-built travel infrastructure that makes heavy bags someone else&apos;s problem.</p>
         </div>
 
         <ul className="mt-12 space-y-8 lg:mt-0 lg:space-y-[18vh]" role="list">
@@ -36,11 +36,11 @@ export function WhyBagdrop() {
             <li key={r.title} className="sticky top-[calc(5.5rem+var(--i)*0.6rem)] drop-shadow-[0_14px_26px_rgba(0,0,0,0.4)] sm:top-[calc(6rem+var(--i)*1.4rem)]" style={{ '--i': i } as React.CSSProperties}>
               <article className="pass grid overflow-hidden rounded-2xl bg-white sm:grid-cols-[220px_minmax(0,1fr)]">
                 <div className="flex flex-col justify-center bg-brand p-6 text-[#172638] sm:p-7">
-                  <p className="font-display text-6xl font-extrabold leading-none tracking-[-0.04em]">{r.stat}</p>
+                  <p className="font-display text-[44px] sm:text-6xl font-extrabold leading-none tracking-[-0.04em]">{r.stat}</p>
                   <p className="mt-2 text-[15px] font-medium leading-snug">{r.statLabel}</p>
                 </div>
                 <div className="flex flex-col justify-center border-t-2 border-dashed border-[#B9C4D0] p-6 sm:min-h-[250px] sm:border-l-2 sm:border-t-0 sm:p-9">
-                  <h3 className="flex items-center gap-3 font-display text-2xl font-bold text-[#172638]"><r.Icon className="h-7 w-7 shrink-0 text-[#C74C00]" strokeWidth={1.75} />{r.title}</h3>
+                  <h3 className="flex items-center gap-3 font-display text-xl font-bold sm:text-2xl text-[#172638]"><r.Icon className="h-7 w-7 shrink-0 text-[#C74C00]" strokeWidth={1.75} />{r.title}</h3>
                   <p className="mt-3 text-base leading-relaxed text-[#33455C]">{r.description}</p>
                 </div>
               </article>

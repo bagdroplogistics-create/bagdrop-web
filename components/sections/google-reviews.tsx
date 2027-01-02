@@ -111,11 +111,11 @@ export function GoogleReviews() {
       <div className="section-container grid gap-12 py-20 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.5fr)] lg:gap-16 lg:py-28">
         <div className="lg:self-center">
           <p className="flex items-center gap-4">
-            <span className="font-display text-7xl font-extrabold leading-none tracking-[-0.04em] text-[#172638]">5.0</span>
+            <span className="font-display text-[56px] sm:text-7xl font-extrabold leading-none tracking-[-0.04em] text-[#172638]">5.0</span>
             <span><Stars className="h-6 w-6 fill-[#FBBC04]" /><span className="mt-1.5 flex items-center gap-2 text-sm font-medium text-[#40526A]"><GoogleLogo />Google Reviews (13 reviews)</span></span>
           </p>
-          <h2 id="google-reviews-heading" className="mt-8 font-display text-4xl font-bold leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">What our customers say</h2>
-          <p className="mt-4 text-lg leading-relaxed text-[#40526A]">Every review is from a verified customer on Google.</p>
+          <h2 id="google-reviews-heading" className="mt-8 font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">What our customers say</h2>
+          <p className="mt-4 text-base leading-relaxed sm:text-lg text-[#40526A]">Every review is from a verified customer on Google.</p>
           <a href="https://www.google.com/search?q=Bagdrop+Logistics+Solutions" target="_blank" rel="noopener noreferrer"
             className="mt-7 inline-flex h-12 items-center gap-2.5 rounded-lg border border-[#8A9BAF] px-5 text-[15px] font-semibold text-[#172638] transition-colors hover:border-[#172638] hover:bg-[#F3F5F9]">See all reviews on Google<ExternalLink className="h-4 w-4" /></a>
         </div>
