@@ -15,12 +15,12 @@ import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
 import { flightFixups, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { adjustPickup } from '@/lib/pickup-adjust'
-import { pickupIsAhead } from '@/lib/pickup-window'
+import { istToday, pickupTimeOk } from '@/lib/pickup-window'
 import { SERVICE_TYPES, SITE } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
 import { VerifyModal } from './v2/verify-modal'
-import { cityLabel, minDate } from './v2/shared'
+import { cityLabel } from './v2/shared'
 import { ServiceStep, RouteStep } from './v2/service-route'
 import { ScheduleStep, AddressStep } from './v2/schedule-address'
 import { BagsStep } from './v2/bags-step'
@@ -30,7 +30,7 @@ import { ReviewStep, SidePass } from './v2/boarding-pass'
 const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => boolean }[] = [
   { label: 'Service', icon: BriefcaseBusiness, ok: s => !!s.serviceId },
   { label: 'Route', icon: RouteIcon, ok: isStep1Valid },
-  { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId && pickupIsAhead(s.date, s.timeSlotId)) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
+  { label: 'Schedule', icon: CalendarDays, ok: s => pickupTimeOk(s) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
   { label: 'Bags', icon: Luggage, ok: isStep2Valid },
   { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) },
   { label: 'Details', icon: UserRound, ok: isStep4Valid },
@@ -73,7 +73,7 @@ function readDraft(): { booking: BookingState; step: number } | null {
     const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null')
     if (!d?.booking?.serviceId) return null
     const booking: BookingState = { ...INITIAL_BOOKING_STATE, ...d.booking }
-    if (booking.date && booking.date < minDate()) { booking.date = ''; booking.deliveryDate = '' }
+    if (booking.date && booking.date < istToday()) { booking.date = ''; booking.deliveryDate = '' }
     const broken = STEPS.findIndex(s => !s.ok(booking))
     return { booking, step: Math.min(Number(d.step) || 1, broken === -1 ? LAST : broken + 1) }
   } catch { return null }
@@ -163,7 +163,10 @@ export function LegacyBookingEngineV2() {
   // Same as the live form: Submit opens the OTP modal; the booking is sent only after OTP verifies.
   // The modal stays open while sending (progress animation) and closes only if sending fails.
   function handleBookingSubmit() {
-    if (!STEPS.every(s => s.ok(booking)) || submitLock.current) return
+    if (submitLock.current) return
+    // Something stopped being valid meanwhile (e.g. the chosen pickup time has passed): take the customer there.
+    const broken = STEPS.findIndex(s => !s.ok(booking))
+    if (broken !== -1) return dispatch({ type: 'GO', step: broken + 1, editing: true })
     setSubmitError(null)
     setShowOtpModal(true)
   }

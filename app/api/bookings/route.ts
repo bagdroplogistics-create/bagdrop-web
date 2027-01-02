@@ -3,7 +3,8 @@ import { supabaseAdmin } from '@/lib/supabase'
 import { sendCustomerConfirmation, sendInquiryNotification, type BookingEmailData } from '@/lib/email'
 import { sendNewInquiryWhatsApp } from '@/lib/new-inquiry-notification'
 import { sendLeadAcknowledgment } from '@/lib/lead-acknowledgment'
-import { SERVICE_TYPES, COVERAGE_CITIES, TIME_SLOTS, TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from '@/lib/constants'
+import { isAirportDrop, pickupWindowText, windowLabel } from '@/lib/pickup-window'
+import { ADDON_SERVICES, SERVICE_TYPES, COVERAGE_CITIES, TIME_SLOTS, TITLE_OPTIONS, DEFAULT_TITLE, type TitleId } from '@/lib/constants'
 import { isValidPhoneForCountry, toE164 } from '@/lib/phone-format'
 import { DEFAULT_COUNTRY_ISO2 } from '@/lib/phone-countries'
 import { nextTrackingId } from '@/lib/number-series'
@@ -138,6 +139,15 @@ export async function POST(req: Request) {
     const timeSlotLabel = timeSlotObj
       ? (timeSlotObj.label + (timeSlotObj.range ? ' (' + timeSlotObj.range + ')' : ''))
       : (booking.timeSlotId ?? '')
+    // 3-hour windows (homes, hotels) and add-ons have no column of their own, so the team reads them in the notes.
+    const pickupWindow = pickupWindowText(booking)
+    const dropWindow   = isAirportDrop(booking) ? null : windowLabel(booking.deliveryWindow)
+    const addOnNames   = ADDON_SERVICES.filter(a => Array.isArray(booking.addonIds) && booking.addonIds.includes(a.id)).map(a => a.label)
+    const requestNotes = [
+      pickupWindow && `Pickup window: ${pickupWindow}`,
+      dropWindow && `Delivery window: ${dropWindow}`,
+      addOnNames.length && `Add-on requested: ${addOnNames.join(', ')}`,
+    ].filter(Boolean) as string[]
 
     let customerTitle: TitleId = TITLE_OPTIONS.includes(booking?.title) ? booking.title : DEFAULT_TITLE
     let customerName    = booking.name.trim()
@@ -254,6 +264,7 @@ export async function POST(req: Request) {
         notes: (() => {
           const parts: string[] = []
           if (booking.notes?.trim()) parts.push(booking.notes.trim())
+          parts.push(...requestNotes)
           if (nameNote) parts.push(nameNote)
           if (booking.weddingEventType) {
             parts.push(`[Wedding] Event: ${booking.weddingEventType}`)
@@ -377,7 +388,7 @@ export async function POST(req: Request) {
             drop_address:     booking.dropAddress ?? null,
             bags_count:       pricing?.totalBags ?? booking.bags ?? 1,
             flight_number:    booking.flightNumber ?? null,
-            notes:            `Auto-created from ${bookingSource === 'mobile-app' ? 'mobile app' : 'website'} booking ${trackingId}`,
+            notes:            `Auto-created from ${bookingSource === 'mobile-app' ? 'mobile app' : 'website'} booking ${trackingId}${requestNotes.length ? ' | ' + requestNotes.join(' | ') : ''}`,
             booking_id:       savedBooking.id,
           }).select('id').single()
 
@@ -443,7 +454,7 @@ export async function POST(req: Request) {
       fromCity:    fromCityLabel,
       toCity:      toCityLabel,
       date:        booking.date     ?? '',
-      timeSlot:    timeSlotLabel,
+      timeSlot:    pickupWindow ?? timeSlotLabel,
       totalBags:   pricing?.totalBags ?? booking.bags ?? 1,
       orderId:     savedBooking?.id   ?? trackingId,
     }
@@ -471,6 +482,7 @@ export async function POST(req: Request) {
       notes: (() => {
         const parts: string[] = []
         if (booking.notes?.trim()) parts.push(booking.notes.trim())
+        parts.push(...requestNotes)
         if (booking.weddingEventType) parts.push('[Wedding] ' + booking.weddingEventType)
         return parts.join(' | ') || null
       })(),

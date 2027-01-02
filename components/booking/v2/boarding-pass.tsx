@@ -4,6 +4,7 @@
 //  side   — tear-off stub beside the form that fills in as they go
 //  review — full pass on the last screen, with an Edit button per part
 
+import { isAirportDrop, pickupWindowText, windowLabel } from '@/lib/pickup-window'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -25,8 +26,9 @@ export function SidePass({ state }: { state: BookingState }) {
       </div>
       <dl className="mt-5 grid grid-cols-[1.4fr_1fr] gap-x-3 gap-y-4 border-t border-white/15 pt-5">
         <Slot k="Pickup date" v={longDate(state.date)} />
-        <Slot k="Time" v={timeLabel(state.timeSlotId)} />
+        <Slot k="Time" v={pickupWindowText(state) ?? timeLabel(state.timeSlotId)} />
         {state.deliveryDate && <Slot k="Delivery date" v={longDate(state.deliveryDate)} />}
+{state.deliveryWindow && !isAirportDrop(state) && <Slot k="Delivery window" v={windowLabel(state.deliveryWindow) ?? ''} />}
         {state.flightNumber && <Slot k="Flight" v={state.flightNumber.toUpperCase()} />}
         {isT2ArrivalForm(state) && <Slot k="Flight arrival" v={[longDate(state.flightDateTime.slice(0, 10)), timeText(state.flightDateTime.slice(11, 16))].filter(Boolean).join(' · ')} />}
       </dl>
@@ -65,8 +67,9 @@ export function ReviewStep({ state, onEdit }: { state: BookingState; onEdit: (st
             <div className="flex items-start gap-3">
               <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
                 <Slot k="Pickup date" v={longDate(state.date)} />
-                <Slot k="Time" v={timeLabel(state.timeSlotId)} />
+                <Slot k="Time" v={pickupWindowText(state) ?? timeLabel(state.timeSlotId)} />
                 {state.deliveryDate && <Slot k="Delivery date" v={longDate(state.deliveryDate)} />}
+{state.deliveryWindow && !isAirportDrop(state) && <Slot k="Delivery window" v={windowLabel(state.deliveryWindow) ?? ''} />}
               </dl>
               <Edit onClick={() => onEdit(3)} what="schedule" />
             </div>
