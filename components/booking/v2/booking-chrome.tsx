@@ -1,7 +1,7 @@
 'use client'
 
 // The booking form and its success screen get the see-through header;
-// every other page keeps the standard one.
+// the other booking pages get the solid navy one.
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Navbar } from '@/components/layout/navbar'
@@ -14,5 +14,5 @@ function useV2(): boolean {
 }
 
 export function BookingNavbar() {
-  return <Navbar tone={useV2() ? 'photo' : 'brand'} />
+  return <Navbar tone={useV2() ? 'photo' : 'solid'} />
 }

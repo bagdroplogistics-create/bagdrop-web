@@ -16,10 +16,16 @@ const NAV_LINKS = [
   { label: 'My Booking', href: '/my-booking', hasDropdown: false },
 ]
 
-/** tone 'photo' = see-through over the booking page photo, navy once scrolled. Default is unchanged. */
-export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
-  const photo = tone === 'photo'
+// Pages that open with a photo or a dark banner: the header is see-through on top of it.
+// Every other page starts on a light background, where white links need the solid navy header.
+const DARK_TOP = ['/', '/about', '/faq', '/services', '/blog', '/terms', '/privacy', '/refund-policy',
+  '/airport-delivery', '/door-to-door', '/destination-weddings', '/student-relocation', '/corporate-travel', '/excess-baggage',
+  '/home-baggage-drop', '/baggage-pickup-service', '/airport-baggage-services']
+
+/** One header for the whole website: 'photo' = see-through, navy once scrolled; 'solid' = navy. Picked by page when not given. */
+export function Navbar({ tone }: { tone?: 'solid' | 'photo' } = {}) {
   const pathname = usePathname()
+  const photo = tone ? tone === 'photo' : DARK_TOP.includes(pathname ?? '')
   const { scrollY } = useScroll()
   const [scrolled, setScrolled]         = React.useState(false)
   const [mobileOpen, setMobileOpen]     = React.useState(false)
@@ -39,7 +45,7 @@ export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
       <motion.header
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-          !photo ? 'bg-brand' : scrolled || mobileOpen ? 'bg-[#172638]' : 'border-b border-white/20 bg-[#172638]/25',
+          !photo || scrolled || mobileOpen ? 'bg-[#172638]' : 'border-b border-white/20 bg-[#172638]/25',
           scrolled && 'shadow-lg shadow-black/20'
         )}
         initial={{ y: -80, opacity: 0 }}
@@ -49,7 +55,7 @@ export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
         <div className="section-container">
           <nav className="flex h-[72px] items-center justify-between" aria-label="Main navigation">
 
-            {/* ── Logo (white variant on orange bg) ── */}
+            {/* ── Logo (white variant) ── */}
             <Link
               href="/"
               className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-md"
@@ -68,7 +74,7 @@ export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
                       onMouseLeave={() => setServicesOpen(false)}
                     >
                       <button
-                        className={cn('flex items-center gap-1 rounded-lg px-4 py-2 text-lg font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white', photo && 'text-[15px] text-white')}
+                        className="flex items-center gap-1 rounded-lg px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-white/15"
                         aria-expanded={servicesOpen}
                         aria-haspopup="true"
                       >
@@ -108,9 +114,8 @@ export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
                     <Link
                       href={link.href}
                       className={cn(
-                        'block rounded-lg px-4 py-2 text-lg font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white',
-                        photo && 'text-[15px] text-white',
-                        pathname === link.href && 'text-white font-semibold'
+                        'block rounded-lg px-4 py-2 text-[15px] font-medium text-white transition-colors hover:bg-white/15',
+                        pathname === link.href && 'font-semibold'
                       )}
                     >
                       {link.label}
@@ -122,10 +127,10 @@ export function Navbar({ tone = 'brand' }: { tone?: 'brand' | 'photo' } = {}) {
 
             {/* ── Desktop CTAs ── */}
             <div className="hidden items-center gap-3 md:flex">
-              {/* Book — solid white pill */}
+              {/* Book — solid orange */}
               <Link
                 href="/book"
-                className={cn('inline-flex h-9 items-center rounded-lg bg-white px-4 text-lg font-semibold text-brand transition-all hover:bg-white/90 shadow-sm', photo && 'h-10 bg-brand text-[15px] text-white hover:bg-brand-hover')} onClick={() => { if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') { ;(window as any).gtag('event', 'conversion', { send_to: 'AW-17917128565/RUFPCJCb0IkcEPXext9C' }) } }}
+                className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-[15px] font-semibold text-white shadow-sm transition-all hover:bg-brand-hover" onClick={() => { if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') { ;(window as any).gtag('event', 'conversion', { send_to: 'AW-17917128565/RUFPCJCb0IkcEPXext9C' }) } }}
               >
                 Book Now
               </Link>

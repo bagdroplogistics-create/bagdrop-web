@@ -170,7 +170,7 @@ export function HeroSection() {
 
   return (
     <section
-      className="relative min-h-screen overflow-hidden"
+      className="relative overflow-hidden"
       aria-label="Hero"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -205,8 +205,8 @@ export function HeroSection() {
       </AnimatePresence>
 
       {/* ── Content: text LEFT + bags RIGHT ── */}
-      <div className="relative z-10 flex min-h-screen items-center">
-        <div className="section-container w-full py-28 lg:py-36">
+      <div className="relative z-10 flex min-h-[720px] items-center sm:min-h-[640px]">
+        <div className="section-container w-full pb-24 pt-28">
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
 
             {/* ── Left column: all text, left-aligned ── */}
@@ -231,7 +231,7 @@ export function HeroSection() {
                   {/* Headline */}
                   <h1
                     className="font-display font-extrabold text-white leading-[1.05] text-left"
-                    style={{ fontSize: 'clamp(2.8rem, 5vw, 4.5rem)' }}
+                    style={{ fontSize: 'clamp(2.4rem, 4.2vw, 3.5rem)' }}
                   >
                     {slide.headline1}
                     <br />
@@ -239,12 +239,12 @@ export function HeroSection() {
                   </h1>
 
                   {/* Body */}
-                  <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/80 text-left">
+                  <p className="mt-4 max-w-lg text-lg leading-relaxed text-white/80 text-left">
                     {slide.body}
                   </p>
 
                   {/* CTAs */}
-                  <div className="mt-10 flex flex-wrap items-center justify-start gap-4">
+                  <div className="mt-7 flex flex-wrap items-center justify-start gap-4">
                     <Button
                       variant="primary"
                       size="xl"
@@ -266,7 +266,7 @@ export function HeroSection() {
                   </div>
 
                   {/* Trust strip */}
-                  <div className="mt-10 flex flex-wrap items-center justify-start gap-x-5 gap-y-2">
+                  <div className="mt-7 flex flex-wrap items-center justify-start gap-x-5 gap-y-2">
                     {TRUST.map((item, i) => (
                       <React.Fragment key={item}>
                         <span className="flex items-center gap-1.5 text-sm text-white/70">
@@ -293,7 +293,7 @@ export function HeroSection() {
       </div>
 
       {/* ── Navigation: dots + arrows ── */}
-      <div className="absolute bottom-10 left-0 right-0 z-20 flex items-center justify-center gap-6">
+      <div className="absolute bottom-7 left-0 right-0 z-20 flex items-center justify-center gap-6">
         <button
           onClick={() => goTo(current - 1)}
           className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm transition-all hover:bg-white/25"
@@ -335,7 +335,7 @@ export function HeroSection() {
       </div>
 
       {/* Slide counter */}
-      <div className="absolute bottom-10 right-6 z-20 hidden lg:block">
+      <div className="absolute bottom-9 right-6 z-20 hidden lg:block">
         <span className="text-xs font-semibold text-white/50 tabular-nums">
           {String(current + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
         </span>
