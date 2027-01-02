@@ -72,7 +72,7 @@ function Shell({ title, sub, narrow, children }: { title: React.ReactNode; sub: 
           <div className="mt-2 text-[15px] text-white/90 sm:text-base">{sub}</div>
         </div>
       </section>
-      <div className={cn('section-container relative z-10 -mt-20 pb-16', narrow && 'max-w-[560px]')}>{children}</div>
+      <div className={cn('section-container relative z-10 -mt-20 pb-16', narrow && '!max-w-[600px]')}>{children}</div>
     </div>
   )
 }
