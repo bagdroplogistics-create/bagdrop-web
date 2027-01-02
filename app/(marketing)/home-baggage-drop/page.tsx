@@ -16,8 +16,8 @@ export default function HomeBaggageDropPage() {
       badge="Home Baggage Drop"
       headline="Home baggage drop. Reach the airport with nothing to carry."
       subheadline="We collect your bags from home or hotel and take them to your departure airport before your flight. No queues at drop-off, no heavy lifting."
-      heroImage="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center 50%"
+      heroImage="/images/door-delivery.jpg"
+      heroImagePos="center 20%"
       icon={Home}
       benefits={[
         { title: 'Pickup from your door', desc: 'Our executive collects your luggage from your home, hotel or office at the time you choose.' },

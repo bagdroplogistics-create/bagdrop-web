@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { LegalPage } from '@/components/inner/legal-page'
 
 export const metadata: Metadata = {
   alternates: { canonical: 'https://www.bagdrop.co/terms' },
@@ -59,43 +60,12 @@ const SECTIONS = [
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-cream">
-      <section className="relative overflow-hidden bg-[#111] py-16 lg:py-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-55"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1400&q=80&auto=format&fit=crop')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/35 to-black/10" aria-hidden="true" />
-        <div className="relative z-10 section-container">
-          <span className="inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white mb-4">Legal</span>
-          <h1 className="font-display text-display-lg font-bold text-white">Terms &amp; Conditions</h1>
-          <p className="mt-3 text-white/70">Last updated: June 2025</p>
-        </div>
-      </section>
-
-      <div className="section-container py-16 lg:py-20">
-        <div className="mx-auto max-w-3xl">
-          <div className="mb-10 rounded-2xl border border-brand/20 bg-brand/5 p-6">
-            <p className="text-base text-text-primary leading-relaxed">
-              Please read these Terms &amp; Conditions carefully before using Bagdrop services. These terms form a legal agreement between you and Bagdrop Logistics Solutions Pvt. Ltd. (CIN pending). By placing a booking, you confirm you have read, understood, and agreed to these terms.
-            </p>
-          </div>
-
-          <div className="space-y-5">
-            {SECTIONS.map((section) => (
-              <div key={section.title} className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-                <h2 className="text-base font-bold text-text-primary mb-3">{section.title}</h2>
-                <p className="text-sm text-text-secondary leading-relaxed">{section.text}</p>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-10 text-sm text-text-muted text-center">
-            These terms were last updated in June 2025. Always refer to www.bagdrop.co/terms for the current version.
-          </p>
-        </div>
-      </div>
-    </div>
+    <LegalPage
+      title='Terms & Conditions'
+      updated='Last updated: June 2025'
+      intro='Please read these Terms & Conditions carefully before using Bagdrop services. These terms form a legal agreement between you and Bagdrop Logistics Solutions Pvt. Ltd. (CIN pending). By placing a booking, you confirm you have read, understood, and agreed to these terms.'
+      closing='These terms were last updated in June 2025. Always refer to www.bagdrop.co/terms for the current version.'
+      sections={SECTIONS.map(s => ({ title: s.title, body: s.text }))}
+    />
   )
 }

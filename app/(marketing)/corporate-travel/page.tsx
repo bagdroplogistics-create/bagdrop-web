@@ -22,8 +22,8 @@ export default function CorporateTravelPage() {
       badge="Corporate Travel"
       headline="Business-class logistics for your whole team."
       subheadline="Volume pricing. GST invoices. Dedicated account manager. Bagdrop handles every bag so your team focuses on the meeting, not the luggage."
-      heroImage="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center center"
+      heroImage="/images/corporate-airport.jpg"
+      heroImagePos="center 22%"
       icon={Briefcase}
       benefits={[
         { title: 'Volume pricing', desc: 'Significant discounts for 10+ bags per booking. Custom rates for monthly volume commitments.' },

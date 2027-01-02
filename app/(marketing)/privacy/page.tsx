@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { LegalPage } from '@/components/inner/legal-page'
 
 export const metadata: Metadata = {
   alternates: { canonical: 'https://www.bagdrop.co/privacy' },
@@ -69,50 +70,19 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-cream">
-      <section className="relative overflow-hidden bg-[#111] py-16 lg:py-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-55"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1400&q=80&auto=format&fit=crop')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/35 to-black/10" aria-hidden="true" />
-        <div className="relative z-10 section-container">
-          <span className="inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white mb-4">Legal</span>
-          <h1 className="font-display text-display-lg font-bold text-white">Privacy Policy</h1>
-          <p className="mt-3 text-white/70">Last updated: June 2025</p>
-        </div>
-      </section>
-
-      <div className="section-container py-16 lg:py-20">
-        <div className="mx-auto max-w-3xl">
-          <div className="mb-10 rounded-2xl border border-brand/20 bg-brand/5 p-6">
-            <p className="text-base text-text-primary leading-relaxed">
-              Bagdrop ("we", "us", "our") is committed to protecting your privacy. This policy explains what information we collect, how we use it, and the choices you have. By using www.bagdrop.co or booking our services, you agree to this policy.
-            </p>
-          </div>
-
-          <div className="space-y-8">
-            {SECTIONS.map((section) => (
-              <div key={section.title} className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-text-primary mb-4">{section.title}</h2>
-                <div className="space-y-4">
-                  {section.items.map((item) => (
-                    <div key={item.subtitle}>
-                      <p className="text-sm font-semibold text-text-primary mb-1">{item.subtitle}</p>
-                      <p className="text-sm text-text-secondary leading-relaxed">{item.text}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-10 text-sm text-text-muted text-center">
-            This policy may be updated periodically. The latest version will always be available at www.bagdrop.co/privacy.
-          </p>
-        </div>
-      </div>
-    </div>
+    <LegalPage
+      title='Privacy Policy'
+      updated='Last updated: June 2025'
+      intro='Bagdrop ("we", "us", "our") is committed to protecting your privacy. This policy explains what information we collect, how we use it, and the choices you have. By using www.bagdrop.co or booking our services, you agree to this policy.'
+      closing='This policy may be updated periodically. The latest version will always be available at www.bagdrop.co/privacy.'
+      sections={SECTIONS.map(s => ({
+        title: s.title,
+        body: (
+          <dl className="space-y-4">
+            {s.items.map(i => <div key={i.subtitle}><dt className="font-semibold text-[#172638]">{i.subtitle}</dt><dd className="mt-0.5">{i.text}</dd></div>)}
+          </dl>
+        ),
+      }))}
+    />
   )
 }

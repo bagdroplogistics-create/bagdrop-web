@@ -1,7 +1,13 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import Script from 'next/script'
-import { ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { ACTION_GLASS, ACTION_MAIN, H2, PageHero } from '@/components/inner/page-hero'
+import { Reveal } from '@/components/inner/reveal'
+import { HowItWorks } from '@/components/sections/how-it-works'
+import { FaqSection } from '@/components/sections/faq-section'
+import { CtaBanner } from '@/components/sections/cta-banner'
 
 interface Step  { number: string; title: string; desc: string }
 interface Benefit { title: string; desc: string }
@@ -25,7 +31,7 @@ export interface ServicePageProps {
 }
 
 export function ServicePage({
-  badge, headline, subheadline, heroImage, heroImagePos = 'center',
+  badge, headline, subheadline, heroImage, heroImagePos = 'center', icon,
   benefits, steps, faqs, ctaHeadline, ctaBody, bookHref = '/book', slug,
 }: ServicePageProps) {
   const pageUrl = slug ? `https://www.bagdrop.co/${slug}` : null
@@ -40,7 +46,7 @@ export function ServicePage({
   } : null
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="bg-white">
 
       {/* BreadcrumbList JSON-LD */}
       {breadcrumbSchema && (
@@ -72,116 +78,37 @@ export function ServicePage({
         />
       )}
 
-      {/* Hero */}
-      <section className="relative min-h-[60vh] flex items-end overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-no-repeat"
-          style={{ backgroundImage: `url('${heroImage}')`, backgroundPosition: heroImagePos }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/10" aria-hidden="true" />
-        <div className="relative z-10 section-container pb-16 pt-32">
-          <span className="eyebrow text-white/60">{badge}</span>
-          <h1 className="mt-3 font-display text-display-lg font-bold text-white leading-tight max-w-2xl">
-            {headline}
-          </h1>
-          <p className="mt-4 text-xl text-white/70 max-w-xl">{subheadline}</p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link href={bookHref}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-7 py-4 font-bold text-white hover:opacity-90 transition-opacity">
-              Book Now <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link href="/contact"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-7 py-4 font-bold text-white hover:bg-white/20 transition-colors">
-              Get a Quote
-            </Link>
-          </div>
-        </div>
-      </section>
+      <PageHero title={[headline]} lead={subheadline} image={heroImage} imagePos={heroImagePos} tag={{ label: badge, Icon: icon }} crumb={badge} parent={{ label: 'Services', href: '/services' }}>
+        <Link href={bookHref} className={ACTION_MAIN}>Book Now<ArrowRight className="h-5 w-5" /></Link>
+        <Link href="/contact" className={ACTION_GLASS}>Get a Quote</Link>
+      </PageHero>
 
-      {/* Breadcrumb nav */}
-      <nav aria-label="Breadcrumb" className="bg-white border-b border-border">
-        <div className="section-container py-3">
-          <ol className="flex items-center gap-1.5 text-sm text-text-muted flex-wrap">
-            <li>
-              <Link href="/" className="hover:text-brand transition-colors">Home</Link>
-            </li>
-            <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5 text-text-muted/40" /></li>
-            <li className="text-text-primary font-medium" aria-current="page">{badge}</li>
-          </ol>
+      {/* Benefits: the service seen through an aircraft window, next to a plain checklist */}
+      <section className="section-container grid gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)] lg:gap-20 lg:py-28" aria-labelledby="benefits-heading">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2 id="benefits-heading" className={H2}>Built for this journey</h2>
+          <Reveal from="left" className="mt-8 hidden lg:block">
+            <div className="window-float relative mx-auto h-[400px] w-[280px] overflow-hidden rounded-[140px] border-[14px] border-[#E3E9F0] shadow-[inset_0_0_0_4px_#fff,0_24px_50px_rgba(13,27,42,0.18)]">
+              <Image src={heroImage} alt="" fill sizes="280px" className="object-cover" style={{ objectPosition: heroImagePos }} />
+            </div>
+          </Reveal>
         </div>
-      </nav>
-
-      {/* Benefits */}
-      <section className="section-padding bg-white">
-        <div className="section-container">
-          <div className="text-center mb-12">
-            <span className="eyebrow">Why Choose Bagdrop</span>
-            <h2 className="mt-3 font-display text-display-md text-text-primary">Built for this journey</h2>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {benefits.map((b, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-cream p-7">
-                <CheckCircle2 className="mb-4 h-6 w-6 text-brand" />
-                <h3 className="font-display text-lg font-bold text-text-primary">{b.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-text-secondary">{b.desc}</p>
+        <ul className="divide-y divide-[#D5DDE6] border-y border-[#D5DDE6]" role="list">
+          {benefits.map((b, i) => (
+            <Reveal as="li" key={b.title} from="right" order={i % 3} className="group flex gap-4 py-6 sm:gap-6 sm:py-7">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFE6D6] text-[#172638] transition-colors duration-300 group-hover:bg-brand"><Check className="h-5 w-5" strokeWidth={2.5} /></span>
+              <div>
+                <h3 className="font-display text-xl font-bold text-[#172638] sm:text-2xl">{b.title}</h3>
+                <p className="mt-1.5 max-w-[60ch] text-base leading-relaxed text-[#40526A]">{b.desc}</p>
               </div>
-            ))}
-          </div>
-        </div>
+            </Reveal>
+          ))}
+        </ul>
       </section>
 
-      {/* How it works */}
-      <section className="section-padding bg-cream">
-        <div className="section-container">
-          <div className="text-center mb-12">
-            <span className="eyebrow">Process</span>
-            <h2 className="mt-3 font-display text-display-md text-text-primary">How it works</h2>
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-white p-7 shadow-sm relative">
-                <span className="absolute right-5 top-4 font-display text-5xl font-bold text-text-primary/5 select-none">{step.number}</span>
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white font-bold text-sm">
-                  {step.number}
-                </div>
-                <h3 className="font-display text-lg font-semibold text-text-primary">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-text-secondary">{step.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="section-padding bg-white">
-        <div className="section-container max-w-2xl">
-          <div className="text-center mb-10">
-            <span className="eyebrow">FAQ</span>
-            <h2 className="mt-3 font-display text-display-md text-text-primary">Common questions</h2>
-          </div>
-          <div className="space-y-4">
-            {faqs.map((faq, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-cream p-6">
-                <h3 className="font-semibold text-text-primary mb-2">{faq.q}</h3>
-                <p className="text-sm leading-relaxed text-text-secondary">{faq.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="section-padding bg-brand">
-        <div className="section-container text-center max-w-xl">
-          <h2 className="font-display text-display-md font-bold text-white">{ctaHeadline}</h2>
-          <p className="mt-4 text-lg text-white/75">{ctaBody}</p>
-          <Link href={bookHref}
-            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-8 py-4 font-bold text-brand hover:opacity-90 transition-opacity">
-            Book Now <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
+      <HowItWorks heading="How it works" steps={steps} />
+      <FaqSection faqs={faqs} white />
+      <CtaBanner title={ctaHeadline} body={ctaBody} image={heroImage} behind="#ffffff" note="" main={{ label: 'Book Now', href: bookHref }} second={{ label: 'Get a Quote', href: '/contact' }} />
     </div>
   )
 }

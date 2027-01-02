@@ -23,7 +23,11 @@ function Cloud({ className, style }: { className: string; style?: React.CSSPrope
   return <svg viewBox="0 0 200 70" className={cn('pointer-events-none absolute fill-white', className)} style={style} aria-hidden="true"><path d="M30 66a26 26 0 0 1 2-52 40 40 0 0 1 72-4 30 30 0 0 1 48 20 19 19 0 0 1 14 36z" /></svg>
 }
 
-export function HowItWorks() {
+interface Props { heading?: string; sub?: string; steps?: { title: string; desc: string }[] }
+
+/** Home page wording by default; service and city pages pass their own four steps. */
+export function HowItWorks({ heading = 'Four steps to travel free', sub = 'From booking to delivery — the whole process is designed to be invisible.', steps }: Props = {}) {
+  const list = steps ? steps.slice(0, 4).map((s, i) => ({ label: s.title, description: s.desc, Icon: STEPS[i].Icon })) : STEPS
   const ref = useRef<HTMLDivElement>(null)
   const still = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.7'] })
@@ -44,8 +48,8 @@ export function HowItWorks() {
       <Cloud className="cloud-drift top-72 w-44 opacity-70" style={{ animationDuration: '95s', animationDelay: '-50s' }} />
       <div className="section-container relative">
         <div className="max-w-2xl">
-          <h2 id="how-it-works-heading" className="font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">Four steps to travel free</h2>
-          <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg text-[#40526A]">From booking to delivery — the whole process is designed to be invisible.</p>
+          <h2 id="how-it-works-heading" className="font-display text-[30px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] [text-wrap:balance] text-[#172638] lg:text-5xl">{heading}</h2>
+          <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg text-[#40526A]">{sub}</p>
         </div>
 
         <div ref={ref}>
@@ -59,7 +63,7 @@ export function HowItWorks() {
               </motion.div>
             </div>
             <ol className="grid grid-cols-4" role="list">
-              {STEPS.map((s, i) => {
+              {list.map((s, i) => {
                 const on = i < reached
                 return (
                   <li key={s.label} className="pr-8" style={{ paddingTop: climb(STOPS[i]) - 9, paddingLeft: '1.2%' }}>
@@ -82,7 +86,7 @@ export function HowItWorks() {
               <motion.div className="absolute -left-[21px] z-10 -mt-5 flex h-11 w-11 items-center justify-center rounded-full bg-brand text-[#172638] shadow-lg" style={{ top: down }}><Luggage className="h-5 w-5" /></motion.div>
             </div>
             <ol className="space-y-10 pl-16" role="list">
-              {STEPS.map(s => (
+              {list.map(s => (
                 <li key={s.label}>
                   <h3 className="flex items-center gap-2.5 font-display text-xl font-bold text-[#172638]"><s.Icon className="h-6 w-6 text-[#C74C00]" strokeWidth={1.75} />{s.label}</h3>
                   <p className="mt-1.5 text-base leading-relaxed text-[#33455C]">{s.description}</p>

@@ -1,5 +1,10 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
+import { MessageCircle } from 'lucide-react'
+import { PageHero } from '@/components/inner/page-hero'
+import { SideIndex } from '@/components/inner/side-index'
+import { Accordion } from '@/components/inner/accordion'
+import { CtaBanner } from '@/components/sections/cta-banner'
 
 export const metadata: Metadata = {
   title: 'FAQ — Excess Baggage Delivery Service Questions Answered',
@@ -55,9 +60,12 @@ const FAQS = [
 // Flatten all FAQs for the JSON-LD schema
 const ALL_FAQ_ITEMS = FAQS.flatMap(section => section.items)
 
+const idOf = (t: string) => t.toLowerCase().replace(/[^a-z]+/g, '-')
+const TOPICS = FAQS.map(s => ({ id: idOf(s.category), title: s.category }))
+
 export default function FaqPage() {
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="bg-white">
       <Script
         id="schema-faq"
         type="application/ld+json"
@@ -77,62 +85,21 @@ export default function FaqPage() {
           }),
         }}
       />
-      {/* Hero */}
-      <section className="relative bg-[#111] py-20 lg:py-28 overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-50"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=1400&q=80')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/50 to-black/20" aria-hidden="true" />
-        <div className="relative z-10">
-        <div className="section-container text-center">
-          <span className="eyebrow text-white/50">Help Centre</span>
-          <h1 className="mt-3 font-display text-display-lg font-bold text-white">
-            Frequently Asked Questions
-          </h1>
-          <p className="mt-4 text-lg text-white/60 max-w-md mx-auto">
-            Everything you need to know about Bagdrop.
-          </p>
-        </div>
-        </div>
-      </section>
+      <PageHero title={['Frequently Asked', 'Questions']} lead="Everything you need to know about Bagdrop." image="/images/corporate-airport.jpg" imagePos="center 22%" tag={{ label: 'Help Centre', Icon: MessageCircle }} crumb="FAQ" />
 
-      <div className="section-container section-padding max-w-3xl">
-        <div className="space-y-12">
-          {FAQS.map(section => (
-            <div key={section.category}>
-              <h2 className="font-display text-xl font-bold text-text-primary mb-6 pb-3 border-b border-border">
-                {section.category}
-              </h2>
-              <div className="space-y-6">
-                {section.items.map(item => (
-                  <div key={item.q} className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-                    <h3 className="font-semibold text-text-primary mb-2">{item.q}</h3>
-                    <p className="text-sm leading-relaxed text-text-secondary">{item.a}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+      <div className="section-container grid grid-cols-[minmax(0,1fr)] gap-6 pb-16 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-20 lg:py-24">
+        <SideIndex chips label="Question topics" items={TOPICS} />
+        <div className="space-y-12 lg:space-y-16">
+          {FAQS.map((section, i) => (
+            <section key={section.category} id={idOf(section.category)} className="scroll-mt-36 lg:scroll-mt-28">
+              <h2 className="font-display text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#172638] sm:text-4xl">{section.category}</h2>
+              <div className="mt-3 border-t-2 border-[#172638]"><Accordion items={section.items} firstOpen={i === 0} /></div>
+            </section>
           ))}
         </div>
-
-        {/* Still have questions? */}
-        <div className="mt-14 rounded-2xl bg-brand p-8 text-center">
-          <h3 className="font-display text-xl font-bold text-white">Still have questions?</h3>
-          <p className="mt-2 text-white/75">We're one WhatsApp away.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-4">
-            <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer"
-               className="rounded-xl bg-white px-6 py-3 font-bold text-brand hover:opacity-90 transition-opacity">
-              WhatsApp Us
-            </a>
-            <a href="/contact"
-               className="rounded-xl border border-white/30 bg-white/10 px-6 py-3 font-bold text-white hover:bg-white/20 transition-colors">
-              Send a Message
-            </a>
-          </div>
-        </div>
       </div>
+
+      <CtaBanner title="Still have questions?" body="We're one WhatsApp away." behind="#ffffff" note="" main={{ label: 'WhatsApp Us', href: 'https://wa.me/916357115711' }} second={{ label: 'Send a Message', href: '/contact' }} />
     </div>
   )
 }

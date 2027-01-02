@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Clock, Tag } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { PageHero } from '@/components/inner/page-hero'
 
 // ── Shared post data (single source of truth) ─────────────────────────────
 const POSTS: Record<string, {
@@ -184,14 +185,6 @@ const POSTS: Record<string, {
   },
 }
 
-const TAG_COLORS: Record<string, string> = {
-  'Aviation Infrastructure': 'bg-blue-50 text-blue-700',
-  'Travel Economics':        'bg-amber-50 text-amber-700',
-  'NRI Travel':              'bg-green-50 text-green-700',
-  'Wedding Logistics':       'bg-pink-50 text-pink-700',
-  'Student Travel':          'bg-purple-50 text-purple-700',
-}
-
 // ── Metadata ──────────────────────────────────────────────────────────────
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }
@@ -226,107 +219,41 @@ export default async function BlogPostPage(
   const otherPosts = Object.values(POSTS).filter(p => p.slug !== slug).slice(0, 3)
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="bg-white">
+      <PageHero small title={[post.title]} lead={<p className="flex flex-wrap gap-x-5"><span>{post.date}</span><span>{post.readTime}</span></p>} image={post.image} parent={{ label: 'Blog', href: '/blog' }} crumb={post.tag} />
 
-      {/* Hero image */}
-      <div className="relative h-72 w-full overflow-hidden bg-[#111] lg:h-96">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url('${post.image}')`, opacity: 0.55 }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" aria-hidden="true" />
-        <div className="absolute bottom-0 left-0 right-0 section-container pb-8 lg:pb-12">
-          <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold mb-3 ${TAG_COLORS[post.tag] ?? 'bg-gray-100 text-gray-600'}`}>
-            {post.tag}
-          </span>
-          <h1 className="font-display text-2xl font-bold text-white leading-snug max-w-3xl lg:text-4xl">
-            {post.title}
-          </h1>
-          <div className="mt-3 flex items-center gap-4 text-sm text-white/60">
-            <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{post.readTime}</span>
-            <span>{post.date}</span>
+      <div className="section-container grid gap-14 py-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-20 lg:py-20">
+        <article className="max-w-[68ch]">
+          <p className="font-display text-xl font-semibold leading-relaxed text-[#172638] sm:text-2xl sm:leading-relaxed">{post.excerpt}</p>
+          {post.content.map((block, i) => (
+            <section key={i} className="mt-9">
+              {block.heading && <h2 className="mb-4 font-display text-[24px] font-bold leading-tight tracking-[-0.02em] text-[#172638] [text-wrap:balance] sm:text-[32px]">{block.heading}</h2>}
+              {block.body.split('\n\n').map((para, j) => <p key={j} className="mb-5 text-[17px] leading-[1.75] text-[#33455C] sm:text-lg sm:leading-[1.75]">{para}</p>)}
+            </section>
+          ))}
+          <div className="mt-12 rounded-2xl bg-[#172638] p-6 sm:p-9">
+            <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">Ready to travel light?</h2>
+            <p className="mt-2 text-base leading-relaxed text-white/90">Book your first Bagdrop delivery — airport to door, door to airport, or intercity.</p>
+            <Link href="/book" className="mt-5 inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-base font-semibold text-white hover:bg-brand-hover">Get a Quote<ArrowRight className="h-5 w-5" /></Link>
           </div>
-        </div>
-      </div>
+          <Link href="/blog" className="mt-8 inline-flex items-center gap-2 text-base font-semibold text-[#B34400] hover:underline"><ArrowLeft className="h-5 w-5" />Back to Blog</Link>
+        </article>
 
-      {/* Article */}
-      <div className="section-container section-padding">
-        <div className="grid gap-12 lg:grid-cols-[1fr_300px]">
-
-          {/* Body */}
-          <article>
-            <Link href="/blog" className="mb-8 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
-              <ArrowLeft className="h-4 w-4" /> Back to Blog
-            </Link>
-
-            <p className="mt-6 text-lg text-text-secondary leading-relaxed font-medium border-l-4 border-brand pl-4">
-              {post.excerpt}
-            </p>
-
-            <div className="mt-8 space-y-8">
-              {post.content.map((block, i) => (
-                <div key={i}>
-                  {block.heading && (
-                    <h2 className="font-display text-xl font-bold text-text-primary mb-3">
-                      {block.heading}
-                    </h2>
-                  )}
-                  {block.body.split('\n\n').map((para, j) => (
-                    <p key={j} className="text-base text-text-secondary leading-relaxed mb-4">
-                      {para}
-                    </p>
-                  ))}
-                </div>
-              ))}
-            </div>
-
-            {/* CTA */}
-            <div className="mt-12 rounded-2xl border border-brand/20 bg-brand/5 p-8">
-              <h3 className="font-display text-lg font-bold text-text-primary mb-2">
-                Ready to travel light?
-              </h3>
-              <p className="text-sm text-text-secondary mb-4">
-                Book your first Bagdrop delivery — airport to door, door to airport, or intercity.
-              </p>
-              <Link
-                href="/book"
-                className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand/90 transition-colors"
-              >
-                Get a Quote
-              </Link>
-            </div>
-          </article>
-
-          {/* Sidebar — More articles */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-24">
-              <p className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-4">
-                More Articles
-              </p>
-              <div className="space-y-4">
-                {otherPosts.map(p => (
-                  <Link
-                    key={p.slug}
-                    href={`/blog/${p.slug}`}
-                    className="group block rounded-xl border border-border bg-white p-4 hover:border-brand/30 hover:shadow-sm transition-all"
-                  >
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold mb-2 ${TAG_COLORS[p.tag] ?? 'bg-gray-100 text-gray-600'}`}>
-                      {p.tag}
-                    </span>
-                    <h4 className="text-sm font-semibold text-text-primary leading-snug group-hover:text-brand transition-colors">
-                      {p.title}
-                    </h4>
-                    <p className="mt-1 text-xs text-text-muted">{p.readTime} · {p.date}</p>
-                  </Link>
-                ))}
-                <Link href="/blog" className="block text-center text-xs font-semibold text-brand hover:underline pt-2">
-                  View all articles →
+        <aside aria-labelledby="more" className="lg:sticky lg:top-28 lg:self-start">
+          <h2 id="more" className="border-b-2 border-[#172638] pb-3 font-display text-xl font-bold text-[#172638]">More Articles</h2>
+          <ul role="list">
+            {otherPosts.map(p => (
+              <li key={p.slug} className="border-b border-[#D5DDE6]">
+                <Link href={`/blog/${p.slug}`} className="group block py-5">
+                  <span className="text-sm font-semibold text-[#B34400]">{p.tag}</span>
+                  <h3 className="mt-1 font-display text-lg font-bold leading-snug text-[#172638] underline-offset-4 group-hover:underline">{p.title}</h3>
+                  <p className="mt-1.5 flex gap-4 text-sm text-[#40526A]"><span>{p.date}</span><span>{p.readTime}</span></p>
                 </Link>
-              </div>
-            </div>
-          </aside>
-        </div>
+              </li>
+            ))}
+          </ul>
+          <Link href="/blog" className="mt-5 inline-flex items-center gap-2 text-base font-semibold text-[#B34400] hover:underline">View all articles<ArrowRight className="h-5 w-5" /></Link>
+        </aside>
       </div>
     </div>
   )

@@ -20,12 +20,13 @@ const NAV_LINKS = [
 // Every other page starts on a light background, where white links need the solid navy header.
 const DARK_TOP = ['/', '/about', '/faq', '/services', '/blog', '/my-booking', '/terms', '/privacy', '/refund-policy',
   '/airport-delivery', '/door-to-door', '/destination-weddings', '/student-relocation', '/corporate-travel', '/excess-baggage',
-  '/home-baggage-drop', '/baggage-pickup-service', '/airport-baggage-services']
+  '/home-baggage-drop', '/baggage-pickup-service', '/airport-baggage-services',
+  '/mumbai', '/delhi', '/ahmedabad', '/vadodara', '/goa', '/contact', '/track']
 
 /** One header for the whole website: 'photo' = see-through, navy once scrolled; 'solid' = navy. Picked by page when not given. */
 export function Navbar({ tone }: { tone?: 'solid' | 'photo' } = {}) {
   const pathname = usePathname()
-  const photo = tone ? tone === 'photo' : DARK_TOP.includes(pathname ?? '')
+  const photo = tone ? tone === 'photo' : (DARK_TOP.includes(pathname ?? '') || !!pathname?.startsWith('/blog/'))
   const { scrollY } = useScroll()
   const [scrolled, setScrolled]         = React.useState(false)
   const [mobileOpen, setMobileOpen]     = React.useState(false)

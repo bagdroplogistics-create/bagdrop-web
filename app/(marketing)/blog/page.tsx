@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Clock, Tag } from 'lucide-react'
+import Image from 'next/image'
+import { ArrowRight, Newspaper } from 'lucide-react'
+import { PageHero } from '@/components/inner/page-hero'
+import { Reveal } from '@/components/inner/reveal'
 
 export const metadata: Metadata = {
   alternates: { canonical: 'https://www.bagdrop.co/blog' },
@@ -65,121 +68,43 @@ const POSTS = [
   },
 ]
 
-const TAG_COLORS: Record<string, string> = {
-  'Aviation Infrastructure': 'bg-blue-50 text-blue-700',
-  'Travel Economics':        'bg-amber-50 text-amber-700',
-  'NRI Travel':              'bg-green-50 text-green-700',
-  'Wedding Logistics':       'bg-pink-50 text-pink-700',
-  'Student Travel':          'bg-purple-50 text-purple-700',
-}
+const Meta = ({ post, className = '' }: { post: (typeof POSTS)[number]; className?: string }) => (
+  <p className={`flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-[#40526A] ${className}`}><span className="font-semibold text-[#B34400]">{post.tag}</span><span>{post.date}</span><span>{post.readTime}</span></p>
+)
 
 export default function BlogPage() {
   const [featured, ...rest] = POSTS
-
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="bg-white">
+      <PageHero title={['Aviation Infrastructure', '& Travel Insights']} lead="Perspectives on the future of baggage logistics, airport technology, and smarter travel in India." image="/images/web-slider.jpg" tag={{ label: 'Bagdrop Blog', Icon: Newspaper }} crumb="Blog" overlap />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#111] py-20 lg:py-28">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-50"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1400&q=80')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/40 to-black/10" aria-hidden="true" />
-        <div className="relative z-10 section-container">
-          <span className="eyebrow text-white/50">Bagdrop Blog</span>
-          <h1 className="mt-3 font-display text-display-lg font-bold text-white max-w-2xl">
-            Aviation Infrastructure & Travel Insights
-          </h1>
-          <p className="mt-4 text-lg text-white/65 max-w-xl">
-            Perspectives on the future of baggage logistics, airport technology, and smarter travel in India.
-          </p>
-        </div>
-      </section>
+      <div className="section-container relative pb-16 lg:pb-24">
+        <Link href={`/blog/${featured.slug}`} className="group relative -mt-20 grid overflow-hidden rounded-3xl bg-white shadow-[0_24px_60px_rgba(13,27,42,0.18)] focus-visible:outline focus-visible:outline-4 focus-visible:outline-brand lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative h-60 overflow-hidden sm:h-80 lg:h-[440px]"><Image src={featured.image} alt="" fill sizes="(max-width: 1024px) 100vw, 680px" className="object-cover transition-transform duration-700 group-hover:scale-105" /></div>
+          <div className="flex flex-col justify-center p-6 sm:p-10">
+            <Meta post={featured} />
+            <h2 className="mt-3 font-display text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#172638] [text-wrap:balance] sm:text-4xl">{featured.title}</h2>
+            <p className="mt-4 text-base leading-relaxed text-[#40526A]">{featured.excerpt}</p>
+            <span className="mt-6 inline-flex items-center gap-2 text-base font-semibold text-[#B34400]">Read more<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" /></span>
+          </div>
+        </Link>
 
-      <div className="section-container section-padding">
-
-        {/* Featured post */}
-        <div className="mb-14">
-          <p className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-5">Featured</p>
-          <Link
-            href={`/blog/${featured.slug}`}
-            className="group grid gap-0 overflow-hidden rounded-2xl border border-border bg-white shadow-sm hover:shadow-lg transition-all duration-300 lg:grid-cols-[1.1fr_1fr]"
-          >
-            <div className="relative h-64 lg:h-auto overflow-hidden">
-              <div
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.04]"
-                style={{ backgroundImage: `url('${featured.image}')` }}
-              />
-            </div>
-            <div className="flex flex-col justify-center p-8 lg:p-10">
-              <div className="flex items-center gap-2 mb-4">
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${TAG_COLORS[featured.tag] ?? 'bg-gray-100 text-gray-600'}`}>
-                  {featured.tag}
-                </span>
-              </div>
-              <h2 className="font-display text-2xl font-bold text-text-primary leading-snug group-hover:text-brand transition-colors">
-                {featured.title}
-              </h2>
-              <p className="mt-3 text-base text-text-secondary leading-relaxed line-clamp-3">
-                {featured.excerpt}
-              </p>
-              <div className="mt-6 flex items-center justify-between">
-                <div className="flex items-center gap-3 text-xs text-text-muted">
-                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{featured.readTime}</span>
-                  <span>{featured.date}</span>
-                </div>
-                <span className="flex items-center gap-1 text-sm font-semibold text-brand">
-                  Read more <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
-              </div>
-            </div>
-          </Link>
-        </div>
-
-        {/* Rest of posts */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {rest.map(post => (
-            <Link
-              key={post.slug}
-              href={`/blog/${post.slug}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-            >
-              <div className="relative h-48 overflow-hidden bg-stone-100">
-                <div
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-[1.06]"
-                  style={{ backgroundImage: `url('${post.image}')` }}
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-6">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TAG_COLORS[post.tag] ?? 'bg-gray-100 text-gray-600'}`}>
-                    {post.tag}
-                  </span>
-                </div>
-                <h3 className="font-display text-base font-bold text-text-primary leading-snug group-hover:text-brand transition-colors flex-1">
-                  {post.title}
-                </h3>
-                <p className="mt-2 text-sm text-text-secondary leading-relaxed line-clamp-2">
-                  {post.excerpt}
-                </p>
-                <div className="mt-4 flex items-center gap-3 text-xs text-text-muted">
-                  <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{post.readTime}</span>
-                  <span>{post.date}</span>
-                </div>
-              </div>
-            </Link>
+        <ul className="mt-14 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:mt-20 lg:grid-cols-6" role="list">
+          {rest.map((post, i) => (
+            <Reveal as="li" key={post.slug} order={i % 3} className={i < 2 ? 'lg:col-span-3' : 'lg:col-span-2'}>
+              <Link href={`/blog/${post.slug}`} className="group block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+                <div className={`relative h-52 overflow-hidden rounded-2xl bg-[#E3E9F0] ${i < 2 ? 'lg:h-72' : ''}`}><Image src={post.image} alt="" fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover transition-transform duration-700 group-hover:scale-105" /></div>
+                <Meta post={post} className="mt-5" />
+                <h3 className="mt-2 font-display text-xl font-bold leading-snug text-[#172638] underline-offset-4 group-hover:underline sm:text-2xl">{post.title}</h3>
+                <p className="mt-2 line-clamp-3 text-base leading-relaxed text-[#40526A]">{post.excerpt}</p>
+              </Link>
+            </Reveal>
           ))}
-        </div>
+        </ul>
 
-        {/* Coming soon notice */}
-        <div className="mt-14 rounded-2xl border border-brand/20 bg-brand/5 p-8 text-center">
-          <Tag className="mx-auto h-6 w-6 text-brand mb-3" />
-          <h3 className="font-display text-lg font-bold text-text-primary">More articles coming soon</h3>
-          <p className="mt-2 text-sm text-text-secondary max-w-md mx-auto">
-            We publish weekly insights on aviation infrastructure, travel logistics, and the future of baggage technology in India.
-          </p>
+        <div className="mt-16 border-t border-[#D5DDE6] pt-8">
+          <h2 className="font-display text-xl font-bold text-[#172638] sm:text-2xl">More articles coming soon</h2>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#40526A]">We publish weekly insights on aviation infrastructure, travel logistics, and the future of baggage technology in India.</p>
         </div>
       </div>
     </div>

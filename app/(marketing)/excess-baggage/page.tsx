@@ -32,8 +32,8 @@ export default function ExcessBaggagePage() {
       badge="Excess Baggage"
       headline="Skip the airline fee. Ship it for less."
       subheadline="Airlines charge ₹3,000 to 8,000 per extra bag. Bagdrop ships the same bag door-to-door for a fraction of the cost. Most customers save 40 to 60 percent."
-      heroImage="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center center"
+      heroImage="/images/excess-bags.jpg"
+      heroImagePos="center 60%"
       icon={Package}
       benefits={[
         { title: 'Save up to 60 percent', desc: 'Compare before you pay. Enter your route and weight on our booking page and see exactly how much you save vs the airline charge.' },

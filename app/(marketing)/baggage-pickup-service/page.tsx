@@ -16,8 +16,8 @@ export default function BaggagePickupServicePage() {
       badge="Baggage Pickup Service"
       headline="Baggage pickup from the airport, your home or your hotel."
       subheadline="Tell us where your bags are and where they need to go. We collect them and deliver them safely, so you can travel hands-free."
-      heroImage="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center 50%"
+      heroImage="/images/web-slider.jpg"
+      heroImagePos="center"
       icon={Package}
       benefits={[
         { title: 'Airport arrival pickup', desc: 'We collect your bags when you land and deliver them to your home or hotel.' },

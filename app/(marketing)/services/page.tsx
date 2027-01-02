@@ -1,9 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   PlaneLanding, Home, Heart, GraduationCap, Briefcase, Package, ArrowRight, Luggage,
 } from 'lucide-react'
 import { SERVICE_TYPES } from '@/lib/constants'
+import { PageHero } from '@/components/inner/page-hero'
+import { Reveal } from '@/components/inner/reveal'
+import { CtaBanner } from '@/components/sections/cta-banner'
 
 export const metadata: Metadata = {
   title: 'Our Services — Door-to-Door Baggage Delivery Across India',
@@ -31,73 +35,46 @@ const LONG_DESCRIPTIONS: Record<string, string> = {
   'student-relocation':    'Moving abroad or to a new city for college? Skip the excess fee — we ship everything you own, affordably.',
 }
 
+const PHOTOS: Record<string, [src: string, position: string]> = {
+  'airport-delivery':     ['/images/web-slider.jpg', '70% center'],
+  'excess-baggage':       ['/images/excess-bags.jpg', 'center'],
+  'door-to-door':         ['/images/door-delivery.jpg', 'center'],
+  'destination-weddings': ['/images/wedding-slide.jpg', 'center'],
+  'corporate-travel':     ['/images/corporate-airport.jpg', 'center'],
+  'student-relocation':   ['/images/student-slide.jpg', 'center'],
+}
+
 export default function ServicesIndexPage() {
   return (
-    <div className="min-h-screen bg-cream">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#111] py-16 lg:py-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-55"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1400&q=80&auto=format&fit=crop')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/35 to-black/10" aria-hidden="true" />
-        <div className="relative z-10 section-container">
-          <span className="inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white mb-4">Our Services</span>
-          <h1 className="font-display text-display-lg font-bold text-white max-w-2xl">
-            Every journey. Every bag. Handled.
-          </h1>
-          <p className="mt-3 text-white/70 max-w-xl">
-            Six ways to travel without the weight — pick the one that fits your trip.
-          </p>
-        </div>
-      </section>
+    <div className="bg-white">
+      <PageHero title={['Every journey.', 'Every bag. Handled.']} lead="Six ways to travel without the weight — pick the one that fits your trip." image="/images/mumbai-airport-night-tarmac.jpg" tag={{ label: 'Our Services', Icon: Luggage }} crumb="Services" />
 
-      {/* Service cards */}
-      <div className="section-container py-16 lg:py-20">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICE_TYPES.map((service) => {
-            const Icon = ICONS[service.icon] ?? Luggage
-            return (
-              <Link
-                key={service.id}
-                href={service.href}
-                className="group flex flex-col rounded-2xl border border-border bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand/25 hover:shadow-lg"
-              >
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand transition-colors duration-200 group-hover:bg-brand group-hover:text-white">
-                  <Icon className="h-5 w-5" strokeWidth={2} />
-                </div>
-                <h2 className="font-display text-lg font-semibold text-text-primary group-hover:text-brand transition-colors duration-200">
-                  {service.label}
-                </h2>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-text-secondary">
-                  {LONG_DESCRIPTIONS[service.id] ?? service.description}
-                </p>
-                <div className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-brand">
-                  Learn more
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+      {/* Each service through its own aircraft window, left and right of the aisle */}
+      <ul className="section-container space-y-14 py-16 sm:space-y-20 lg:space-y-0 lg:py-24" role="list">
+        {SERVICE_TYPES.map((service, i) => {
+          const Icon = ICONS[service.icon] ?? Luggage
+          const [src, pos] = PHOTOS[service.id]
+          const flip = i % 2 === 1
+          return (
+            <li key={service.id}>
+              <Link href={service.href} className="group grid items-center gap-7 rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-brand lg:grid-cols-2 lg:gap-20 lg:py-10">
+                <Reveal from={flip ? 'right' : 'left'} className={flip ? 'lg:order-2' : ''}>
+                  <span className="relative block h-[240px] overflow-hidden rounded-[120px] border-[10px] border-[#E3E9F0] shadow-[0_20px_44px_rgba(13,27,42,0.16)] sm:h-[340px] sm:rounded-[170px] sm:border-[14px]">
+                    <Image src={src} alt="" fill sizes="(max-width: 1024px) 100vw, 600px" className="object-cover transition-transform duration-700 group-hover:scale-105" style={{ objectPosition: pos }} />
+                  </span>
+                </Reveal>
+                <div>
+                  <h2 className="flex items-center gap-3 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-[#172638] sm:gap-4 sm:text-4xl lg:text-5xl"><Icon className="h-8 w-8 shrink-0 text-[#C74C00] sm:h-10 sm:w-10" strokeWidth={1.75} />{service.label}</h2>
+                  <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-[#40526A] sm:text-lg">{LONG_DESCRIPTIONS[service.id] ?? service.description}</p>
+                  <span className="mt-6 inline-flex h-12 items-center gap-2 rounded-xl bg-[#172638] px-6 text-base font-semibold text-white transition-colors group-hover:bg-brand group-hover:text-[#172638]">Learn more<ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" /></span>
                 </div>
               </Link>
-            )
-          })}
-        </div>
+            </li>
+          )
+        })}
+      </ul>
 
-        {/* CTA banner */}
-        <div className="mt-14 rounded-2xl bg-brand p-8 text-center">
-          <h3 className="font-display text-xl font-bold text-white">Not sure which service fits?</h3>
-          <p className="mt-2 text-white/75">Tell us your route and we'll recommend the right one.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-4">
-            <Link href="/book"
-               className="rounded-xl bg-white px-6 py-3 font-bold text-brand hover:opacity-90 transition-opacity">
-              Book Now
-            </Link>
-            <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer"
-               className="rounded-xl border border-white/30 bg-white/10 px-6 py-3 font-bold text-white hover:bg-white/20 transition-colors">
-              WhatsApp Us
-            </a>
-          </div>
-        </div>
-      </div>
+      <CtaBanner title="Not sure which service fits?" body="Tell us your route and we'll recommend the right one." behind="#ffffff" note="" main={{ label: 'Book Now', href: '/book' }} second={{ label: 'WhatsApp Us', href: 'https://wa.me/916357115711' }} />
     </div>
   )
 }

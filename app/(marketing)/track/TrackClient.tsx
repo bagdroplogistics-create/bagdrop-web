@@ -18,7 +18,8 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { Package, MessageCircle, Search, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, Loader2, Luggage, MessageCircle, Plane, Search } from 'lucide-react'
+import { H2, PageHero } from '@/components/inner/page-hero'
 
 interface TrackedBooking {
   trackingId: string
@@ -118,145 +119,98 @@ export default function TrackClient() {
     }
   }
 
+  const step = result ? currentStepIndex(result.status) : 0
+
   return (
-    <div className="min-h-screen bg-cream">
-      {/* Hero */}
-      <section className="relative bg-[#111] py-20 lg:py-28 overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-55"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1540339832862-474599807836?w=1400&q=80')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/35 to-black/10" aria-hidden="true" />
-        <div className="relative z-10">
-          <div className="section-container text-center">
-            <span className="eyebrow text-white/50">Bag Tracking</span>
-            <h1 className="mt-3 font-display text-display-lg font-bold text-white">
-              Track your bags
-            </h1>
-            <p className="mt-4 text-lg text-white/60 max-w-md mx-auto">
-              Enter your Booking ID to see live status — pickup, transit, and delivery.
-            </p>
+    <div className="bg-[#F3F5F9]">
+      <PageHero title={['Track your bags']} lead="Enter your Booking ID to see live status — pickup, transit, and delivery." image="/images/mumbai-airport-night-tarmac.jpg" tag={{ label: 'Bag Tracking', Icon: Luggage }} crumb="Track" overlap />
+
+      <div className="section-container relative -mt-16 pb-16 sm:-mt-24 lg:pb-24">
+        <div className="mx-auto max-w-[880px]">
+          <form onSubmit={handleSearch} className="rounded-2xl bg-white p-5 shadow-[0_24px_60px_rgba(13,27,42,0.18)] sm:p-8">
+            <label htmlFor="track-id" className="block text-base font-semibold text-[#172638]">Booking ID</label>
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+              <input
+                id="track-id"
+                type="text"
+                value={id}
+                onChange={e => setId(e.target.value)}
+                placeholder="e.g. BDA-2026-0123"
+                autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                className="h-14 min-w-0 flex-1 rounded-xl border border-[#BFCAD6] bg-white px-4 font-display text-lg font-semibold text-[#172638] placeholder:font-normal placeholder:text-[#6B7B8F] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+              />
+              <button
+                type="submit"
+                disabled={loading || !id.trim()}
+                className="flex h-14 items-center justify-center gap-2 rounded-xl bg-brand px-8 text-lg font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Search className="h-5 w-5" />}
+                Track
+              </button>
+            </div>
+          </form>
+
+          <div aria-live="polite">
+            {/* Result */}
+            {result && (
+              <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_rgba(13,27,42,0.08)]">
+                <div className="bg-[#172638] px-5 py-6 text-white sm:px-8">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-base text-white/90">{result.trackingId}</p>
+                    <span className="rounded-full bg-brand px-4 py-1.5 text-[15px] font-bold text-[#172638]">{STATUS_DISPLAY[result.status] ?? result.status.replace(/_/g, ' ')}</span>
+                  </div>
+                  <p className="mt-4 flex items-center gap-3 font-display text-[22px] font-bold leading-tight sm:gap-5 sm:text-4xl">{result.fromCity}<span className="sr-only"> to </span><Plane className="h-6 w-6 shrink-0 rotate-45 fill-brand text-brand sm:h-8 sm:w-8" strokeWidth={1} aria-hidden="true" />{result.toCity}</p>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-5 px-5 py-6 sm:grid-cols-4 sm:px-8">
+                  {[['Customer', result.customerName], ['Service', result.serviceLabel], ['Bags', result.totalBags], ['Pickup Date', fmtDate(result.pickupDate)]].map(([k, v]) => (
+                    <div key={k}><dt className="text-[15px] text-[#40526A]">{k}</dt><dd className="mt-0.5 text-base font-semibold text-[#172638]">{v}</dd></div>
+                  ))}
+                </dl>
+
+                {/* Progress: down the page on a phone, across on a computer */}
+                <ol className="border-t-2 border-dashed border-[#BFCAD6] px-5 py-7 sm:flex sm:px-8 sm:py-9" role="list">
+                  {CUSTOMER_STEPS.map((s, i) => {
+                    const active = i <= step
+                    return (
+                      <li key={s.key} aria-current={i === step ? 'step' : undefined} className="relative flex items-center gap-4 pb-6 last:pb-0 sm:flex-1 sm:flex-col sm:gap-2.5 sm:pb-0 sm:text-center">
+                        {i > 0 && <span className={`absolute bottom-[calc(100%-4px)] left-[17px] h-[26px] w-0.5 sm:bottom-auto sm:left-[calc(-50%+18px)] sm:top-[17px] sm:h-0.5 sm:w-[calc(100%-36px)] ${active ? 'bg-brand' : 'bg-[#D5DDE6]'}`} aria-hidden="true" />}
+                        <span className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${active ? 'bg-brand text-[#172638]' : 'bg-[#E3E9F0] text-[#40526A]'}`}>{active ? <Check className="h-5 w-5" strokeWidth={3} /> : i + 1}</span>
+                        <span className={`text-base leading-tight sm:px-1 sm:text-[15px] ${active ? 'font-semibold text-[#172638]' : 'text-[#40526A]'}`}>{s.label}</span>
+                      </li>
+                    )
+                  })}
+                </ol>
+
+                <p className="border-t border-[#D5DDE6] px-5 py-5 text-base text-[#40526A] sm:px-8">
+                  Questions about this delivery?{' '}
+                  <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#B34400] underline underline-offset-4">WhatsApp us</a>
+                </p>
+              </div>
+            )}
+
+            {searched && !result && !loading && error && (
+              <div className="mt-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-5">
+                <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-red-600" />
+                <div>
+                  <p className="text-base font-semibold text-red-800">{error}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed text-red-700">Double-check your Booking ID (e.g. BDA-2026-0123), or WhatsApp us and we&apos;ll look it up for you.</p>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      </section>
 
-      {/* Search */}
-      <div className="section-container py-16 max-w-xl">
-        <form onSubmit={handleSearch} className="flex flex-col gap-3 sm:flex-row">
-          <input
-            type="text"
-            value={id}
-            onChange={e => setId(e.target.value)}
-            placeholder="Booking ID — e.g. BDA-2026-0123"
-            className="flex-1 rounded-xl border border-stone-200 bg-white px-4 py-3.5 text-sm text-text-primary placeholder:text-text-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-          />
-          <button
-            type="submit"
-            disabled={loading || !id.trim()}
-            className="flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 font-bold text-white hover:opacity-90 disabled:opacity-50 transition-opacity"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            Track
-          </button>
-        </form>
-
-        {/* Result */}
-        {result && (
-          <div className="mt-8 rounded-2xl border border-border bg-white p-6 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">Booking ID</p>
-                <p className="font-display text-lg font-bold text-text-primary">{result.trackingId}</p>
-              </div>
-              <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-bold text-brand">
-                {STATUS_DISPLAY[result.status] ?? result.status.replace(/_/g, ' ')}
-              </span>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-              <div><p className="text-text-muted text-xs">Customer</p><p className="font-semibold text-text-primary">{result.customerName}</p></div>
-              <div><p className="text-text-muted text-xs">Service</p><p className="font-semibold text-text-primary">{result.serviceLabel}</p></div>
-              <div><p className="text-text-muted text-xs">Bags</p><p className="font-semibold text-text-primary">{result.totalBags}</p></div>
-              <div><p className="text-text-muted text-xs">From</p><p className="font-semibold text-text-primary">{result.fromCity}</p></div>
-              <div><p className="text-text-muted text-xs">To</p><p className="font-semibold text-text-primary">{result.toCity}</p></div>
-              <div><p className="text-text-muted text-xs">Pickup Date</p><p className="font-semibold text-text-primary">{fmtDate(result.pickupDate)}</p></div>
-            </div>
-
-            {/* Progress timeline */}
-            <div className="mt-6">
-              <div className="flex items-center justify-between">
-                {CUSTOMER_STEPS.map((step, i) => {
-                  const active = i <= currentStepIndex(result.status)
-                  return (
-                    <div key={step.key} className="flex flex-1 flex-col items-center text-center">
-                      <div className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold ${active ? 'bg-brand text-white' : 'bg-stone-100 text-text-muted'}`}>
-                        {active ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
-                      </div>
-                      <p className={`mt-1.5 text-[10px] leading-tight ${active ? 'font-semibold text-text-primary' : 'text-text-muted'}`}>{step.label}</p>
-                    </div>
-                  )
-                })}
-              </div>
-              <div className="mt-2 h-1 w-full rounded-full bg-stone-100">
-                <div
-                  className="h-1 rounded-full bg-brand transition-all"
-                  style={{ width: `${(currentStepIndex(result.status) / (CUSTOMER_STEPS.length - 1)) * 100}%` }}
-                />
-              </div>
-            </div>
-
-            <p className="mt-6 text-center text-xs text-text-muted">
-              Questions about this delivery?{' '}
-              <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand hover:underline">
-                WhatsApp us
-              </a>
-            </p>
-          </div>
-        )}
-
-        {searched && !result && !loading && error && (
-          <div className="mt-8 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-5">
-            <AlertCircle className="h-5 w-5 shrink-0 text-red-500" />
+          {/* Still true with or without the lookup above */}
+          <section className="mt-16 grid gap-6 lg:mt-24 lg:grid-cols-2 lg:gap-16" aria-labelledby="loop">
+            <h2 id="loop" className={H2}>We keep you in the loop</h2>
             <div>
-              <p className="text-sm font-semibold text-red-700">{error}</p>
-              <p className="mt-1 text-xs text-red-500">
-                Double-check your Booking ID (e.g. BDA-2026-0123), or WhatsApp us and we&apos;ll look it up for you.
-              </p>
+              <p className="text-base leading-relaxed text-[#40526A] sm:text-lg">Alongside this page, you also get WhatsApp and email updates at every stage — pickup confirmed, in transit, and delivered.</p>
+              <div className="mt-6 flex flex-col gap-3 whitespace-nowrap sm:flex-row sm:flex-wrap">
+                <a href="https://wa.me/916357115711" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#172638] px-5 text-base font-semibold text-white hover:bg-[#24384F]"><MessageCircle className="h-5 w-5" />WhatsApp for updates</a>
+                <Link href="/book" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#8A9BAF] bg-white px-5 text-base font-semibold text-[#172638] hover:border-[#172638]">Book a delivery<ArrowRight className="h-5 w-5" /></Link>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-
-      {/* What you get today — kept from the original page, still true regardless of self-serve lookup */}
-      <div className="section-container pb-20 text-center max-w-xl">
-        <div className="mx-auto mb-8 flex h-16 w-16 items-center justify-center rounded-full bg-brand/10">
-          <Package className="h-8 w-8 text-brand" strokeWidth={1.5} />
-        </div>
-        <h2 className="font-display text-xl font-bold text-text-primary">
-          We keep you in the loop
-        </h2>
-        <p className="mt-3 text-sm text-text-secondary leading-relaxed">
-          Alongside this page, you also get WhatsApp and email updates at every stage —
-          pickup confirmed, in transit, and delivered.
-        </p>
-
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <a
-            href="https://wa.me/916357115711"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 font-bold text-white hover:opacity-90 transition-opacity"
-          >
-            <MessageCircle className="h-4 w-4" />
-            WhatsApp for updates
-          </a>
-          <Link
-            href="/book"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-6 py-3 font-semibold text-text-primary hover:border-brand hover:text-brand transition-colors"
-          >
-            Book a delivery
-          </Link>
+          </section>
         </div>
       </div>
     </div>

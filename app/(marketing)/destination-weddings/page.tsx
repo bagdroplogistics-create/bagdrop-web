@@ -22,8 +22,8 @@ export default function DestinationWeddingsPage() {
       badge="Destination Weddings"
       headline="Your big day deserves bag-free logistics."
       subheadline="Lehengas. Sherwanis. Gifts. Decor. We coordinate every piece across every city so your family arrives, not their luggage worries."
-      heroImage="https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1600&q=80&auto=format&fit=crop&crop=top"
-      heroImagePos="center 25%"
+      heroImage="/images/wedding-slide.jpg"
+      heroImagePos="center"
       icon={Heart}
       benefits={[
         { title: 'White-glove handling', desc: 'Every garment bag, gift box, and decor piece is handled with premium care. Special packaging available.' },

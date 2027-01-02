@@ -16,8 +16,8 @@ export default function AirportBaggageServicesPage() {
       badge="Airport Baggage Services"
       headline="Airport baggage services for travellers who want to travel light."
       subheadline="Arriving, departing or carrying more than the airline allows? We move your bags between the airport and your door."
-      heroImage="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center 50%"
+      heroImage="/images/mumbai-airport-night-tarmac.jpg"
+      heroImagePos="center"
       icon={Plane}
       benefits={[
         { title: 'Airport to doorstep', desc: 'We collect your bags on arrival and deliver them to your home or hotel.' },

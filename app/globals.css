@@ -198,6 +198,10 @@
 /* ── Home page motion (components/sections) ───────────────────────────── */
 .hero-drift { animation: hero-drift 9s ease-out both; }
 @keyframes hero-drift { from { transform: scale(1.09) } to { transform: scale(1) } }
+.rise-line { animation: rise-line 0.75s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes rise-line { from { transform: translateY(110%) } to { transform: none } }
+.window-float { animation: window-float 6s ease-in-out infinite; }
+@keyframes window-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
 .hero-timer { animation: hero-timer linear both; }
 @keyframes hero-timer { from { transform: scaleX(0) } to { transform: scaleX(1) } }
 .tag-sway { animation: tag-sway 6s ease-in-out infinite; }
@@ -218,6 +222,6 @@
 @keyframes belt { to { transform: translateX(-50%) } }
 .belt-slats { background: linear-gradient(#FF6300 0 4px, transparent 4px), repeating-linear-gradient(90deg, #172638 0 70px, #3A4D65 70px 72.5px); }
 @media (prefers-reduced-motion: reduce) {
-  .hero-drift, .hero-timer, .tag-sway, .flap-in, .cloud-drift, .runway-light, .belt-track { animation: none; }
+  .hero-drift, .rise-line, .window-float, .hero-timer, .tag-sway, .flap-in, .cloud-drift, .runway-light, .belt-track { animation: none; }
   .cloud-drift { left: 60%; }
 }

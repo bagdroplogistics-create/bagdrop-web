@@ -30,6 +30,7 @@ function Flap({ char, delay, go }: { char: string; delay: number; go: boolean })
     }, delay)
     return () => { clearTimeout(start); clearInterval(tick) }
   }, [go, char, delay])
+  if (char === ' ') return <span className="w-[0.2em]" />
   const thin = /[.,]/.test(char)
   return (
     <span className={`relative inline-flex h-[1.5em] items-center justify-center overflow-hidden rounded-[5px] bg-[#172638] ${thin ? 'w-[0.5em]' : 'w-[0.92em]'}`}>
@@ -39,7 +40,7 @@ function Flap({ char, delay, go }: { char: string; delay: number; go: boolean })
   )
 }
 
-export function TrustBar() {
+export function TrustBar({ metrics = METRICS }: { metrics?: readonly { value: string; label: string }[] } = {}) {
   const ref = React.useRef<HTMLDListElement>(null)
   const seen = useInView(ref, { once: true, margin: '-40px' })
   const still = useReducedMotion()
@@ -48,9 +49,9 @@ export function TrustBar() {
     <section className="relative z-20 bg-[#F3F5F9]" aria-label="Bagdrop in numbers">
       <div className="section-container">
         <dl ref={ref} className="relative -top-14 grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-white px-5 py-8 shadow-[0_24px_60px_rgba(13,27,42,0.18)] sm:px-10 lg:flex lg:justify-between lg:py-9">
-          {METRICS.map(m => (
+          {metrics.map(m => (
             <div key={m.label} className="flex flex-col-reverse justify-end gap-3">
-              <dt className="text-sm font-medium text-[#40526A]">{m.label}</dt>
+              <dt className="max-w-[11rem] text-sm font-medium text-[#40526A]">{m.label}</dt>
               <dd className="font-display font-bold tabular-nums text-white [font-size:clamp(1.45rem,3.3vw,2.75rem)]">
                 <span className="sr-only">{m.value}</span>
                 <span className="flex gap-[3px]" aria-hidden="true">{[...m.value].map((c, i) => <Flap key={i} char={c} delay={order++ * 70} go={seen && !still} />)}</span>

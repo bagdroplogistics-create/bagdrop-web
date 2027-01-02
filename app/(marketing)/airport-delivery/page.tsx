@@ -32,8 +32,8 @@ export default function AirportDeliveryPage() {
       badge="Airport Delivery"
       headline="Land. Walk out. We handle the rest."
       subheadline="No trolleys. No queues. No taxi arguments about boot space. Your bags meet you at the destination."
-      heroImage="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center 40%"
+      heroImage="/images/web-slider.jpg"
+      heroImagePos="center"
       icon={PlaneLanding}
       benefits={[
         { title: 'Arrivals collection', desc: 'We meet you at the belt or wait at arrivals. Bags go straight to your hotel or home while you travel light.' },

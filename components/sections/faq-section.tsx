@@ -2,11 +2,11 @@
 
 // Information desk: a hanging wayfinding sign points to the other ways to get help.
 
-import * as React from 'react'
 import Link from 'next/link'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, MessageCircle, Phone, Plus } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowUpRight, MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Accordion } from '@/components/inner/accordion'
 
 const FAQS = [
   {
@@ -41,18 +41,19 @@ const FAQS = [
   },
 ]
 
+const HOME_FAQS = FAQS.map(f => ({ q: f.question, a: f.answer }))
+
 const HELP = 'flex items-center gap-4 px-6 py-4 font-display text-base font-semibold sm:text-lg text-white transition-colors hover:bg-brand hover:text-[#172638] focus-visible:bg-brand focus-visible:text-[#172638] focus-visible:outline-none'
 
-export function FaqSection() {
-  const [open, setOpen] = React.useState<number | null>(0)
+export function FaqSection({ faqs = HOME_FAQS, heading = 'Common questions', white }: { faqs?: { q: string; a: string }[]; heading?: string; white?: boolean } = {}) {
   return (
-    <section className="overflow-x-clip bg-[#F3F5F9]" aria-labelledby="faq-heading">
+    <section className={cn('overflow-x-clip', white ? 'bg-white' : 'bg-[#F3F5F9]')} aria-labelledby="faq-heading">
       <div className="section-container grid gap-10 pb-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)] lg:gap-16 lg:pb-28">
         <motion.div className="origin-top lg:sticky lg:top-[72px] lg:self-start" initial={{ rotate: -5 }} whileInView={{ rotate: [-5, 3, -1.6, 0.7, 0] }} viewport={{ once: true }} transition={{ duration: 2.4, ease: 'easeOut' }}>
           <span className="mx-auto flex h-16 w-3/5 justify-between lg:h-24" aria-hidden="true"><i className="w-1 bg-[#172638]" /><i className="w-1 bg-[#172638]" /></span>
           <div className="overflow-hidden rounded-2xl bg-[#172638]">
             <div className="px-6 pb-6 pt-7">
-              <h2 id="faq-heading" className="font-display text-[28px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] text-white">Common questions</h2>
+              <h2 id="faq-heading" className="font-display text-[28px] font-bold sm:text-4xl leading-[1.08] tracking-[-0.025em] text-white">{heading}</h2>
               <p className="mt-3 text-base text-white sm:text-lg">Can&apos;t find what you need?</p>
             </div>
             <div className="divide-y divide-white/20 border-t border-white/20">
@@ -63,28 +64,7 @@ export function FaqSection() {
           </div>
         </motion.div>
 
-        <div className="lg:pt-24">
-          {FAQS.map((f, i) => {
-            const on = open === i
-            return (
-              <div key={f.question} className="border-b border-[#BFCAD6]">
-                <h3>
-                  <button type="button" id={`faq-q${i}`} aria-expanded={on} aria-controls={`faq-a${i}`} onClick={() => setOpen(on ? null : i)} className="group flex w-full items-center justify-between gap-6 py-5 text-left font-display text-[17px] font-semibold leading-snug sm:text-xl text-[#172638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                    {f.question}
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-300', on ? 'rotate-45 bg-brand' : 'bg-white group-hover:bg-[#FFD9C2]')}><Plus className="h-5 w-5" /></span>
-                  </button>
-                </h3>
-                <AnimatePresence initial={false}>
-                  {on && (
-                    <motion.div id={`faq-a${i}`} role="region" aria-labelledby={`faq-q${i}`} className="overflow-hidden [perspective:900px]" initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}>
-                      <motion.p className="max-w-[62ch] origin-top pb-6 text-base leading-relaxed text-[#33455C]" initial={{ rotateX: -70, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}>{f.answer}</motion.p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )
-          })}
-        </div>
+        <div className="lg:pt-24"><Accordion items={faqs} firstOpen /></div>
       </div>
     </section>
   )

@@ -22,8 +22,8 @@ export default function DoorToDoorPage() {
       badge="Door-to-Door Delivery"
       headline="Your bags. Any two doors. Any city."
       subheadline="Moving between Mumbai and Pune? Sending luggage ahead to your holiday villa? We handle the distance so you don't have to."
-      heroImage="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center 50%"
+      heroImage="/images/door-delivery.jpg"
+      heroImagePos="center 20%"
       icon={Home}
       benefits={[
         { title: 'No airport needed', desc: 'Pure doorstep-to-doorstep delivery. Perfect for intercity moves, holiday prep, or sending gifts.' },

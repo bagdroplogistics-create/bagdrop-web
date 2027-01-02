@@ -22,8 +22,8 @@ export default function StudentRelocationPage() {
       badge="Student Relocation"
       headline="Move your life. Not your bags."
       subheadline="Heading to college in another city or a university abroad? Ship everything you own for a fraction of the airline fee."
-      heroImage="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1600&q=80&auto=format&fit=crop"
-      heroImagePos="center 30%"
+      heroImage="/images/student-slide.jpg"
+      heroImagePos="center"
       icon={GraduationCap}
       benefits={[
         { title: 'Save ₹8,000+ in fees', desc: 'Airlines charge ₹3,000 to 8,000 per bag for excess. Bagdrop ships the same bag door-to-door for significantly less.' },

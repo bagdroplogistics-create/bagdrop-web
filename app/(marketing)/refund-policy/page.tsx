@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { LegalPage } from '@/components/inner/legal-page'
 
 export const metadata: Metadata = {
   alternates: { canonical: 'https://www.bagdrop.co/refund-policy' },
@@ -46,50 +47,12 @@ const SECTIONS = [
 
 export default function RefundPolicyPage() {
   return (
-    <div className="min-h-screen bg-cream">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#111] py-16 lg:py-20">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-55"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1400&q=80&auto=format&fit=crop')" }}
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/35 to-black/10" aria-hidden="true" />
-        <div className="relative z-10 section-container">
-          <span className="inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-white mb-4">
-            Legal
-          </span>
-          <h1 className="font-display text-display-lg font-bold text-white">Refund Policy</h1>
-          <p className="mt-3 text-white/70 max-w-xl">
-            Last updated: June 2025
-          </p>
-        </div>
-      </section>
-
-      {/* Content */}
-      <div className="section-container py-16 lg:py-20">
-        <div className="mx-auto max-w-3xl">
-          {/* Intro box */}
-          <div className="mb-10 rounded-2xl border border-brand/20 bg-brand/5 p-6">
-            <p className="text-base text-text-primary leading-relaxed font-medium">
-              At Bagdrop, we believe every rupee you spend should deliver value. Our credit voucher policy ensures your booking amount is never lost — it stays available for your future travel needs.
-            </p>
-          </div>
-
-          <div className="space-y-8">
-            {SECTIONS.map((s, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-text-primary mb-3">{s.title}</h2>
-                <p className="text-base text-text-secondary leading-relaxed">{s.content}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-10 text-sm text-text-muted text-center">
-            This policy is subject to change. The latest version will always be available at www.bagdrop.co/refund-policy.
-          </div>
-        </div>
-      </div>
-    </div>
+    <LegalPage
+      title='Refund Policy'
+      updated='Last updated: June 2025'
+      intro='At Bagdrop, we believe every rupee you spend should deliver value. Our credit voucher policy ensures your booking amount is never lost — it stays available for your future travel needs.'
+      closing='This policy is subject to change. The latest version will always be available at www.bagdrop.co/refund-policy.'
+      sections={SECTIONS.map(s => ({ title: s.title, body: s.content }))}
+    />
   )
 }
