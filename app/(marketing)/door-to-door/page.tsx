@@ -44,7 +44,7 @@ export default function DoorToDoorPage() {
         { q: 'Can someone else receive the bags?', a: 'Yes. Just provide the recipient name and phone at booking. They will receive a WhatsApp delivery notification before arrival.' },
         { q: 'Is there a weight limit?', a: 'Standard bags up to 32 kg per item. Oversized (up to 50 kg) available at checkout.' },
       ]}
-      ctaHeadline="Ship your bags. Travel free."
+      ctaHeadline="Ship your bags. Travel hands free."
       ctaBody="Door-to-door delivery across Gujarat, Maharashtra & Goa."
     />
   )
