@@ -86,11 +86,11 @@ const POSTS: Record<string, {
       },
       {
         heading: 'A Different Way to Handle the Homecoming',
-        body: "What Bagdrop offers NRI travellers is a separation of journeys. Your family flies comfortably, within their cabin and standard checked baggage allowances. Your excess bags — the gifts, the clothes, the bulk items — travel separately with Bagdrop, picked up from your Indian home or hotel and delivered to any address across India.\n\nFor NRIs landing in Mumbai, Delhi, or Ahmedabad, this means: land, clear immigration, and leave the airport without a trolley. Your bags arrive at the family home the same day or the next morning. No excess fees. No trolley queues. No risk of damaged items in transit.",
+        body: "What Bagdrop offers NRI travellers is a separation of journeys. Your family flies comfortably, within their cabin and standard checked baggage allowances. Your excess bags — the gifts, the clothes, the bulk items — travel separately with Bagdrop, picked up from your Indian home or hotel and delivered to any address across India.\n\nFor NRIs landing in Mumbai, Delhi, or Ahmedabad, this means: land, clear immigration, and leave the airport without a trolley. Your bags arrive at the family home within 24–72 hours. No excess fees. No trolley queues. No risk of damaged items in transit.",
       },
       {
         heading: 'The Numbers That Matter',
-        body: "Bagdrop's domestic door-to-door rates start significantly below what airlines charge for excess baggage. For a typical NRI routing — say, Mumbai airport to a home in Surat — the cost per bag is often 40–60% less than the airline excess fee for the same weight.\n\nMore importantly, Bagdrop bags are insured, photographed at pickup, and tracked through delivery. That's a level of care that no airline check-in process provides as standard.\n\nIf you're planning your next trip home, the maths make the decision straightforward. Fly light. Ship smart.",
+        body: "Bagdrop's domestic door-to-door rates start significantly below what airlines charge for excess baggage. For a typical NRI routing — say, Mumbai airport to a home in Surat — the cost per bag is often 40–60% less than the airline excess fee for the same weight.\n\nMore importantly, Bagdrop bags are sealed, photographed at pickup, and tracked through delivery. That's a level of care that no airline check-in process provides as standard.\n\nIf you're planning your next trip home, the maths make the decision straightforward. Fly light. Ship smart.",
       },
     ],
   },
@@ -171,7 +171,7 @@ const POSTS: Record<string, {
       },
       {
         heading: 'How Bagdrop Makes the Move Easier',
-        body: "Bagdrop's intercity service is specifically designed for exactly this use case. You book online, choose your pickup date, and our executive arrives at your home with packaging materials if needed. Your bags are weighed, documented, and photographed. Then they're transported directly to your new city — to your hostel address, your PG, or your flat — typically within 2–5 working days of us receiving your bags.\n\nNo heavy lifting on trains. No negotiating with auto drivers. No excess baggage counters. You travel light; your bags arrive at the destination.",
+        body: "Bagdrop's intercity service is specifically designed for exactly this use case. You book online, choose your pickup date, and our executive arrives at your home with packaging materials if needed. Your bags are weighed, documented, and photographed. Then they're transported directly to your new city — to your hostel address, your PG, or your flat — typically within 24–72 hours of us receiving your bags.\n\nNo heavy lifting on trains. No negotiating with auto drivers. No excess baggage counters. You travel light; your bags arrive at the destination.",
       },
       {
         heading: 'Domestic Coverage Across India',

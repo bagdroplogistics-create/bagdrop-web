@@ -3,9 +3,10 @@ import { randomUUID } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase'
 
 export const DOC_BUCKET = 'booking-id-proofs'
-export const ID_TYPES = ['voter_id', 'aadhaar', 'passport', 'pan'] as const
+// PAN Card is not a valid identity proof (founder, 2 Jan 2027). Its label stays for documents uploaded before that.
+export const ID_TYPES = ['voter_id', 'aadhaar', 'passport'] as const
 export type IdType = (typeof ID_TYPES)[number]
-export const ID_LABEL: Record<IdType, string> = { voter_id: 'Voter ID Card', aadhaar: 'Aadhaar Card', passport: 'Passport', pan: 'PAN Card' }
+export const ID_LABEL: Record<IdType | 'pan', string> = { voter_id: 'Voter ID Card', aadhaar: 'Aadhaar Card', passport: 'Passport', pan: 'PAN Card' }
 export const MAX_BYTES = 5 * 1024 * 1024
 
 /** Validate type + size + magic bytes (never trust the client's mime alone). */

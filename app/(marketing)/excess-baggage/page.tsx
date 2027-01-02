@@ -31,7 +31,7 @@ export default function ExcessBaggagePage() {
       slug="excess-baggage"
       badge="Excess Baggage"
       headline="Skip the airline fee. Ship it for less."
-      subheadline="Airlines charge ₹3,000 to 8,000 per extra bag. Bagdrop ships the same bag door-to-door for a fraction of the cost. Most customers save 40 to 60 percent."
+      subheadline="Bagdrop ships your extra bags door-to-door for a fraction of the airline excess fee. Most customers save 40 to 60 percent."
       heroImage="/images/excess-bags.jpg"
       heroImagePos="center 60%"
       icon={Package}
@@ -40,7 +40,7 @@ export default function ExcessBaggagePage() {
         { title: 'Door-to-door pickup', desc: 'We collect from your home before your flight and deliver to your destination. No dropping bags at a counter.' },
         { title: 'Any weight, any size', desc: 'Standard bags up to 32 kg, oversized up to 50 kg. Sports equipment, appliances, and boxes all accepted.' },
         { title: 'Arrives before you or after', desc: 'Choose delivery before you land, or a few days later when you are settled. Flexible delivery windows.' },
-        { title: 'Fully insured in transit', desc: '₹50,000 standard insurance on every shipment. Upgrade available for high-value contents.' },
+        { title: 'Marine insurance add-on', desc: 'Add it when you book, with cover up to ₹50,000.' },
         { title: 'WhatsApp & email updates', desc: 'We send status updates at every stage — pickup confirmed, in transit, and delivered. Live bag tracking coming soon.' },
       ]}
       steps={[
@@ -50,8 +50,8 @@ export default function ExcessBaggagePage() {
         { number: '04', title: 'Delivered', desc: 'Bags arrive at your destination address within the delivery window you selected.' },
       ]}
       faqs={[
-        { q: 'How much cheaper is Bagdrop vs airline excess?', a: 'On average, customers save 40 to 60 percent. A bag an airline charges ₹5,000 for typically costs ₹1,500 to 2,500 with Bagdrop, depending on the route and weight.' },
-        { q: 'Can I send bags ahead of my flight?', a: 'Yes. Delivery takes a minimum of 2–5 working days from the date we receive your bags, so book pickup well ahead of your flight.' },
+        { q: 'How much cheaper is Bagdrop vs airline excess?', a: 'On average, customers save 40 to 60 percent. The exact amount depends on the route and weight.' },
+        { q: 'Can I send bags ahead of my flight?', a: 'Yes. Delivery takes 24–72 hours from the time we receive your bags, so book pickup well ahead of your flight.' },
         { q: 'What is the maximum weight per bag?', a: 'Standard service covers up to 32 kg per bag. Oversized service covers 32 to 50 kg. For items over 50 kg, contact us for a custom quote.' },
         { q: 'Do you accept boxes and non-suitcase items?', a: 'Yes. Cardboard boxes, crates, appliance boxes, and sports equipment are all accepted. Ensure items are securely packed before pickup.' },
       ]}

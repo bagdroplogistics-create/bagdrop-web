@@ -124,7 +124,7 @@ export function StepReview({
           </div>
           <FormField
             id="notes" label="Special instructions" icon={MessageSquare}
-            type="textarea" placeholder="e.g. Ring doorbell twice, fragile items inside..."
+            type="textarea" placeholder="e.g. Call 30 minutes before pickup, collect from the hotel reception, one bag has fragile items"
             value={state.notes} onChange={v => onChange({ notes: v })}
           />
         </div>

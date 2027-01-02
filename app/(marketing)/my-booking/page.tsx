@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, ExternalLink, Luggage, MessageCircle, Plane, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Check, CheckCircle2, ChevronRight, ExternalLink, Luggage, MessageCircle, Plane, ShieldCheck } from 'lucide-react'
 import { supabaseBrowser } from '@/lib/supabase-browser'
 import { arrivalTimeLabel, isMumbaiT2Arrival } from '@/lib/t2-arrival'
 import { SITE } from '@/lib/constants'
@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils'
 import { toE164 } from '@/lib/phone-format'
 import { Button } from '@/components/ui/button'
 import { PhoneInput } from '@/components/ui/phone-input'
+import { ProhibitedList } from '@/components/booking/prohibited-list'
+import { PROHIBITED_ITEMS_FULL_VERSION } from '@/lib/prohibited-items'
 
 type Booking = {
   id: string; tracking_id: string; status: string; customer_name: string; service_label: string | null
@@ -90,7 +92,7 @@ function DocStatus({ d }: { d: Doc | null }) {
 export default function MyBookingPage() {
   const [token, setToken] = useState<string | null>(null)
   const [phone, setPhone] = useState(''); const [country, setCountry] = useState('IN'); const [otp, setOtp] = useState(''); const [otpSent, setOtpSent] = useState(false)
-  const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
+  const [ack, setAck] = useState(false); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const [docs, setDocs] = useState<{ signed_bond: Doc | null; id_proof: Doc | null }>({ signed_bond: null, id_proof: null }); const [idType, setIdType] = useState(''); const [rz, setRz] = useState<{ enabled: boolean; quote?: number; pct?: number; fee?: number; total?: number } | null>(null); const [utr, setUtr] = useState(''); const [utrDone, setUtrDone] = useState(false); const [list, setList] = useState<Booking[]>([]); const [sel, setSel] = useState<Booking | null>(null); const [quote, setQuote] = useState<Quote | null>(null)
 
   useEffect(() => { supabaseBrowser.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null)) }, [])
@@ -146,7 +148,7 @@ export default function MyBookingPage() {
   }
   const open = async (tid: string) => {
     const r = await fetch(`/api/customer/booking/${tid}`, { headers: auth() }); const d = await r.json()
-    if (r.ok) { setSel(d.booking); setQuote(d.quote); loadDocs(tid); loadRz(tid) } else setMsg(d.error ?? 'Could not load booking.')
+    if (r.ok) { setSel(d.booking); setQuote(d.quote); setAck(!!d.prohibited_ack); loadDocs(tid); loadRz(tid) } else setMsg(d.error ?? 'Could not load booking.')
   }
 
   useEffect(() => {
@@ -175,26 +177,25 @@ export default function MyBookingPage() {
     if (error || !s.session) { setMsg('Sign-in failed. Please try again.'); return }
     setToken(s.session.access_token)
   }
+  // Ticked once, saved straight away on the booking.
+  const saveAck = async () => {
+    if (!sel) return
+    setBusy(true); setMsg(''); setAck(true)
+    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/prohibited-ack`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ version: PROHIBITED_ITEMS_FULL_VERSION }) }).catch(() => null)
+    const d = await r?.json().catch(() => ({})); setBusy(false)
+    if (!r?.ok) { setAck(false); setMsg(d?.error ?? 'Could not save your confirmation. Please try again.') }
+  }
   const respond = async (action: 'accept' | 'decline') => {
     if (!sel) return
     if (action === 'decline' && !confirm('Decline this quotation?')) return
     setBusy(true); setMsg('')
-    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/quote`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ action }) })
+    const r = await fetch(`/api/customer/booking/${sel.tracking_id}/quote`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ action, prohibited_ack: ack ? PROHIBITED_ITEMS_FULL_VERSION : undefined }) })
     const d = await r.json().catch(() => ({})); setBusy(false)
     if (!r.ok) setMsg(d.error ?? 'Could not save your response.')
     await open(sel.tracking_id); loadList()
   }
 
-  const warning = (
-    <div role="note" className="rounded-2xl border-2 border-red-600 bg-red-50 p-4 sm:p-5">
-      <p className="flex items-start gap-2.5 font-bold text-red-800"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />STRICTLY PROHIBITED: ALCOHOL &amp; LIQUOR</p>
-      <p className="mt-1.5 text-sm leading-relaxed text-red-950">
-        Carrying alcohol, liquor or alcoholic beverages in your luggage is <b>STRICTLY PROHIBITED</b> under Bagdrop&apos;s service policy.
-        Please ensure your bags do not contain alcohol, liquor or alcoholic beverages before handing them over to Bagdrop.
-        By proceeding with your booking and signing the indemnity bond, you acknowledge that you have read and understood this restriction.
-      </p>
-    </div>
-  )
+  const warning = <ProhibitedList checked={ack} busy={busy} onCheck={saveAck} />
   const error = msg ? <p role="alert" className={ERR}>{msg}</p> : null
 
   if (!token) return (
@@ -254,6 +255,7 @@ export default function MyBookingPage() {
     </Shell>
   )
 
+  const TICK = <p className="mt-3 text-sm font-medium text-red-800">First read the <a href="#prohibited-items" className="font-semibold underline">list of items not allowed</a> and tick the box there.</p>
   const waitingQuote = sel.status === 'quote_sent' && quote && quote.status !== 'rejected' && !quote.expired
   const accepted = rank(sel.status) >= rank('accepted')
   const fact = (k: string, v: React.ReactNode) => <div><dt className="text-[13px] text-white/75">{k}</dt><dd className="mt-0.5 text-[15px] font-semibold text-white">{v}</dd></div>
@@ -312,10 +314,11 @@ export default function MyBookingPage() {
                 {accepted && <p className="mt-4 flex items-center gap-2 font-semibold text-emerald-800"><CheckCircle2 className="h-5 w-5" />You accepted this quotation.</p>}
                 {waitingQuote && (
                   <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                    <Button variant="primary" size="lg" className="h-12 sm:px-8" disabled={busy} onClick={() => respond('accept')}>Accept quotation</Button>
+                    <Button variant="primary" size="lg" className="h-12 sm:px-8" disabled={busy || !ack} onClick={() => respond('accept')}>Accept quotation</Button>
                     <Button variant="secondary" size="lg" className="h-12 sm:px-8" disabled={busy} onClick={() => respond('decline')}>Decline</Button>
                   </div>
                 )}
+                {waitingQuote && !ack && TICK}
               </div>
             )}
             {error}
@@ -367,13 +370,12 @@ export default function MyBookingPage() {
             <section className={CARD} aria-labelledby="mb-bond">
               <h2 id="mb-bond" className={H2}>Read, sign &amp; submit your indemnity bond</h2>
               <p className={cn(TEXT, 'mt-2')}>Read the indemnity bond, sign it, and submit it here together with <b className="text-[#172638]">one identity proof</b>. Your booking cannot be confirmed until Bagdrop receives and verifies both documents, and your payment.</p>
-              <div className="mt-5">{warning}</div>
-
               <ol className="mt-6 space-y-6" role="list">
                 <li>
                   <h3 className="font-semibold text-[#172638]">Step 1 — Read &amp; sign the official bond online</h3>
                   <p className={cn(TEXT, 'mt-1')}>Open the Bagdrop Indemnity Bond, read it fully, sign on screen and submit. It takes about 2 minutes.</p>
-                  <Button variant="primary" size="lg" className="mt-3 h-12 w-full sm:w-auto" disabled={busy} onClick={openBond}>Read &amp; Sign Indemnity Bond<ExternalLink className="h-4 w-4" /></Button>
+                  <Button variant="primary" size="lg" className="mt-3 h-12 w-full sm:w-auto" disabled={busy || !ack} onClick={openBond}>Read &amp; Sign Indemnity Bond<ExternalLink className="h-4 w-4" /></Button>
+                  {!ack && TICK}
                   <p className={cn(NOTE, 'mt-3')}>Prefer paper? <a href="/indemnity-bond-template.pdf" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#B84500] underline">Download the bond (PDF)</a>, print, sign, then upload the signed copy below. Or email/WhatsApp it to info@bagdrop.co / +91 6357115711 with <b>{sel.tracking_id}</b>.</p>
                 </li>
                 <li className="border-t border-slate-200 pt-6">
@@ -391,8 +393,9 @@ export default function MyBookingPage() {
                     <select aria-label="Identity document type" className={cn(FIELD, 'mt-3 pr-10')} value={idType} onChange={e => setIdType(e.target.value)}>
                       <option value="">Select ONE document type…</option>
                       <option value="voter_id">Voter ID Card</option><option value="aadhaar">Aadhaar Card</option>
-                      <option value="passport">Passport</option><option value="pan">PAN Card</option>
+                      <option value="passport">Passport</option>
                     </select>
+                    <p className={cn(NOTE, 'mt-2')}>PAN Card is not accepted as identity proof.</p>
                     <DocStatus d={docs.id_proof} />
                     <input type="file" aria-label="Identity proof" accept="image/jpeg,image/png,application/pdf" disabled={busy} onChange={e => uploadDoc('id_proof', e.target.files?.[0])} className={FILE} />
                     <p className={cn(NOTE, 'mt-3 flex items-start gap-2')}><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" /><span>JPG, PNG or PDF, max 5 MB. For Aadhaar, please upload a copy with the first 8 digits masked. Your document is stored privately and seen only by the Bagdrop team.</span></p>

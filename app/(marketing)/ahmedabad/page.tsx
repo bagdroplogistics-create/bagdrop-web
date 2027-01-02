@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Excess Baggage Delivery Service in Ahmedabad — Bagdrop',
-    description: 'Door-to-door baggage pickup & delivery in Ahmedabad. Home to airport, airport to home, or intercity. Fully insured. Book in 2 minutes.',
+    description: 'Door-to-door baggage pickup & delivery in Ahmedabad. Home to airport, airport to home, or intercity. Delivery in 24–72 hours. Book in 2 minutes.',
     url: 'https://www.bagdrop.co/ahmedabad',
   },
 }
@@ -124,10 +124,10 @@ export default function AhmedabadPage() {
         image="/images/corporate-airport.jpg"
         imagePos="center 22%"
         stats={[
-              { stat: '₹50,000', label: 'Insurance cover per bag' },
+              { stat: '₹50,000', label: 'Marine insurance cover, as an add-on' },
               { stat: '40–60%', label: 'Savings vs airline fees' },
-              { stat: '24 hrs', label: 'Advance booking required' },
-              { stat: '2–5', label: 'Working days, minimum delivery time' },
+              { stat: '50+', label: 'Cities covered' },
+              { stat: '24–72', label: 'Hours, delivery time' },
             ]}
         services={{ heading: 'Our Services in Ahmedabad', sub: 'Three ways we handle your luggage in Ahmedabad', items: [
                 {
@@ -150,15 +150,15 @@ export default function AhmedabadPage() {
                 'Gota', 'Motera', 'Paldi', 'Ellis Bridge',
               ] }}
         routes={{ heading: 'Popular Routes from Ahmedabad', sub: 'Send luggage from Ahmedabad to any major city', items: [
-                { from: 'Ahmedabad', to: 'Mumbai', time: '2–5 working days' },
-                { from: 'Ahmedabad', to: 'Delhi', time: '2–5 working days' },
-                { from: 'Ahmedabad', to: 'Goa', time: '2–5 working days' },
+                { from: 'Ahmedabad', to: 'Mumbai', time: '24–72 hours' },
+                { from: 'Ahmedabad', to: 'Delhi', time: '24–72 hours' },
+                { from: 'Ahmedabad', to: 'Goa', time: '24–72 hours' },
                 { from: 'Ahmedabad', to: 'Vadodara', time: 'Same day' },
                 { from: 'Ahmedabad', to: 'Surat', time: 'Same day' },
-                { from: 'Ahmedabad', to: 'Udaipur', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Ahmedabad', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Ahmedabad', time: '2–5 working days' },
-                { from: 'Goa', to: 'Ahmedabad', time: '2–5 working days' },
+                { from: 'Ahmedabad', to: 'Udaipur', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Ahmedabad', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Ahmedabad', time: '24–72 hours' },
+                { from: 'Goa', to: 'Ahmedabad', time: '24–72 hours' },
               ] }}
         how={{ heading: 'How It Works in Ahmedabad', sub: 'From booking to delivery in 4 steps', steps: [
                 { title: 'Book Online', desc: 'Select your route, bag count, and pickup slot. Takes under 2 minutes on our website.' },
@@ -177,7 +177,7 @@ export default function AhmedabadPage() {
                 },
                 {
                   q: 'How early should I book before my Ahmedabad flight?',
-                  a: 'We recommend booking at least 24 hours before your flight. For urgent same-day pickup, WhatsApp us and we will try to accommodate.',
+                  a: 'We recommend booking at least 24 hours before your flight. Same-day pickup can also be booked online until the last time slot of the day.',
                 },
                 {
                   q: 'Do you collect bags from Ahmedabad Airport (AMD) to home?',
@@ -185,7 +185,7 @@ export default function AhmedabadPage() {
                 },
                 {
                   q: 'Is my luggage insured during delivery?',
-                  a: 'Yes. Every bag is covered with ₹50,000 standard insurance. We photograph bags at pickup for documentation. High-value upgrades available on request.',
+                  a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000. We also photograph bags at pickup for documentation.',
                 },
                 {
                   q: 'Which cities can I send luggage to from Ahmedabad?',

@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Excess Baggage Delivery Service in Vadodara — Bagdrop',
-    description: 'Door-to-door baggage pickup & delivery in Vadodara. Home to airport, airport to home, or intercity. Fully insured. Book in 2 minutes.',
+    description: 'Door-to-door baggage pickup & delivery in Vadodara. Home to airport, airport to home, or intercity. Delivery in 24–72 hours. Book in 2 minutes.',
     url: 'https://www.bagdrop.co/vadodara',
   },
 }
@@ -68,7 +68,7 @@ const jsonLd = {
           name: 'How much does excess baggage delivery cost in Vadodara?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Bagdrop pricing in Vadodara starts significantly lower than airline excess fees. On most routes, customers save 40–60% compared to airline charges. For example, a bag that an airline charges ₹4,000–6,000 for typically costs ₹1,200–2,500 with Bagdrop. Get an exact quote on our booking page.',
+            text: 'Bagdrop pricing in Vadodara starts significantly lower than airline excess fees. On most routes, customers save 40–60% compared to airline charges. Get an exact quote on our booking page.',
           },
         },
         {
@@ -123,10 +123,10 @@ export default function VadodaraPage() {
         image="/images/door-delivery.jpg"
         imagePos="center 20%"
         stats={[
-              { stat: '₹50,000', label: 'Insurance cover per bag' },
+              { stat: '₹50,000', label: 'Marine insurance cover, as an add-on' },
               { stat: '40–60%', label: 'Savings vs airline fees' },
-              { stat: '24 hrs', label: 'Advance booking required' },
-              { stat: '2–5', label: 'Working days, minimum delivery time' },
+              { stat: '50+', label: 'Cities covered' },
+              { stat: '24–72', label: 'Hours, delivery time' },
             ]}
         services={{ heading: 'Our Services in Vadodara', sub: 'Three ways we handle your luggage in Vadodara', items: [
                 {
@@ -149,14 +149,14 @@ export default function VadodaraPage() {
                 'Harni', 'Subhanpura', 'Productivity Road', 'Sayajigunj',
               ] }}
         routes={{ heading: 'Popular Routes from Vadodara', sub: 'Send luggage from Vadodara to any major city', items: [
-                { from: 'Vadodara', to: 'Mumbai', time: '2–5 working days' },
+                { from: 'Vadodara', to: 'Mumbai', time: '24–72 hours' },
                 { from: 'Vadodara', to: 'Ahmedabad', time: 'Same day' },
-                { from: 'Vadodara', to: 'Delhi', time: '2–5 working days' },
-                { from: 'Vadodara', to: 'Goa', time: '2–5 working days' },
+                { from: 'Vadodara', to: 'Delhi', time: '24–72 hours' },
+                { from: 'Vadodara', to: 'Goa', time: '24–72 hours' },
                 { from: 'Vadodara', to: 'Surat', time: 'Same day' },
-                { from: 'Vadodara', to: 'Bangalore', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Vadodara', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Vadodara', time: '2–5 working days' },
+                { from: 'Vadodara', to: 'Bangalore', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Vadodara', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Vadodara', time: '24–72 hours' },
                 { from: 'Ahmedabad', to: 'Vadodara', time: 'Same day' },
               ] }}
         how={{ heading: 'How It Works in Vadodara', sub: 'From booking to delivery in 4 steps', steps: [
@@ -172,11 +172,11 @@ export default function VadodaraPage() {
                 },
                 {
                   q: 'How much does excess baggage delivery cost in Vadodara?',
-                  a: 'Pricing depends on your route and bag count. On average, customers save 40–60% compared to airline excess fees. A bag that an airline charges ₹4,000–6,000 for typically costs ₹1,200–2,500 with Bagdrop. Book online to see your exact price.',
+                  a: 'Pricing depends on your route and bag count. On average, customers save 40–60% compared to airline excess fees. Book online to see your exact price.',
                 },
                 {
                   q: 'How early should I book before my flight?',
-                  a: 'We recommend booking at least 24 hours before your flight. For same-day pickup requests, contact us on WhatsApp and we will do our best to accommodate.',
+                  a: 'We recommend booking at least 24 hours before your flight. Same-day pickup can also be booked online until the last time slot of the day.',
                 },
                 {
                   q: 'Do you deliver from Vadodara Airport to my home?',
@@ -184,7 +184,7 @@ export default function VadodaraPage() {
                 },
                 {
                   q: 'Is my luggage insured during delivery?',
-                  a: 'Yes. Every bag we handle comes with ₹50,000 standard insurance coverage. You can upgrade for high-value items. We also photograph bags at pickup for documentation.',
+                  a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000. We also photograph bags at pickup for documentation.',
                 },
                 {
                   q: 'Which cities can I send luggage to from Vadodara?',

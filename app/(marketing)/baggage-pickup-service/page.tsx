@@ -25,7 +25,7 @@ export default function BaggagePickupServicePage() {
         { title: 'Dedicated handling', desc: 'Your bags travel in Bagdrop vehicles, not mixed with general parcels.' },
         { title: 'Proof at every step', desc: 'Photographs, seals and a receipt at pickup, with delivery confirmation at the end.' },
         { title: 'Flexible timing', desc: 'Pick a pickup window that suits your flight or checkout time.' },
-        { title: 'Insured in transit', desc: 'Standard insurance on every shipment.' },
+        { title: 'Marine insurance add-on', desc: 'Add it when you book, with cover up to ₹50,000.' },
       ]}
       steps={[
         { number: '01', title: 'Tell us the route', desc: 'Pickup point, drop point, date and number of bags.' },

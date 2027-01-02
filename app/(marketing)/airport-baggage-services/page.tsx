@@ -25,7 +25,7 @@ export default function AirportBaggageServicesPage() {
         { title: 'Excess baggage, handled', desc: 'Send the extra bags separately instead of paying airline excess fees.' },
         { title: 'Mumbai, Delhi and Ahmedabad', desc: 'Airport services from these airports to destinations across Gujarat, Maharashtra and Goa.' },
         { title: 'Made for NRIs, families and students', desc: 'Built around international arrivals, long stays and big moves.' },
-        { title: 'Insured and tracked', desc: 'Standard insurance and status updates through WhatsApp and email.' },
+        { title: 'Updates and insurance', desc: 'Status updates through WhatsApp and email, with marine insurance as an add-on.' },
       ]}
       steps={[
         { number: '01', title: 'Share your flight', desc: 'Flight number, date, number of bags and drop address.' },

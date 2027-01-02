@@ -41,7 +41,7 @@ export default function AirportDeliveryPage() {
         { title: 'Flight-aware scheduling', desc: 'We track your flight in real time and adjust pickup/delivery windows if your flight is delayed.' },
         { title: 'All terminal coverage', desc: 'We operate at T1, T2, T3 across Mumbai, Delhi, Ahmedabad, and Goa airports.' },
         { title: 'WhatsApp & email updates', desc: 'We send you status updates at every stage — pickup confirmed, in transit, and delivered. Live tracking coming soon.' },
-        { title: 'Fully insured', desc: '₹50,000 standard insurance. Upgrade available for high-value baggage.' },
+        { title: 'Marine insurance add-on', desc: 'Add it when you book, with cover up to ₹50,000.' },
       ]}
       steps={[
         { number: '01', title: 'Book online', desc: 'Enter your flight details, pickup address, and preferred slot. Under 2 minutes.' },

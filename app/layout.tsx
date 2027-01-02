@@ -274,7 +274,7 @@ export default function RootLayout({
                 '@id': 'https://www.bagdrop.co/door-to-door#service',
                 'serviceType': 'Door to Door Luggage Delivery',
                 'name': 'Door-to-Door Luggage Delivery Service India',
-                'description': 'Intercity door-to-door luggage delivery across Gujarat, Maharashtra, and Goa. Reliable timelines, insured transit.',
+                'description': 'Intercity door-to-door luggage delivery across Gujarat, Maharashtra, and Goa. Delivery in 24–72 hours.',
                 'provider': { '@id': 'https://www.bagdrop.co/#business' },
                 'areaServed': [
                   { '@type': 'State', 'name': 'Gujarat' },

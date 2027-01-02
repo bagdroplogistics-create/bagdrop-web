@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 const VALUES = [
   { icon: Plane,  title: 'Aviation-first',  desc: 'We think like an airport, not a courier. Every process is designed around the traveller\'s journey.' },
-  { icon: Shield, title: 'Trust above all', desc: 'Your bags are insured, tracked, and treated with the same care you expect from a premium airline.' },
-  { icon: Zap,    title: '2–5 Working Day Delivery', desc: 'Delivery to all locations takes a minimum of 2–5 working days, counted from the date we receive your bags. Book early and plan around it.' },
+  { icon: Shield, title: 'Trust above all', desc: 'Your bags are sealed, tracked, and treated with the same care you expect from a premium airline.' },
+  { icon: Zap,    title: '24–72 Hour Delivery', desc: 'Delivery to all locations takes 24–72 hours, counted from the time we receive your bags.' },
   { icon: Heart,  title: 'Built for India', desc: 'From NRI families landing at BOM to students shipping to Pune — we\'re solving a uniquely Indian problem.' },
 ]
 
@@ -31,7 +31,7 @@ const MILESTONES = [
 const NUMBERS = [
   { label: 'Bags Delivered', value: '12,000+' },
   { label: 'Cities Covered', value: '50+' },
-  { label: 'Pickup Notice',   value: '24 hrs' },
+  { label: 'Delivery Time',   value: '24–72 hrs' },
   { label: 'Customer Rating', value: '4.9 / 5' },
 ]
 

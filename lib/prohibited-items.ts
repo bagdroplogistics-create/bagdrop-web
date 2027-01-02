@@ -31,3 +31,16 @@ export const PROHIBITED_DISCLAIMER_TEXT =
 
 export const PROHIBITED_ACK_TEXT =
   'I have read and understood the prohibited-items list and confirm that I will not hand over any prohibited items to BagDrop. I understand that I am responsible for the contents of my baggage.'
+
+// Full list shown on My Booking: the twelve above plus the two that the "Items not allowed" picture on the
+// indemnity bond page also shows. Kept apart so the Y2K form and its recorded version stay exactly as they were.
+export const PROHIBITED_ITEMS_FULL_VERSION = 'prohibited-items-v2-2027-01'
+
+export const PROHIBITED_ITEMS_FULL: ReadonlyArray<{ id: string; label: string }> = [
+  ...PROHIBITED_ITEMS,
+  { id: 'jewellery', label: 'Jewellery' },
+  { id: 'valuables', label: 'Valuable items' },
+]
+
+/** Audit-log action written when a customer ticks the box on My Booking. */
+export const PROHIBITED_ACK_ACTION = 'prohibited-items list accepted'

@@ -42,7 +42,7 @@ export function DetailsStep({ state, onChange }: StepProps) {
         </div>
         <div className="space-y-2">
           <label htmlFor="notes" className={LABEL}>Special instructions</label>
-          <textarea id="notes" rows={2} placeholder="e.g. Ring doorbell twice, fragile items inside..." value={state.notes} onChange={e => onChange({ notes: e.target.value })} className={cn(INPUT, 'h-auto resize-none py-3')} />
+          <textarea id="notes" rows={2} placeholder="e.g. Call 30 minutes before pickup, collect from the hotel reception, one bag has fragile items" value={state.notes} onChange={e => onChange({ notes: e.target.value })} className={cn(INPUT, 'h-auto resize-none py-3')} />
         </div>
       </div>
     </div>

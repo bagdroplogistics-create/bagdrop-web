@@ -10,7 +10,7 @@ import { useInView, useReducedMotion } from 'framer-motion'
 const METRICS = [
   { value: '12,000+', label: 'Bags Delivered' },
   { value: '50+',     label: 'Cities Covered' },
-  { value: '24',      label: 'Hours Advance Booking' },
+  { value: '24–72',   label: 'Hours Delivery Time' },
   { value: '4.9/5',   label: 'Customer Rating' },
 ] as const
 

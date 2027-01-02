@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Excess Baggage Delivery Service in Delhi — Bagdrop',
-    description: 'Door-to-door baggage pickup & delivery in Delhi. Home to airport, airport to home, or intercity. Fully insured. Book in 2 minutes.',
+    description: 'Door-to-door baggage pickup & delivery in Delhi. Home to airport, airport to home, or intercity. Delivery in 24–72 hours. Book in 2 minutes.',
     url: 'https://www.bagdrop.co/delhi',
   },
 }
@@ -124,10 +124,10 @@ export default function DelhiPage() {
         image="/images/web-slider.jpg"
         imagePos="center"
         stats={[
-              { stat: '₹50,000', label: 'Insurance cover per bag' },
+              { stat: '₹50,000', label: 'Marine insurance cover, as an add-on' },
               { stat: '40–60%', label: 'Savings vs airline fees' },
-              { stat: '24 hrs', label: 'Advance booking required' },
-              { stat: '2–5', label: 'Working days, minimum delivery time' },
+              { stat: '50+', label: 'Cities covered' },
+              { stat: '24–72', label: 'Hours, delivery time' },
             ]}
         services={{ heading: 'Our Services in Delhi', sub: 'Three ways we handle your luggage in Delhi', items: [
                 {
@@ -150,15 +150,15 @@ export default function DelhiPage() {
                 'Noida', 'Gurgaon', 'Faridabad', 'Ghaziabad',
               ] }}
         routes={{ heading: 'Popular Routes from Delhi', sub: 'Send luggage from Delhi to any major city', items: [
-                { from: 'Delhi', to: 'Mumbai', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Ahmedabad', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Goa', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Vadodara', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Udaipur', time: '2–5 working days' },
+                { from: 'Delhi', to: 'Mumbai', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Ahmedabad', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Goa', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Vadodara', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Udaipur', time: '24–72 hours' },
                 { from: 'Delhi', to: 'Jaipur', time: 'Same day' },
-                { from: 'Mumbai', to: 'Delhi', time: '2–5 working days' },
-                { from: 'Ahmedabad', to: 'Delhi', time: '2–5 working days' },
-                { from: 'Goa', to: 'Delhi', time: '2–5 working days' },
+                { from: 'Mumbai', to: 'Delhi', time: '24–72 hours' },
+                { from: 'Ahmedabad', to: 'Delhi', time: '24–72 hours' },
+                { from: 'Goa', to: 'Delhi', time: '24–72 hours' },
               ] }}
         how={{ heading: 'How It Works in Delhi', sub: 'From booking to delivery in 4 steps', steps: [
                 { title: 'Book Online', desc: 'Select your route, bag count, and pickup slot. Takes under 2 minutes on our website.' },
@@ -177,7 +177,7 @@ export default function DelhiPage() {
                 },
                 {
                   q: 'How early should I book before my Delhi flight?',
-                  a: 'We recommend booking at least 24 hours before your flight. For urgent same-day pickup, WhatsApp us and we will try to accommodate.',
+                  a: 'We recommend booking at least 24 hours before your flight. Same-day pickup can also be booked online until the last time slot of the day.',
                 },
                 {
                   q: 'Do you collect bags from Delhi Airport (IGI) to home?',
@@ -185,7 +185,7 @@ export default function DelhiPage() {
                 },
                 {
                   q: 'Is my luggage insured during delivery?',
-                  a: 'Yes. Every bag is covered with ₹50,000 standard insurance. We photograph bags at pickup for documentation. High-value upgrades are available on request.',
+                  a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000. We also photograph bags at pickup for documentation.',
                 },
                 {
                   q: 'Which cities can I send luggage to from Delhi?',

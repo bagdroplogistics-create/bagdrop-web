@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 type Doc = { id: string; kind: 'signed_bond' | 'id_proof'; id_type: string | null; status: string; rejection_reason: string | null; original_name: string | null; uploaded_at: string; source: string; superseded_by: string | null; url: string | null; reviewed_by: string | null }
-const ID_LABEL: Record<string, string> = { voter_id: 'Voter ID Card', aadhaar: 'Aadhaar Card', passport: 'Passport', pan: 'PAN Card' }
+const ID_LABEL: Record<string, string> = { voter_id: 'Voter ID Card', aadhaar: 'Aadhaar Card', passport: 'Passport', pan: 'PAN Card (not accepted)' }
 const COLOR: Record<string, string> = { verified: '#15803d', rejected: '#b91c1c', under_review: '#1d4ed8', received: '#b45309', pending: '#6b7280' }
 
 export default function BookingDocumentsPanel({ adminKey, bookingId }: { adminKey: string; bookingId: string }) {
@@ -78,7 +78,7 @@ export default function BookingDocumentsPanel({ adminKey, bookingId }: { adminKe
           <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Record a document received by email / WhatsApp</summary>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'center', fontSize: 12 }}>
             <select value={kind} onChange={e => setKind(e.target.value as never)}><option value="signed_bond">Signed bond</option><option value="id_proof">Identity proof</option></select>
-            {kind === 'id_proof' && <select value={idType} onChange={e => setIdType(e.target.value)}>{Object.entries(ID_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
+            {kind === 'id_proof' && <select value={idType} onChange={e => setIdType(e.target.value)}>{Object.entries(ID_LABEL).filter(([v]) => v !== 'pan').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
             <select value={source} onChange={e => setSource(e.target.value)}><option value="email">Received by email</option><option value="whatsapp">Received on WhatsApp</option><option value="admin">Other</option></select>
             <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => upload(e.target.files?.[0])} />
           </div>

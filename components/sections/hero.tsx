@@ -45,7 +45,7 @@ const SLIDES = [
   },
 ]
 
-const TRUST = ['2–5 working day delivery', 'Fully insured']
+const TRUST = ['24–72 hour delivery', 'Marine insurance add-on']
 const HOLD = 6500
 const CORD = [64, 20, 44] // resting cord length of each tag, px
 

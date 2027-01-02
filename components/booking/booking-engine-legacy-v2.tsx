@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { calculatePrice } from '@/lib/pricing'
 import { flightFixups, t2ArrivalTimeMissing } from '@/lib/t2-arrival'
 import { adjustPickup } from '@/lib/pickup-adjust'
+import { pickupIsAhead } from '@/lib/pickup-window'
 import { SERVICE_TYPES, SITE } from '@/lib/constants'
 import { INITIAL_BOOKING_STATE, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid, minDeliveryDate } from '@/lib/booking-types'
 import type { BookingState } from '@/lib/booking-types'
@@ -29,7 +30,7 @@ import { ReviewStep, SidePass } from './v2/boarding-pass'
 const STEPS: { label: string; icon: React.ElementType; ok: (s: BookingState) => boolean }[] = [
   { label: 'Service', icon: BriefcaseBusiness, ok: s => !!s.serviceId },
   { label: 'Route', icon: RouteIcon, ok: isStep1Valid },
-  { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
+  { label: 'Schedule', icon: CalendarDays, ok: s => !!(s.date && s.timeSlotId && pickupIsAhead(s.date, s.timeSlotId)) && (!s.deliveryDate || s.deliveryDate >= minDeliveryDate(s.date, s.fromCity, s.toCity)) },
   { label: 'Bags', icon: Luggage, ok: isStep2Valid },
   { label: 'Address', icon: MapPin, ok: s => isStep3Valid(s) && !t2ArrivalTimeMissing(s) },
   { label: 'Details', icon: UserRound, ok: isStep4Valid },
@@ -89,8 +90,8 @@ function helpLink(b: BookingState, label: string): string {
 // Same three claims as the live page header. They drift a few pixels, slowly and out of step with
 // each other; the drift is off when the visitor prefers reduced motion (MotionConfig below).
 const TRUST = [
-  { label: 'Fully Insured',            icon: ShieldCheck, tone: 'text-emerald-700', place: 'xl:mr-16' },
-  { label: '2–5 Working Day Delivery', icon: Clock,       tone: 'text-brand-dark',  place: '' },
+  { label: 'Marine Insurance Add-on',  icon: ShieldCheck, tone: 'text-emerald-700', place: 'xl:mr-16' },
+  { label: '24–72 Hour Delivery', icon: Clock,       tone: 'text-brand-dark',  place: '' },
   { label: '12,000+ Bags Delivered',   icon: Luggage,     tone: 'text-sky-700',     place: 'xl:mr-28' },
 ]
 function TrustBadges() {

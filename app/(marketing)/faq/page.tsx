@@ -18,7 +18,7 @@ const FAQS = [
   {
     category: 'Booking',
     items: [
-      { q: 'How far in advance do I need to book?', a: 'We recommend at least 24 hours for airport pickups and intercity. Same-day may be available in select cities — check at checkout.' },
+      { q: 'How far in advance do I need to book?', a: 'Same-day pickup is open online until the last time slot of the day. If you can, book at least 24 hours before your flight, so your bags have time to arrive.' },
       { q: 'Can I change or cancel my booking?', a: 'Yes. Contact us on WhatsApp to change or cancel your booking. For a full refund, cancellations must be made at least 7 days before the scheduled pick-up time — for all destinations.' },
       { q: 'How do I book for multiple people or a group?', a: 'Use our Group / Wedding booking option. You can add up to 30 bags in a single booking. For larger volumes, contact us for a custom quote.' },
     ],
@@ -35,7 +35,7 @@ const FAQS = [
     category: 'Updates & Insurance',
     items: [
       { q: 'Can I track my bag?', a: 'You receive WhatsApp and email updates at every stage — pickup confirmed, in transit, and delivered. Live bag tracking will be available soon.' },
-      { q: 'What if my bag is damaged or lost?', a: 'You can buy up to ₹50,000 premium coverage at checkout for high-value items.' },
+      { q: 'What if my bag is damaged or lost?', a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000.' },
       { q: 'Is my bag safe during transit?', a: 'Your bag is sealed, photographed, and documented at pickup. We use dedicated vehicles.' },
     ],
   },
@@ -43,7 +43,7 @@ const FAQS = [
     category: 'Pricing & Payment',
     items: [
       { q: 'How is pricing calculated?', a: 'Pricing depends on route, distance, number of bags, weight category, and service type. Get an instant quote on our booking page.' },
-      { q: 'How much can I save vs. airline excess fees?', a: 'Most customers save 40–60% compared to airline excess baggage charges. For a bag the airline would charge ₹5,000 for, Bagdrop typically costs ₹1,500–2,500.' },
+      { q: 'How much can I save vs. airline excess fees?', a: 'Most customers save 40–60% compared to airline excess baggage charges.' },
       { q: 'Do you offer GST invoices for corporate bookings?', a: 'Yes. Corporate accounts get GST invoices, monthly billing, and dedicated account management. Contact us to set up a corporate account.' },
     ],
   },

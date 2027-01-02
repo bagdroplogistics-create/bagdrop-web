@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getCustomer, ownsBooking } from '@/lib/customer-auth'
+import { PROHIBITED_ACK_ACTION, PROHIBITED_ITEMS_FULL_VERSION } from '@/lib/prohibited-items'
 
 const COLS =
   'id, tracking_id, status, customer_name, customer_phone, customer_email, service_type, service_label, ' +
@@ -44,5 +45,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ trac
 
   const exp = quote?.valid_until ? new Date(String(quote.valid_until)).getTime() < Date.now() : false
   const expired = exp && !['accepted', 'rejected'].includes(String(quote?.status))
-  return NextResponse.json({ booking: { ...(b as object), status_history: undefined }, quote: quote ? { ...quote, expired } : null })
+  const { data: ackRow } = await supabaseAdmin.from('booking_audit_log').select('id')
+    .eq('booking_id', bid).eq('action', PROHIBITED_ACK_ACTION).eq('to_value', PROHIBITED_ITEMS_FULL_VERSION).limit(1)
+  return NextResponse.json({ prohibited_ack: !!ackRow?.length, booking: { ...(b as object), status_history: undefined }, quote: quote ? { ...quote, expired } : null })
 }

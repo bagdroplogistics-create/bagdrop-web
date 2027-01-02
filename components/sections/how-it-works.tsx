@@ -11,7 +11,7 @@ const STEPS = [
   { label: 'Book',     Icon: BookOpen,     description: 'Choose your route, bag type, and preferred pickup slot. Takes under 2 minutes.' },
   { label: 'Pickup',   Icon: Truck,        description: 'Our team arrives at your door at the confirmed slot — no waiting, no calls.' },
   { label: 'Updates',  Icon: MapPin,       description: 'Receive WhatsApp and email updates at every stage — pickup, in transit, and delivered.' },
-  { label: 'Delivery', Icon: CheckCircle2, description: 'Your bags arrive at the destination. Before you do. Always insured.' },
+  { label: 'Delivery', Icon: CheckCircle2, description: 'Your bags arrive at the destination within 24–72 hours.' },
 ] as const
 
 const H = 300                                     // height of the climb, px
@@ -26,7 +26,7 @@ function Cloud({ className, style }: { className: string; style?: React.CSSPrope
 interface Props { heading?: string; sub?: string; steps?: { title: string; desc: string }[] }
 
 /** Home page wording by default; service and city pages pass their own four steps. */
-export function HowItWorks({ heading = 'Four steps to travel free', sub = 'From booking to delivery — the whole process is designed to be invisible.', steps }: Props = {}) {
+export function HowItWorks({ heading = 'Four steps to travel hands-free', sub = 'From booking to delivery — the whole process is designed to be invisible.', steps }: Props = {}) {
   const list = steps ? steps.slice(0, 4).map((s, i) => ({ label: s.title, description: s.desc, Icon: STEPS[i].Icon })) : STEPS
   const ref = useRef<HTMLDivElement>(null)
   const still = useReducedMotion()

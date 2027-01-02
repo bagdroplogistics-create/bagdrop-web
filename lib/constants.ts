@@ -283,7 +283,7 @@ export const TIME_SLOTS = [
 export const TRUST_METRICS = [
   { value: '12,000+', label: 'Bags Delivered', suffix: '' },
   { value: '50',      label: 'Cities Covered', suffix: '+' },
-  { value: '24',      label: 'Hours Advance Booking', suffix: '' },
+  { value: '24–72',   label: 'Hours Delivery Time', suffix: '' },
   { value: '4.9',     label: 'Customer Rating', suffix: '/5' },
 ] as const
 
@@ -298,8 +298,8 @@ export const NAV_LINKS = [
 export const ADDON_SERVICES = [
   {
     id: 'insurance',
-    label: 'Insurance Upgrade',
-    description: 'Extended coverage up to Rs. 50,000',
+    label: 'Marine Insurance',
+    description: 'Cover up to Rs. 50,000',
     price: 299,
     icon: 'shield-check',
   },

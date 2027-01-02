@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Excess Baggage Delivery Service in Mumbai — Bagdrop',
-    description: 'Door-to-door baggage pickup & delivery in Mumbai. Home to airport, airport to home, or intercity. Fully insured. Book in 2 minutes.',
+    description: 'Door-to-door baggage pickup & delivery in Mumbai. Home to airport, airport to home, or intercity. Delivery in 24–72 hours. Book in 2 minutes.',
     url: 'https://www.bagdrop.co/mumbai',
   },
 }
@@ -69,7 +69,7 @@ const jsonLd = {
           name: 'How much does excess baggage delivery cost in Mumbai?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Bagdrop pricing in Mumbai is significantly lower than airline excess fees. Customers typically save 40–60%. A bag that costs ₹4,000–8,000 in airline excess typically costs ₹1,500–2,800 with Bagdrop. Get an exact quote on our booking page.',
+            text: 'Bagdrop pricing in Mumbai is significantly lower than airline excess fees. Customers typically save 40–60%. Get an exact quote on our booking page.',
           },
         },
         {
@@ -124,10 +124,10 @@ export default function MumbaiPage() {
         image="/images/mumbai-airport-night-tarmac.jpg"
         imagePos="center"
         stats={[
-              { stat: '₹50,000', label: 'Insurance cover per bag' },
+              { stat: '₹50,000', label: 'Marine insurance cover, as an add-on' },
               { stat: '40–60%', label: 'Savings vs airline fees' },
-              { stat: '24 hrs', label: 'Advance booking required' },
-              { stat: '2–5', label: 'Working days, minimum delivery time' },
+              { stat: '50+', label: 'Cities covered' },
+              { stat: '24–72', label: 'Hours, delivery time' },
             ]}
         services={{ heading: 'Our Services in Mumbai', sub: 'Three ways we handle your luggage in Mumbai', items: [
                 {
@@ -151,15 +151,15 @@ export default function MumbaiPage() {
                 'Mulund', 'Vikhroli', 'Kurla', 'Santacruz',
               ] }}
         routes={{ heading: 'Popular Routes from Mumbai', sub: 'Send luggage from Mumbai to any major city', items: [
-                { from: 'Mumbai', to: 'Delhi', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Ahmedabad', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Goa', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Vadodara', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Udaipur', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Bangalore', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Mumbai', time: '2–5 working days' },
-                { from: 'Ahmedabad', to: 'Mumbai', time: '2–5 working days' },
-                { from: 'Goa', to: 'Mumbai', time: '2–5 working days' },
+                { from: 'Mumbai', to: 'Delhi', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Ahmedabad', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Goa', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Vadodara', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Udaipur', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Bangalore', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Mumbai', time: '24–72 hours' },
+                { from: 'Ahmedabad', to: 'Mumbai', time: '24–72 hours' },
+                { from: 'Goa', to: 'Mumbai', time: '24–72 hours' },
               ] }}
         how={{ heading: 'How It Works in Mumbai', sub: 'From booking to delivery in 4 steps', steps: [
                 { title: 'Book Online', desc: 'Select your route, bag count, and pickup slot. Takes under 2 minutes on our website.' },
@@ -178,7 +178,7 @@ export default function MumbaiPage() {
                 },
                 {
                   q: 'How early should I book before my flight from Mumbai?',
-                  a: 'We recommend booking at least 24 hours before your flight. For urgent same-day pickup, WhatsApp us and we will try our best to accommodate.',
+                  a: 'We recommend booking at least 24 hours before your flight. Same-day pickup can also be booked online until the last time slot of the day.',
                 },
                 {
                   q: 'Do you collect bags from Mumbai Airport arrivals?',
@@ -186,7 +186,7 @@ export default function MumbaiPage() {
                 },
                 {
                   q: 'Is my luggage insured during delivery?',
-                  a: 'Yes. Every bag is covered with ₹50,000 standard insurance. We photograph bags at pickup for documentation. High-value upgrades are available on request.',
+                  a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000. We also photograph bags at pickup for documentation.',
                 },
                 {
                   q: 'Which cities can I send luggage to from Mumbai?',

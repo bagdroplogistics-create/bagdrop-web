@@ -171,26 +171,25 @@ export function isStep2Valid(s: BookingState): boolean {
   return true
 }
 
-// Cities in the Gujarat–Mumbai–Pune corridor. A route is "long" (2–5 working
-// day delivery) when either end is OUTSIDE this set — e.g. Vadodara→Delhi,
+// Cities in the Gujarat–Mumbai–Pune corridor. A route is "long" when either end is OUTSIDE this set — e.g. Vadodara→Delhi,
 // Ahmedabad→Delhi, Mumbai→Goa, Mumbai→Bangalore.
 const SHORT_CORRIDOR_CITIES = new Set<string>([
   'ahmedabad', 'baroda', 'anand', 'dahod', 'nadiad', 'surat', 'gujarat',
   'mumbai', 'navi-mumbai', 'pune',
 ])
-export const LONG_ROUTE_GAP_DAYS = 2
+export const LONG_ROUTE_GAP_DAYS = 1
 
 export function isLongRoute(from: string | null | undefined, to: string | null | undefined): boolean {
   if (!from || !to) return false
   return !SHORT_CORRIDOR_CITIES.has(from) || !SHORT_CORRIDOR_CITIES.has(to)
 }
 
-/** Days required between pickup and delivery: 3 for long routes, otherwise 2. */
+/** Days required between pickup and delivery. Delivery takes 24–72 hours on every route (founder, 2 Jan 2027), so the earliest is the next day. */
 export function minDeliveryGapDays(from?: string | null, to?: string | null): number {
-  return isLongRoute(from, to) ? LONG_ROUTE_GAP_DAYS : 2
+  return isLongRoute(from, to) ? LONG_ROUTE_GAP_DAYS : 1
 }
 
-/** Earliest allowed delivery date: pickup date + gap (2 days, or 3 on long routes). 'YYYY-MM-DD' in, out. */
+/** Earliest allowed delivery date: pickup date + gap. 'YYYY-MM-DD' in, out. */
 export function minDeliveryDate(pickup: string, from?: string | null, to?: string | null): string {
   const [y, m, d] = pickup.split('-').map(Number)
   if (!y || !m || !d) return ''

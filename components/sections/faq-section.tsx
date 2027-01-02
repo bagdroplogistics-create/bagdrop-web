@@ -12,12 +12,12 @@ const FAQS = [
   {
     question: 'How far in advance do I need to book?',
     answer:
-      'We recommend booking at least 24 hours in advance for airport pickups and intercity deliveries. Same-day service may be available in select cities — check at checkout.',
+      'Same-day pickup is open online until the last time slot of the day. If you can, book at least 24 hours before your flight, so your bags have time to arrive.',
   },
   {
     question: 'What happens if my bag is damaged or lost?',
     answer:
-      'Every Bagdrop delivery includes standard insurance coverage. If anything happens to your bag, we initiate a claim immediately. You can also buy up to ₹50,000 premium coverage at checkout for high-value items.',
+      'You can add marine insurance when you book, with cover up to ₹50,000. If anything happens to an insured bag, we start the claim immediately.',
   },
   {
     question: 'Which cities do you currently operate in?',

@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { getCustomer, ownsBooking } from '@/lib/customer-auth'
+import { PROHIBITED_ITEMS_FULL_VERSION } from '@/lib/prohibited-items'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ tracking: string }> }) {
   const { tracking } = await params
@@ -12,6 +13,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tra
   const body = await req.json().catch(() => null)
   const action = body?.action
   if (action !== 'accept' && action !== 'decline') return NextResponse.json({ error: 'Invalid action.' }, { status: 400 })
+
+  if (action === 'accept' && body?.prohibited_ack !== PROHIBITED_ITEMS_FULL_VERSION) {
+    return NextResponse.json({ error: 'Please read the list of items not allowed and tick the box before accepting. If you do not see it, refresh the page.' }, { status: 400 })
+  }
 
   const { data: b } = await supabaseAdmin
     .from('bookings').select('id, status, customer_phone, customer_email, status_history')
@@ -38,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tra
   const hist = Array.isArray(b.status_history) ? [...b.status_history] : []
 
   if (action === 'accept') {
-    hist.push({ status: 'accepted', from: 'quote_sent', to: 'accepted', timestamp: now, changed_by: 'customer', note: 'Customer accepted the quotation from the dashboard' })
+    hist.push({ status: 'accepted', from: 'quote_sent', to: 'accepted', timestamp: now, changed_by: 'customer', note: `Customer accepted the quotation from the dashboard. Prohibited-items list accepted (${PROHIBITED_ITEMS_FULL_VERSION})` })
     // Conditional on the current status so a double click / race can't apply twice.
     const { data: upd } = await supabaseAdmin.from('bookings')
       .update({ status: 'accepted', status_history: hist, updated_at: now })

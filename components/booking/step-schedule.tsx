@@ -33,7 +33,7 @@ interface StepScheduleProps {
    * is completely unaffected.
    */
   hiddenAddonIds?: string[]
-  /** Show the "Delivery Timeline: minimum 2–5 working days" badge. Skybird partner form only. */
+  /** Show the "Delivery Timeline: 24–72 hours" badge. Skybird partner form only. */
   showDeliveryTimeline?: boolean
   /** Mumbai T2 arrivals must give the flight arrival time (MGAS code). Public website form only. */
   requireT2ArrivalTime?: boolean
@@ -125,12 +125,12 @@ export function StepSchedule({ state, onChange, onNext, onBack, hiddenAddonIds =
           onChange={e => onChange({ deliveryDate: e.target.value })}
           className="input-base"
         />
-        <p className="text-xs text-text-muted">Delivery must be at least {gapDays} days after pickup{isLongRoute(state.fromCity, state.toCity) ? ' (long-distance route: 2–5 working days)' : ''}.</p>
+        <p className="text-xs text-text-muted">Delivery takes 24–72 hours after pickup.</p>
         {showDeliveryTimeline && (
           <div className="mt-2 inline-flex items-start gap-2 rounded-xl border border-brand/20 bg-brand-light px-3 py-2">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" strokeWidth={1.75} />
             <p className="text-xs font-medium leading-snug text-brand">
-              Delivery Timeline: minimum 2–5 working days from the date we receive your bags.
+              Delivery Timeline: 24–72 hours from the time we receive your bags.
             </p>
           </div>
         )}

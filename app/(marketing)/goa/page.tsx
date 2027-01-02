@@ -125,10 +125,10 @@ export default function GoaPage() {
         image="/images/wedding-slide.jpg"
         imagePos="center"
         stats={[
-              { stat: '₹50,000', label: 'Insurance cover per bag' },
+              { stat: '₹50,000', label: 'Marine insurance cover, as an add-on' },
               { stat: '40–60%', label: 'Savings vs airline fees' },
-              { stat: '24 hrs', label: 'Advance booking required' },
-              { stat: '2–5', label: 'Working days, minimum delivery time' },
+              { stat: '50+', label: 'Cities covered' },
+              { stat: '24–72', label: 'Hours, delivery time' },
             ]}
         services={{ heading: 'Our Services in Goa', sub: 'Four ways we handle your luggage in Goa', items: [
                 {
@@ -155,15 +155,15 @@ export default function GoaPage() {
                 'Vasco', 'Dabolim', 'Old Goa', 'Ponda',
               ] }}
         routes={{ heading: 'Popular Routes from Goa', sub: 'Send luggage from Goa to any major city', items: [
-                { from: 'Goa', to: 'Mumbai', time: '2–5 working days' },
-                { from: 'Goa', to: 'Delhi', time: '2–5 working days' },
-                { from: 'Goa', to: 'Ahmedabad', time: '2–5 working days' },
-                { from: 'Goa', to: 'Bangalore', time: '2–5 working days' },
-                { from: 'Goa', to: 'Pune', time: '2–5 working days' },
-                { from: 'Goa', to: 'Vadodara', time: '2–5 working days' },
-                { from: 'Mumbai', to: 'Goa', time: '2–5 working days' },
-                { from: 'Delhi', to: 'Goa', time: '2–5 working days' },
-                { from: 'Ahmedabad', to: 'Goa', time: '2–5 working days' },
+                { from: 'Goa', to: 'Mumbai', time: '24–72 hours' },
+                { from: 'Goa', to: 'Delhi', time: '24–72 hours' },
+                { from: 'Goa', to: 'Ahmedabad', time: '24–72 hours' },
+                { from: 'Goa', to: 'Bangalore', time: '24–72 hours' },
+                { from: 'Goa', to: 'Pune', time: '24–72 hours' },
+                { from: 'Goa', to: 'Vadodara', time: '24–72 hours' },
+                { from: 'Mumbai', to: 'Goa', time: '24–72 hours' },
+                { from: 'Delhi', to: 'Goa', time: '24–72 hours' },
+                { from: 'Ahmedabad', to: 'Goa', time: '24–72 hours' },
               ] }}
         how={{ heading: 'How It Works in Goa', sub: 'From booking to delivery in 4 steps', steps: [
                 { title: 'Book Online', desc: 'Select your route, bag count, and pickup slot. Takes under 2 minutes on our website.' },
@@ -190,7 +190,7 @@ export default function GoaPage() {
                 },
                 {
                   q: 'Is my luggage insured during delivery?',
-                  a: 'Yes. Every bag is covered with ₹50,000 standard insurance. We photograph bags at pickup for documentation. High-value upgrades are available on request.',
+                  a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000. We also photograph bags at pickup for documentation.',
                 },
                 {
                   q: 'Which cities can I send luggage to from Goa?',

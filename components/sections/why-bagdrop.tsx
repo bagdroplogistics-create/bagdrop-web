@@ -6,13 +6,13 @@ import { Clock, Radio, ShieldCheck, TrendingDown } from 'lucide-react'
 
 const REASONS = [
   { Icon: TrendingDown, stat: '60%', statLabel: 'cheaper than airline excess fees', title: 'Skip the airline fees',
-    description: 'Airlines charge ₹3,000–8,000 for excess baggage. Bagdrop ships the same bag for significantly less — and picks it up from your door.' },
+    description: 'Bagdrop ships your extra bags for significantly less than airline excess fees — and picks them up from your door.' },
   { Icon: Radio, stat: '100%', statLabel: 'WhatsApp & email updates', title: 'Always in the loop',
     description: 'You get WhatsApp and email updates at every stage — pickup confirmed, in transit, and delivered. Bag tracking coming soon.' },
-  { Icon: ShieldCheck, stat: '₹50K', statLabel: 'standard insurance coverage', title: 'Insure, every time',
-    description: 'Get your Marine Insurance as per insurance policy.' },
-  { Icon: Clock, stat: '2–5', statLabel: 'working days, typical delivery time', title: 'Planned around your flight',
-    description: 'We schedule around your flight. Your bags are there before your taxi arrives — not the next morning.' },
+  { Icon: ShieldCheck, stat: 'Add-on', statLabel: 'marine insurance, when you book', title: 'Marine insurance, if you want it',
+    description: 'Add marine insurance to your booking in one tap, with cover up to ₹50,000 as per the insurance policy.' },
+  { Icon: Clock, stat: '24–72', statLabel: 'hours, typical delivery time', title: 'Planned around your flight',
+    description: 'We schedule pickup and delivery around your flight, so your bags reach you within 24–72 hours.' },
 ] as const
 
 export function WhyBagdrop() {
@@ -31,9 +31,9 @@ export function WhyBagdrop() {
           <p className="mt-4 max-w-md text-base leading-relaxed sm:text-lg text-white/85">Not a courier. Not a taxi. A purpose-built travel infrastructure that makes heavy bags someone else&apos;s problem.</p>
         </div>
 
-        <ul className="mt-12 space-y-8 lg:mt-0 lg:space-y-[18vh]" role="list">
+        <ul className="mt-12 space-y-5 sm:space-y-8 lg:mt-0 lg:space-y-[18vh]" role="list">
           {REASONS.map((r, i) => (
-            <li key={r.title} className="sticky top-[calc(5.5rem+var(--i)*0.6rem)] drop-shadow-[0_14px_26px_rgba(0,0,0,0.4)] sm:top-[calc(6rem+var(--i)*1.4rem)]" style={{ '--i': i } as React.CSSProperties}>
+            <li key={r.title} className="drop-shadow-[0_14px_26px_rgba(0,0,0,0.4)] sm:sticky sm:top-[calc(6rem+var(--i)*1.4rem)]" style={{ '--i': i } as React.CSSProperties}>
               <article className="pass grid overflow-hidden rounded-2xl bg-white sm:grid-cols-[220px_minmax(0,1fr)]">
                 <div className="flex flex-col justify-center bg-brand p-6 text-[#172638] sm:p-7">
                   <p className="font-display text-[44px] sm:text-5xl font-extrabold leading-none tracking-[-0.04em]">{r.stat}</p>

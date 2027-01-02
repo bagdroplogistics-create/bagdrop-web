@@ -25,7 +25,7 @@ export default function HomeBaggageDropPage() {
         { title: 'Sealed and photographed', desc: 'Every bag is photographed and sealed at pickup, with a receipt issued on the spot.' },
         { title: 'Updates on WhatsApp and email', desc: 'You are told when the bags are picked up and when they reach the airport.' },
         { title: 'Heavy and extra bags welcome', desc: 'Ideal for families, students and anyone carrying more than the airline allows.' },
-        { title: 'Insured in transit', desc: 'Standard insurance on every shipment, with upgrades available for high-value items.' },
+        { title: 'Marine insurance add-on', desc: 'Add it when you book, with cover up to ₹50,000.' },
       ]}
       steps={[
         { number: '01', title: 'Book online', desc: 'Share your pickup address, flight details and number of bags.' },
@@ -36,7 +36,7 @@ export default function HomeBaggageDropPage() {
       faqs={[
         { q: 'How early should I book home baggage drop?', a: 'Book at least 24 hours before your flight. For early-morning flights, we recommend booking two days ahead.' },
         { q: 'Which cities do you cover?', a: 'Mumbai, Delhi, Ahmedabad and Vadodara, with routes across Gujarat, Maharashtra and Goa. Message us for other cities.' },
-        { q: 'Is my luggage insured?', a: 'Yes. Standard insurance applies to every shipment, with higher cover available at checkout.' },
+        { q: 'Is my luggage insured?', a: 'Marine insurance is available as an add-on when you book, with cover up to ₹50,000.' },
       ]}
       ctaHeadline="Skip the baggage queue."
       ctaBody="Book home baggage drop in under two minutes."
