@@ -13,9 +13,9 @@ const SERVICES = [
   { id: 'airport-delivery',     Icon: PlaneLanding,  label: 'Airport Delivery',     tag: 'Most popular', pos: 'center 40%',
     description: 'Land and walk out empty-handed. We collect your bags at arrivals and deliver them to your hotel or home.',
     photo: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1000&h=1000&q=75&auto=format&fit=crop' },
-  { id: 'door-to-door',         Icon: Home,          label: 'Door-to-Door',         tag: null, pos: 'center 50%',
+  { id: 'door-to-door',         Icon: Home,          label: 'Door-to-Door',         tag: null, pos: '68% 50%',
     description: 'Send luggage between any two addresses across Gujarat, Maharashtra, and Goa. No airport, no hassle.',
-    photo: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1000&h=1000&q=75&auto=format&fit=crop' },
+    photo: '/images/door-delivery.jpg' },
   { id: 'destination-weddings', Icon: Heart,         label: 'Destination Weddings', tag: 'High value', pos: 'center 25%',
     description: 'White-glove handling for lehengas, sherwanis, and gifts. We arrive early so your big day starts perfectly.',
     photo: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1000&h=1000&q=75&auto=format&fit=crop&crop=top' },
@@ -24,10 +24,10 @@ const SERVICES = [
     photo: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1000&h=1000&q=75&auto=format&fit=crop' },
   { id: 'corporate-travel',     Icon: Briefcase,     label: 'Corporate Travel',     tag: null, pos: 'center center',
     description: 'Volume rates, GST invoicing, and a dedicated account manager. Business-class logistics for your team.',
-    photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1000&h=1000&q=75&auto=format&fit=crop' },
+    photo: '/images/corporate-airport.jpg' },
   { id: 'excess-baggage',       Icon: Package,       label: 'Excess Baggage',       tag: 'Save money', pos: 'center center',
     description: 'Ship it for less than the airline charges. Most customers save 40–60% on excess baggage fees.',
-    photo: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1000&h=1000&q=75&auto=format&fit=crop' },
+    photo: '/images/excess-bags.jpg' },
 ] as const
 
 export function ServicesGrid() {

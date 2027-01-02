@@ -55,22 +55,32 @@ function Stars({ className }: { className: string }) {
   )
 }
 
+/** A clear hard-shell trolley: telescopic handle, thin see-through edge, moulded ribs, zip and spinner wheels. */
 function Suitcase({ client }: { client: (typeof HAPPY_CLIENTS)[number] }) {
   return (
     <figure className="w-[250px] shrink-0">
-      <span className="mx-auto block h-7 w-24 rounded-t-xl border-[6px] border-b-0 border-[#172638]" aria-hidden="true" />
-      <div className="overflow-hidden rounded-[26px] border-[6px] border-[#172638] bg-white">
-        <div className="relative h-64 bg-[#DDE4EC]">
+      <span className="mx-auto block w-[76px]" aria-hidden="true">
+        <i className="block h-2.5 rounded-full bg-[#26374C]" />
+        <i className="mx-auto block h-8 w-[56px] border-x-[3px] border-[#A9B5C2]" />
+      </span>
+      <div className="relative rounded-[30px] border border-[#172638]/20 bg-white/60 p-2 shadow-[0_10px_24px_rgba(13,27,42,0.12),inset_0_0_0_3px_rgba(255,255,255,0.75)]">
+        {/* Side handle */}
+        <i className="absolute -right-[7px] top-1/2 h-14 w-[7px] -translate-y-1/2 rounded-r-lg border border-l-0 border-[#172638]/25 bg-[#DDE4EC]" aria-hidden="true" />
+        <div className="relative h-64 overflow-hidden rounded-[23px] bg-[#DDE4EC]">
           <Image src={client.image} alt={`${client.name}, Bagdrop customer, ${client.route} delivery (${client.bags} bags)`} fill className="object-cover object-top" sizes="250px" />
         </div>
-        <figcaption className="p-4">
+        {/* Zip */}
+        <span className="mt-2 flex items-center" aria-hidden="true"><i className="h-[3px] flex-1 bg-[repeating-linear-gradient(90deg,#8A9BAF_0_2px,transparent_2px_4px)]" /><i className="mx-1 h-2 w-4 rounded-full bg-brand" /><i className="h-[3px] w-10 bg-[repeating-linear-gradient(90deg,#8A9BAF_0_2px,transparent_2px_4px)]" /></span>
+        <figcaption className="rounded-b-[23px] bg-[repeating-linear-gradient(90deg,transparent_0_25px,rgba(23,38,56,0.07)_25px_27px)] px-3 pb-4 pt-2.5">
           <Stars className="h-4 w-4 fill-brand" />
           <p className="mt-2 font-display text-lg font-bold leading-tight text-[#172638]">{client.name}</p>
           <p className="mt-1 text-sm text-[#33455C]"><b className="text-[#172638]">{client.bags} {client.bags === 1 ? 'Bag' : 'Bags'}</b> Delivered</p>
           <p className="text-sm text-[#40526A]">{client.route}</p>
         </figcaption>
       </div>
-      <span className="flex justify-between px-8" aria-hidden="true"><i className="h-4 w-5 rounded-b-full bg-[#172638]" /><i className="h-4 w-5 rounded-b-full bg-[#172638]" /></span>
+      <span className="flex justify-between px-9" aria-hidden="true">
+        {[0, 1].map(w => <i key={w} className="flex flex-col items-center"><i className="h-1.5 w-3 bg-[#A9B5C2]" /><i className="h-4 w-4 rounded-full border-[3px] border-[#26374C] bg-[#A9B5C2]" /></i>)}
+      </span>
     </figure>
   )
 }

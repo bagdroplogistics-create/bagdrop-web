@@ -7,7 +7,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, CheckCircle2, GraduationCap, Heart, Pause, Plane, Play } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Heart, Home, Pause, Plane, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -33,14 +33,14 @@ const SLIDES = [
     cta2: { label: 'Get a Quote', href: '/book' },
   },
   {
-    id: 'student', Icon: GraduationCap,
-    image: '/images/student-slide.jpg',
-    badge: 'Student Relocation',
-    headline1: 'Moving For College?',
-    headline2: "We've Got Your Bags.",
-    body: 'From Mumbai to Bangalore, Delhi to Pune — we ship your bags door-to-door so you can focus on your first day, not your luggage.',
-    cta1: { label: 'Ship Student Bags', href: '/student-relocation' },
-    cta2: { label: 'See Pricing', href: '/book' },
+    id: 'door-to-door', Icon: Home,
+    image: '/images/door-delivery.jpg',
+    badge: 'Door-to-Door Delivery',
+    headline1: 'Your Bags.',
+    headline2: 'Any Two Doors.',
+    body: 'Send luggage between any two addresses across Gujarat, Maharashtra, and Goa. No airport, no hassle.',
+    cta1: { label: 'Book Door-to-Door', href: '/book' },
+    cta2: { label: 'Learn More', href: '/door-to-door' },
   },
 ]
 
@@ -90,7 +90,7 @@ export function HeroSection() {
           animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
           transition={{ duration: 1.05, ease: [0.76, 0, 0.24, 1] }}>
           <div className={cn('absolute inset-0', i === now && 'hero-drift')}>
-            <Image src={s.image} alt="" fill priority={i === 0} sizes="100vw" className="object-cover object-center" />
+            <Image src={s.image} alt="" fill priority={i === 0} sizes="100vw" className="object-cover" style={{ objectPosition: s.id === 'door-to-door' ? 'center 8%' : 'center' }} />
           </div>
           <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(13,24,38,0.9)_0%,rgba(13,24,38,0.72)_38%,rgba(13,24,38,0.25)_72%,rgba(13,24,38,0.15)_100%)]" />
         </motion.div>
@@ -133,7 +133,7 @@ export function HeroSection() {
                     on ? 'bg-brand text-[#172638]' : 'bg-white text-[#172638] hover:bg-[#FFE6D6]')}>
                   <span className="absolute left-1/2 top-4 h-5 w-5 -translate-x-1/2 rounded-full bg-[#172638] ring-4 ring-black/10" aria-hidden="true" />
                   <s.Icon className="h-8 w-8" strokeWidth={1.75} />
-                  <span className="mt-3 font-display text-[17px] font-bold leading-tight">{s.badge}</span>
+                  <span className="mt-3 font-display text-base font-bold tracking-[-0.01em] leading-tight">{s.badge.split(' ').map(w => <span key={w} className="block whitespace-nowrap">{w}</span>)}</span>
                   <span className="tag-bars mt-auto h-7 w-full opacity-80" aria-hidden="true" />
                   {on ? <Timer key={`t${now}`} run={run} className="mt-3 bg-[#172638]/25" /> : <span className="mt-3 block h-1" />}
                 </button>

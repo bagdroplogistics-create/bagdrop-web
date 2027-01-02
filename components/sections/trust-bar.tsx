@@ -32,9 +32,9 @@ function Flap({ char, delay, go }: { char: string; delay: number; go: boolean })
   }, [go, char, delay])
   const thin = /[.,]/.test(char)
   return (
-    <span className={`relative inline-flex h-[1.5em] items-center justify-center overflow-hidden rounded-[5px] bg-[#0E1A29] ${thin ? 'w-[0.5em]' : 'w-[0.92em]'}`}>
+    <span className={`relative inline-flex h-[1.5em] items-center justify-center overflow-hidden rounded-[5px] bg-[#172638] ${thin ? 'w-[0.5em]' : 'w-[0.92em]'}`}>
       <span key={shown.n} className={shown.n ? 'flap-in' : undefined}>{shown.c}</span>
-      <span className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#172638]" />
+      <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/25" />
     </span>
   )
 }
@@ -47,10 +47,10 @@ export function TrustBar() {
   return (
     <section className="relative z-20 bg-[#F3F5F9]" aria-label="Bagdrop in numbers">
       <div className="section-container">
-        <dl ref={ref} className="relative -top-14 grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-[#172638] px-5 py-8 shadow-[0_24px_60px_rgba(13,27,42,0.35)] sm:px-10 lg:flex lg:justify-between lg:py-9">
+        <dl ref={ref} className="relative -top-14 grid grid-cols-2 gap-x-6 gap-y-8 rounded-2xl bg-white px-5 py-8 shadow-[0_24px_60px_rgba(13,27,42,0.18)] sm:px-10 lg:flex lg:justify-between lg:py-9">
           {METRICS.map(m => (
             <div key={m.label} className="flex flex-col-reverse justify-end gap-3">
-              <dt className="text-sm font-medium text-white/80">{m.label}</dt>
+              <dt className="text-sm font-medium text-[#40526A]">{m.label}</dt>
               <dd className="font-display font-bold tabular-nums text-white [font-size:clamp(1.45rem,3.3vw,2.75rem)]">
                 <span className="sr-only">{m.value}</span>
                 <span className="flex gap-[3px]" aria-hidden="true">{[...m.value].map((c, i) => <Flap key={i} char={c} delay={order++ * 70} go={seen && !still} />)}</span>
